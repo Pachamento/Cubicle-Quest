@@ -265,6 +265,23 @@ button.tiny { font-size: 9px }
 .mod { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; z-index: 30; overflow-y: auto; padding: 16px }
 .mod.open { display: block }
 .mod .box { max-width: 680px; margin: 0 auto; border-left: 10px solid var(--c, var(--gold)) }
+/* "Get back to work." pop-up (battle limit): sits above everything, only the OKAY button closes it */
+#amod { z-index: 60; display: none; place-items: center }
+#amod.open { display: grid }
+#amod .box { max-width: 380px; width: 100%; text-align: center; border-left-width: 4px; animation: apop .25s ease-out }
+#amod .gbw { font-size: clamp(16px, 4.5vw, 22px); line-height: 1.5; margin: 6px 0 10px; color: var(--gold) }
+@keyframes apop { from { transform: scale(.7); opacity: 0 } to { transform: none; opacity: 1 } }
+/* Live battle viewer (another screen is rolling right now) */
+#lmod { z-index: 55 }
+#lmod .box { max-width: 520px; margin-top: 8vh }
+.livetag { display: inline-block; background: #e5484d; color: #fff; padding: 3px 7px; font-size: 9px; animation: lblink 1s steps(2) infinite; vertical-align: middle }
+@keyframes lblink { 50% { opacity: .35 } }
+.bliv { display: inline-flex; align-items: center; gap: 6px; font-size: 10px }
+/* Display size: the app column scales; the full-screen mini-games are left alone */
+.wrap, .mod > .box { zoom: var(--ui, 1) }
+.sizepick .chip { min-width: 52px; text-align: center }
+/* collapsible achievements heading (uses .col) */
+[data-achsec] > h2 { cursor: pointer }
 .pf { display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; margin-bottom: 12px } /* avatar | info | d20 */
 .pf input { width: 100%; margin-bottom: 6px }
 .ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px }
@@ -666,6 +683,8 @@ body.locked { overflow: hidden }
 <!-- ===== MODALS & OVERLAYS ===== -->
 <div class="mod" id="mod"><div class="box" id="modbox"></div></div>   <!-- player profile -->
 <div class="mod" id="smod"><div class="box" id="sbox"></div></div>    <!-- settings -->
+<div class="mod" id="lmod"><div class="box" id="lbox"></div></div>    <!-- live battle viewer -->
+<div class="mod" id="amod" role="alertdialog" aria-modal="true" aria-labelledby="amsg"><div class="box" id="abox"></div></div> <!-- "Get back to work." -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div id="gate" hidden></div>
@@ -741,7 +760,10 @@ body.locked { overflow: hidden }
        trailRuns:   [{ id, ts, role, won, day, ft, score, team[] }]  Office Trail history
        trailFallen: [{ id, name, cause, day, ts, role, won }]     who quit on the trail
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
-       settings:{ theme, base, growth, bxp, bWin, bLoss, bshow }
+       live:    { id, a, b, rolls: [[ra, rb], ...], t } | null   the battle being
+                rolled right now; every screen plays it (section 18)
+       settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
+                  bph (battles per person per hour, 0 = no limit) }
      }
    Log text patterns are read by achievements, so keep them as-is:
      " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
@@ -750,7 +772,8 @@ body.locked { overflow: hidden }
      xpq (state backup), xpq_view, xpq_mute, xpq_vol, xpq_pack,
      xpq_mvol, xpq_mstyle, xpq_avhide (avatar section collapsed),
      xpq_trail_hi (Office Trail top score), xpq_dash_hi_<difficulty> /
-     xpq_dash_pid / xpq_dash_diff (Cubicle Dash bests / runner / difficulty)
+     xpq_dash_pid / xpq_dash_diff (Cubicle Dash bests / runner / difficulty),
+     xpq_zoom (display size), xpq_achhide (achievements section collapsed)
    ======================================================================= */
 (function () {
   "use strict";
@@ -1144,7 +1167,7 @@ body.locked { overflow: hidden }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5 };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -1232,6 +1255,8 @@ body.locked { overflow: hidden }
       return !m;
     });
     o.settings = Object.assign({ ...DEFAULT_SETTINGS }, o.settings || {});
+    // a battle being rolled right now (anything malformed is dropped)
+    o.live = o.live && typeof o.live === "object" && Array.isArray(o.live.rolls) ? o.live : null;
     if (!THEMES.some((t) => t[0] === o.settings.theme)) o.settings.theme = "retro";
     if (o.title === "OFFICE QUEST") o.title = "CUBICLE QUEST";
     return o;
@@ -1348,11 +1373,13 @@ body.locked { overflow: hidden }
      Missing keys fall back to CHAR_DEFAULT, so old saves just work.
 
      HOW THE PIXEL ART WORKS
-     - The figure is drawn on an 18 x 24 grid. Each part option is a map of
-       { row: 'pixels' }. Rows are numbered from the top of the head area
-       (row 0); hats may also use rows -2 and -1.
-     - A row string is 16 characters wide (the figure itself) or 18 wide
-       (one extra column each side, for things held out past the body).
+     - The figure is drawn on an 18 x 24 grid (columns 0-17), inside a
+       24-wide canvas so held items can reach 3 more columns each side.
+       Each part option is a map of { row: 'pixels' }. Rows are numbered
+       from the top of the head area (row 0); hats may also use rows -2, -1.
+     - A row string is 16 characters wide (the figure itself), 18 wide (one
+       extra column each side) or 24 wide (the full canvas: columns -3..20;
+       write these with lh('...') for items in the left hand).
      - Pixel letters:
          .  transparent         k  outline
          X  the part's color    x  darker shade      L  lighter shade
@@ -1366,7 +1393,9 @@ body.locked { overflow: hidden }
      TO ADD AN OPTION: add an entry to the right part in CHAR_PARTS below.
      ===================================================================== */
 
-  const CHAR_W = 18, CHAR_H = 24, CHAR_TOP = 2; // grid size; design row 0 = grid row 2
+  const CHAR_W = 24, CHAR_H = 24, CHAR_TOP = 2, CHAR_OX = 3; // canvas size; design row 0 = canvas row 2; design column 0 = canvas column 3
+  /** A full-width (24) row for left-hand items: column 0 of the string is design column -3; the hand sits at string columns 5-6. */
+  const lh = (s) => s.padEnd(24, ".");
 
   // Base body. Placeholder letters are swapped for real colors per style.
   const CHAR_BODY = {
@@ -1398,9 +1427,11 @@ body.locked { overflow: hidden }
   const CHAR_FIXED = { k: '#1b1b2f', w: '#f4f4f8', r: '#e5484d', p: '#f4a0b5', y: '#ffd24a', o: '#15151f', c: '#7fd3f0', d: '#6b7280', n: '#7a4a2a' };
 
   // Color choices offered for every part (plus a free color picker)
-  const CHAR_COLORS = ['#1b1b2f', '#4a4a5a', '#8a8aa0', '#ffffff', '#6b3e26', '#a86b3c', '#e8c26a', '#c0571f',
-    '#e5484d', '#f08a24', '#f5c518', '#2f9e6b', '#3e8bff', '#2c3e66', '#a855f7', '#ec6fa8'];
-  const SKIN_TONES = ['#ffe0cc', '#f2c29b', '#e0a979', '#c68642', '#a0662f', '#7a4a2a', '#5a3620', '#9fd67e', '#a9b8ff'];
+  const CHAR_COLORS = ['#1b1b2f', '#4a4a5a', '#8a8aa0', '#c9ced6', '#ffffff', '#6b3e26', '#a86b3c', '#e8c26a',
+    '#f4e7c5', '#c0571f', '#e5484d', '#f97316', '#f08a24', '#f5c518', '#84cc16', '#2f9e6b',
+    '#14b8a6', '#5ad1e6', '#3e8bff', '#2c3e66', '#6366f1', '#a855f7', '#ec6fa8', '#f4a0b5'];
+  const SKIN_TONES = ['#ffe0cc', '#f2c29b', '#e0a979', '#c68642', '#a0662f', '#7a4a2a', '#5a3620',
+    '#9fd67e', '#a9b8ff', '#d9b3ff', '#ffb8c6', '#c9ced6'];
 
   const CHAR_DEFAULT = {
     skin: '#f2c29b',
@@ -1412,12 +1443,14 @@ body.locked { overflow: hidden }
     pants: 'jeans', pantsColor: '#2c3e66',
     shoes: 'sneakers', shoesColor: '#4a4a5a',
     accessory: 'none', accessoryColor: '#f5c518',
+    face: 'none', faceColor: '#1b1b2f',
+    held: 'none', heldColor: '#3e8bff',
   };
 
   /* The customizable parts, in the order they're layered (later = on top)
      and listed in the builder. Each option: n = button label, px = pixels.
      Extra option flags:
-       arm: 'skin' | 'part'  (shirts) what color the arms are
+       arm: 'skin' | 'part' | 'white'  (shirts) what color the arms are
        back: true            drawn behind the body (capes)
        grp: 'R'              every pixel moves with the right arm      */
   const CHAR_PARTS = [
@@ -1429,6 +1462,13 @@ body.locked { overflow: hidden }
       hoodie:   { n: 'Hoodie', arm: 'part', px: { 11: '...kxxxxxxxxk...', 12: '.....xSSSSx.....', 13: '......w..w......', 15: '.....xxxxxx.....' } },
       suit:     { n: 'Suit', arm: 'part', px: { 12: '.....xwrrwx.....', 13: '......xrrx......', 14: '.......rr.......', 15: '.......xx.......' } },
       sweater:  { n: 'Striped', arm: 'part', px: { 12: '.......SS.......', 13: '..LLLLLLLLLLLL..', 15: '....LLLLLLLL....' } },
+      polo:     { n: 'Polo', arm: 'skin', px: { 12: '.kXx.xXSSXx.xXk.', 13: '.......w........', 14: '.......w........' } },
+      vest:     { n: 'Vest', arm: 'white', px: { 12: '.....wwSSww.....', 13: '......wwww......', 14: '.......ww.......', 15: '.......y........' } },
+      labcoat:  { n: 'Lab coat', arm: 'white', px: { 12: '....wwXSSXww....', 13: '....wwwXXwww....', 14: '....wwwXXwww....', 15: '....wwdXXdww....', 16: '....ww....ww....', 17: '....ww....ww....' } },
+      jersey:   { n: 'Jersey', arm: 'skin', px: { 12: '.kwx...SS...xwk.', 13: '......www.......', 14: '........w.......', 15: '.......w........' } },
+      hawaiian: { n: 'Hawaiian', arm: 'skin', px: { 12: '.kXx..wSSw..xXk.', 13: '....p...y..p....', 14: '......y...p.....', 15: '....y..p...y....' } },
+      armor:    { n: 'Armor', arm: 'part', px: { 12: '.kLx.LLLLLL.xLk.', 13: '.....x....x.....', 14: '.....xxxxxx.....', 15: '.......yy.......' } },
+      turtle:   { n: 'Turtleneck', arm: 'part', px: { 10: '.....kXXXXk.....', 12: '.....xxxxxx.....' } },
     } },
     { key: 'pants', label: 'PANTS', opts: {
       jeans:    { n: 'Jeans', px: { 16: '....xxxyyxxx....', 18: '.....L....L.....' } },
@@ -1437,6 +1477,10 @@ body.locked { overflow: hidden }
       skirt:    { n: 'Skirt', px: { 17: '...kxxxxxxxxk...', 18: '...kXXXXXXXXk...', 19: '..kXXXXXXXXXXk..' } },
       sweats:   { n: 'Sweatpants', px: { 17: '....w......w....', 18: '....w......w....', 19: '....xxx..xxx....' } },
       overalls: { n: 'Overalls', px: { 12: '.....X....X.....', 13: '.....XXXXXX.....', 14: '.....XyXXyX.....', 15: '.....XXXXXX.....' } },
+      cargo:    { n: 'Cargo', px: { 17: '.....xx..xx.....', 18: '.....xx..xx.....' } },
+      pajamas:  { n: 'Pajamas', px: { 17: '....w.w..w.w....', 18: '.....w....w.....', 19: '....w.w..w.w....' } },
+      ripped:   { n: 'Ripped jeans', px: { 16: '....xxxyyxxx....', 18: '.....S....S.....', 19: '....L......L....' } },
+      kilt:     { n: 'Kilt', px: { 17: '...kXxXrXxXrk...', 18: '...kxXxrxXxrk...', 19: '...kXxXrXxXrk...' } },
     } },
     { key: 'shoes', label: 'SHOES', opts: {
       sneakers: { n: 'Sneakers', px: { 20: '..kXXwXkkXwXXk..' } },
@@ -1444,6 +1488,11 @@ body.locked { overflow: hidden }
       dress:    { n: 'Dress shoes', px: { 20: '..kXwXXkkXXwXk..' } },
       sandals:  { n: 'Sandals', px: { 20: '..kSXSXkkXSXSk..' } },
       barefoot: { n: 'Barefoot', px: { 20: '..kSSSSkkSSSSk..' } },
+      hightops: { n: 'High-tops', px: { 19: '...kXXXkkXXXk...', 20: '..kXwwXkkXwwXk..' } },
+      rain:     { n: 'Rain boots', px: { 18: '...kXXXkkXXXk...', 19: '...kXLXkkXLXk...', 20: '..kXXXXkkXXXXk..' } },
+      skates:   { n: 'Roller skates', px: { 20: '..kXXXXkkXXXXk..', 21: '...dkd....dkd...' } },
+      slippers: { n: 'Slippers', px: { 20: '..kLLLLkkLLLLk..' } },
+      clown:    { n: 'Clown shoes', px: { 20: '.kXXXXXkkXXXXXk.', 21: '.kkkkkkkkkkkkkk.' } },
     } },
     { key: 'hair', label: 'HAIR', opts: {
       none:     { n: 'Bald', px: { 3: '.....L..........' } },
@@ -1456,6 +1505,12 @@ body.locked { overflow: hidden }
       mohawk:   { n: 'Mohawk', px: { [-1]: '.......kk.......', 0: '......kXXk......', 1: '......kXXk......', 2: '....kkkXXkkk....', 3: '...kZZkxxkZZk...' } },
       bun:      { n: 'Bun', px: { [-1]: '......kkkk......', 0: '.....kXXxXk.....', 1: '....kkXXXXkk....', 2: '...kXXXXXXXXk...', 3: '...kXXxXXXXXk...', 4: '...kX......Xk...' } },
       buzz:     { n: 'Buzz cut', px: { 2: '....kkkkkkkk....', 3: '...kxXxXxXxXk...' } },
+      afro:     { n: 'Afro', px: { [-1]: '.....kkkkkk.....', 0: '...kkXXXXXXkk...', 1: '..kXXXxXXxXXXk..', 2: '.kXXxXXXXXXxXXk.', 3: '.kXXXXXXXXXXXXk.', 4: '.kXX........XXk.', 5: '.kXX........XXk.', 6: '..kX........Xk..', 7: '...k........k...' } },
+      pigtails: { n: 'Pigtails', px: { 1: '....kkkkkkkk....', 2: '...kXXXXXXXXk...', 3: '..kkXXXXXXXXkk..', 4: '.kXk........kXk.', 5: '.kXk........kXk.', 6: '.kxk........kxk.', 7: '..k..........k..' } },
+      braid:    { n: 'Side braid', px: { 1: '....kkkkkkkk....', 2: '...kXXXXXXXXk...', 3: '...kXXXXXXxXXk..', 4: '...kX......XXXk.', 5: '............kXXk', 6: '............kxXk', 7: '............kXXk', 8: '............kxXk', 9: '............kXXk', 10: '.............kk.' } },
+      bangs:    { n: 'Bangs', px: { 1: '....kkkkkkkk....', 2: '...kXXXXXXXXk...', 3: '..kXXXXXXXXXXk..', 4: '..kX........Xk..', 5: '..kX........Xk..', 6: '..kx........xk..', 7: '..kX........Xk..', 8: '..kX........Xk..', 9: '..kXk......kXk..', 10: '...k........k...' } },
+      messy:    { n: 'Messy', px: { 0: '...k.k.kk.k.k...', 1: '...kXkXXXXkXk...', 2: '..kXXXxXXxXXXk..', 3: '..kXxXXXXXXxXk..', 4: '...kX......Xk...' } },
+      flattop:  { n: 'Flat top', px: { [-1]: '...kkkkkkkkkk...', 0: '...kXXXXXXXXk...', 1: '...kXXXXXXXXk...', 2: '...kXXXXXXXXk...', 3: '...kxXxXxXxXk...' } },
     } },
     { key: 'expression', label: 'EXPRESSION', colorLabel: 'EYES', opts: {
       smile:     { n: 'Smile', px: { 4: '......X..X......', 5: '......X..X......', 7: '......k..k......', 8: '.......kk.......' } },
@@ -1468,6 +1523,14 @@ body.locked { overflow: hidden }
       angry:     { n: 'Angry', px: { 3: '.....k....k.....', 4: '......k..k......', 5: '......X..X......', 8: '......kkkk......' } },
       sleepy:    { n: 'Sleepy', px: { 5: '.....kk..kk.....', 8: '.......kk.......' } },
       tongue:    { n: 'Silly', px: { 4: '......X..X......', 5: '......X..X......', 7: '......k..k......', 8: '.......kk.......', 9: '........r.......' } },
+      smirk:     { n: 'Smirk', px: { 4: '......X..X......', 5: '......X..X......', 7: '.........k......', 8: '......kkk.......' } },
+      laughing:  { n: 'Laughing', px: { 4: '......k..k......', 5: '.....k.kk.k.....', 7: '......kkkk......', 8: '......krrk......', 9: '.......kk.......' } },
+      love:      { n: 'In love', px: { 3: '.....r.rr.r.....', 4: '.....rrrrrr.....', 5: '......r..r......', 7: '......k..k......', 8: '.......kk.......' } },
+      stars:     { n: 'Star-struck', px: { 3: '......y..y......', 4: '.....yyyyyy.....', 5: '......y..y......', 7: '......kwwk......', 8: '.......kk.......' } },
+      dizzy:     { n: 'Dizzy', px: { 3: '.....k.kk.k.....', 4: '......k..k......', 5: '.....k.kk.k.....', 8: '......k.kk......' } },
+      crying:    { n: 'Crying', px: { 4: '.....kk..kk.....', 5: '.....c....c.....', 6: '.....c....c.....', 7: '.......kk.......', 8: '......k..k......' } },
+      meh:       { n: 'Unimpressed', px: { 4: '.....kk..kk.....', 5: '......X..X......', 8: '......kkkk......' } },
+      nervous:   { n: 'Nervous', px: { 3: '...........c....', 4: '......X..X.c....', 5: '......X..X......', 7: '.......k.k......', 8: '......k.k.k.....' } },
     } },
     { key: 'facialHair', label: 'FACIAL HAIR', opts: {
       none:      { n: 'None', px: {} },
@@ -1477,6 +1540,21 @@ body.locked { overflow: hidden }
       beard:     { n: 'Full beard', px: { 6: '...kX......Xk...', 7: '...kXXXXXXXXk...', 8: '...kXXx..xXXk...', 9: '....kXXXXXXk....', 10: '.....kXXXXk.....', 11: '......kkkk......' } },
       chops:     { n: 'Mutton chops', px: { 5: '....X......X....', 6: '....X......X....', 7: '....XX....XX....', 8: '....XX....XX....' } },
       stubble:   { n: 'Stubble', px: { 7: '....Z.Z..Z.Z....', 8: '.....Z....Z.....', 9: '......Z.ZZ......' } },
+      soulpatch: { n: 'Soul patch', px: { 9: '.......X........' } },
+      chinstrap: { n: 'Chinstrap', px: { 6: '....X......X....', 7: '....X......X....', 8: '....XX....XX....', 9: '.....XXXXXX.....' } },
+      fumanchu:  { n: 'Fu Manchu', px: { 7: '......XXXX......', 8: '.....X....X.....', 9: '.....X....X.....', 10: '.....X....X.....' } },
+      walrus:    { n: 'Walrus', px: { 7: '....XXXXXXXX....', 8: '.....XxXXxX.....' } },
+    } },
+    { key: 'face', label: 'FACE DETAILS', colorLabel: 'PAINT', opts: {
+      none:     { n: 'None', px: {} },
+      freckles: { n: 'Freckles', px: { 6: '.....Z....Z.....', 7: '....Z.Z..Z.Z....' } },
+      blush:    { n: 'Blush', px: { 6: '....pp....pp....' } },
+      mole:     { n: 'Beauty mark', px: { 7: '..........k.....' } },
+      scar:     { n: 'Scar', px: { 3: '...........p....', 4: '..........p.....', 5: '...........p....', 6: '..........p.....' } },
+      eyeblack: { n: 'Eye black', px: { 6: '.....XX..XX.....' } },
+      warpaint: { n: 'Face paint', px: { 5: '....X......X....', 6: '....XX....XX....' } },
+      bandage:  { n: 'Bandage', px: { 6: '.........wdw....', 7: '.........www....' } },
+      sweat:    { n: 'Sweat drop', px: { 3: '...........c....', 4: '...........c....' } },
     } },
     { key: 'headwear', label: 'HEADWEAR', opts: {
       none:    { n: 'None', px: {} },
@@ -1491,6 +1569,16 @@ body.locked { overflow: hidden }
       bow:     { n: 'Bow', px: { 0: '.........kk.kk..', 1: '.........kXkXk..', 2: '..........kXk...', 3: '.........kk.kk..' } },
       band:    { n: 'Headband', px: { 3: '...kXXXXXXXXkXX.', 4: '.............kX.' } },
       phones:  { n: 'Headphones', px: { 0: '.....kkkkkk.....', 1: '....kXXXXXXk....', 2: '...kX......Xk...', 3: '..kXk......kXk..', 4: '..kXk......kXk..', 5: '..kXk......kXk..', 6: '...k........k...' } },
+      chef:    { n: 'Chef hat', px: { [-2]: '.....kkkkkk.....', [-1]: '....kwwwwwwk....', 0: '...kwwdwwdwwk...', 1: '...kwwwwwwwwk...', 2: '...kwwwwwwwwk...', 3: '...kddddddddk...' } },
+      party:   { n: 'Party hat', px: { [-2]: '.......yy.......', [-1]: '.......kk.......', 0: '......kXXk......', 1: '......kXXk......', 2: '.....kXyyXk.....', 3: '....kXXXXXXk....' } },
+      propeller: { n: 'Propeller cap', px: { [-2]: '..krrrkkkkccck..', [-1]: '.......kk.......', 0: '.....kkkkkk.....', 1: '....kXXXXXXk....', 2: '...kXLXLXLXLk...', 3: '...kxxxxxxxxk...' } },
+      pirate:  { n: 'Pirate hat', px: { [-1]: '....kkkkkkkk....', 0: '...kXXXwwXXXk...', 1: '..kXXXXXXXXXXk..', 2: '.kXXXXXXXXXXXXk.', 3: '.kkkkkkkkkkkkkk.' } },
+      bucket:  { n: 'Bucket hat', px: { 0: '.....kkkkkk.....', 1: '....kXXXXXXk....', 2: '...kXXXXXXXXk...', 3: '..kxxxxxxxxxxk..', 4: '..k..........k..' } },
+      grad:    { n: 'Grad cap', px: { [-1]: '..kkkkkkkkkkkk..', 0: '.kXXXXXXXXXXXXk.', 1: '..kkkkkkkkkkkky.', 2: '...kXXXXXXXXk.y.', 3: '...kXXXXXXXXk.y.' } },
+      tiara:   { n: 'Tiara', px: { 1: '.......kk.......', 2: '......kXXk......', 3: '....kyyXXyyk....' } },
+      bunny:   { n: 'Bunny ears', px: { [-2]: '....kk....kk....', [-1]: '...kXpk..kpXk...', 0: '...kXpk..kpXk...', 1: '....kXk..kXk....' } },
+      cat:     { n: 'Cat ears', px: { 0: '...k........k...', 1: '...kXk....kXk...', 2: '...kXpkkkkpXk...' } },
+      halo:    { n: 'Halo', px: { [-2]: '.....yyyyyy.....', [-1]: '....y......y....', 0: '.....yyyyyy.....' } },
     } },
     { key: 'accessory', label: 'ACCESSORY', opts: {
       none:     { n: 'None', px: {} },
@@ -1506,6 +1594,22 @@ body.locked { overflow: hidden }
       mug:      { n: 'Coffee mug', grp: 'R', px: { 12: '................w.', 13: '...............w..', 14: '..............kkkk', 15: '..............kXXk', 16: '..............kXXk', 17: '..............kkkk' } },
       sword:    { n: 'Sword', grp: 'R', px: { 5: '................k.', 6: '...............kwk', 7: '...............kwk', 8: '...............kwk', 9: '...............kwk', 10: '...............kwk', 11: '...............yyy', 12: '...............kXk', 13: '...............kXk', 14: '...............kyk', 15: '................k.' } },
       cape:     { n: 'Cape', back: true, px: { 11: 'kXXXXXXXXXXXXXXk', 12: 'kXXXXXXXXXXXXXXk', 13: 'kXXXXXXXXXXXXXXk', 14: 'kXXXXXXXXXXXXXXk', 15: 'kXXXXXXXXXXXXXXk', 16: 'kxXXXXXXXXXXXXxk', 17: 'kxXXXXXXXXXXXXxk', 18: 'kxXXXXXXXXXXXXxk', 19: '.kxXXXXXXXXXXxk.', 20: '.kkkkkkkkkkkkkk.' } },
+      necklace: { n: 'Necklace', px: { 12: '.....y....y.....', 13: '......y..y......', 14: '.......XX.......' } },
+      monocle:  { n: 'Monocle', px: { 3: '........XXX.....', 4: '........X.X.....', 5: '........XXX.....', 6: '..........X.....', 7: '..........X.....' } },
+      eyepatch: { n: 'Eyepatch', px: { 3: '...kkkkkkkkkk...', 4: '.....kkk........', 5: '.....kkk........' } },
+      mask:     { n: 'Face mask', px: { 6: '...kXXXXXXXXk...', 7: '....XxXXXXxX....', 8: '....XXXXXXXX....', 9: '.....XXXXXX.....' } },
+      gum:      { n: 'Bubble gum', px: { 7: '.......pp.......', 8: '......pppp......', 9: '.......pp.......' } },
+      vr:       { n: 'VR goggles', px: { 3: '...kkkkkkkkkk...', 4: '...kXXXXXXXXk...', 5: '...kXcXXXXcXk...', 6: '....kkkkkkkk....' } },
+    } },
+    { key: 'held', label: 'HELD ITEM (LEFT HAND)', grp: 'L', opts: {
+      none:      { n: 'None', px: {} },
+      briefcase: { n: 'Briefcase', px: { 16: lh('....kk'), 17: lh('.kkkkkk'), 18: lh('.kXXXXk'), 19: lh('.kXyyXk'), 20: lh('.kkkkkk') } },
+      balloon:   { n: 'Balloon', px: { 0: lh('.kkk'), 1: lh('kXXXk'), 2: lh('kXLXk'), 3: lh('kXXXk'), 4: lh('.kkk'), 5: lh('..k'), 6: lh('..k'), 7: lh('...k'), 8: lh('...k'), 9: lh('....k'), 10: lh('....k'), 11: lh('.....k') } },
+      clipboard: { n: 'Clipboard', px: { 13: lh('..kkk'), 14: lh('.kndnk'), 15: lh('.knwnk'), 16: lh('.knwnk'), 17: lh('.knnnk'), 18: lh('.kkkkk') } },
+      coffee:    { n: 'To-go coffee', px: { 13: lh('.kkk'), 14: lh('kwwwk'), 15: lh('kXXXk'), 16: lh('kXXXk'), 17: lh('kwwwk'), 18: lh('.kkk') } },
+      laptop:    { n: 'Laptop', px: { 13: lh('kkkkkk'), 14: lh('kcccck'), 15: lh('kcccck'), 16: lh('kkkkkk'), 17: lh('kddddk'), 18: lh('kkkkkk') } },
+      trophy:    { n: 'Trophy', px: { 11: lh('kkkkkk'), 12: lh('kyyyyk'), 13: lh('kyywyk'), 14: lh('.kyyk'), 15: lh('..kk'), 16: lh('.kyyk'), 17: lh('.kkkk') } },
+      pennant:   { n: 'Pennant', px: { 3: lh('.kkkkk'), 4: lh('kXXXXk'), 5: lh('.kXXXk'), 6: lh('..kkkk'), 7: lh('.....k'), 8: lh('.....k'), 9: lh('.....k'), 10: lh('.....k'), 11: lh('.....k') } },
     } },
   ];
   const CHAR_PART = {}; CHAR_PARTS.forEach((part) => (CHAR_PART[part.key] = part));
@@ -1529,7 +1633,7 @@ body.locked { overflow: hidden }
   }
 
   /**
-   * Build the character as two 18x24 color grids: back (capes) and front.
+   * Build the character as two 24x24 color grids: back (capes) and front.
    * Each cell is null or { c: '#hex', g: '' | 'L' | 'R' } (g = arm group).
    */
   function charGrids(p) {
@@ -1538,7 +1642,7 @@ body.locked { overflow: hidden }
     const back = blank(), front = blank();
     const skin = L.skin, skinDk = shadeHex(skin, -0.2);
     const shirt = CHAR_PART.shirt.opts[L.shirt];
-    const armC = shirt.arm === 'part' ? L.shirtColor : skin;
+    const armC = shirt.arm === 'part' ? L.shirtColor : shirt.arm === 'white' ? CHAR_FIXED.w : skin;
     const base = {
       k: CHAR_FIXED.k, S: skin, Z: skinDk, H: skin, h: skinDk,
       T: L.shirtColor, A: armC, a: shadeHex(armC, -0.2), P: L.pantsColor, O: L.shoesColor,
@@ -1546,16 +1650,17 @@ body.locked { overflow: hidden }
     // Paint one map onto a grid. pal = letter->color for the X/x/L letters.
     const paint = (grid, map, pal, forceGrp) => {
       Object.keys(map).forEach((key) => {
-        const row = map[key], gy = +key + CHAR_TOP, off = row.length === 18 ? 0 : 1;
+        // gx = design column (body is 0-17); ix = canvas column (gx + CHAR_OX)
+        const row = map[key], gy = +key + CHAR_TOP, off = row.length === 24 ? -CHAR_OX : row.length === 18 ? 0 : 1;
         if (gy < 0 || gy >= CHAR_H) return;
         for (let i = 0; i < row.length; i++) {
-          const ch = row[i], gx = i + off;
-          if (ch === '.' || gx >= CHAR_W) continue;
+          const ch = row[i], gx = i + off, ix = gx + CHAR_OX;
+          if (ch === '.' || ix < 0 || ix >= CHAR_W) continue;
           const c = pal[ch] || CHAR_FIXED[ch] || base[ch];
           if (!c) continue;
           const y = +key, inArm = y >= ARM_ROWS[0] && y <= ARM_ROWS[1];
           const g = forceGrp || (inArm && gx <= ARM_L_MAX_COL ? 'L' : inArm && gx >= ARM_R_MIN_COL ? 'R' : '');
-          grid[gy][gx] = { c, g };
+          grid[gy][ix] = { c, g };
         }
       });
     };
@@ -1564,7 +1669,7 @@ body.locked { overflow: hidden }
       return { X: c, x: shadeHex(c, -0.28), L: shadeHex(c, 0.35), S: skin, Z: skinDk };
     };
     // Layer order (bottom to top)
-    const order = ['shirt', 'pants', 'shoes', 'hair', 'expression', 'facialHair', 'headwear', 'accessory'];
+    const order = ['shirt', 'pants', 'shoes', 'hair', 'expression', 'face', 'facialHair', 'headwear', 'accessory', 'held'];
     order.forEach((key) => {
       const o = CHAR_PART[key].opts[L[key]];
       if (o.back) paint(back, o.px, partPal(key), '');
@@ -1572,7 +1677,7 @@ body.locked { overflow: hidden }
     paint(front, CHAR_BODY, {}, '');
     order.forEach((key) => {
       const o = CHAR_PART[key].opts[L[key]];
-      if (!o.back) paint(front, o.px, partPal(key), o.grp || '');
+      if (!o.back) paint(front, o.px, partPal(key), o.grp || CHAR_PART[key].grp || '');
     });
     return { back, front };
   }
@@ -1586,7 +1691,7 @@ body.locked { overflow: hidden }
         if (!cell || (want !== null && cell.g !== want)) { x++; continue; }
         let w = 1;
         while (x + w < CHAR_W && row[x + w] && row[x + w].c === cell.c && (want === null || row[x + w].g === want)) w++;
-        out += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${cell.c}"/>`;
+        out += `<rect x="${x - CHAR_OX}" y="${y}" width="${w}" height="1" fill="${cell.c}"/>`; // back to design columns (viewBox starts at -3)
         x += w;
       }
     });
@@ -2523,7 +2628,7 @@ body.locked { overflow: hidden }
 
      LAYOUT IN FIRESTORE (all under teams/<FIREBASE.team>--<save file code>/;
      each save file from the lock screen gets its own copy of this layout)
-       data/meta          { items: { title, sub, fri, settings } }
+       data/meta          { items: { title, sub, fri, settings, live } }
        data/players       { items: { <id>: player + _i (board order) } }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
@@ -2598,7 +2703,7 @@ body.locked { overflow: hidden }
   function fbLayout(s) {
     const L = {},
       put = (p, k, v) => ((L[p] = L[p] || {})[k] = fbClean(v));
-    ["title", "sub", "fri", "settings"].forEach((k) => put("data/meta", k, s[k]));
+    ["title", "sub", "fri", "settings", "live"].forEach((k) => put("data/meta", k, s[k]));
     ["players", "guilds", "grave"].forEach((c) => s[c].forEach((x, i) => put("data/" + c, x.id, Object.assign({}, x, { _i: i }))));
     ["buffs", "dashScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
@@ -2624,6 +2729,7 @@ body.locked { overflow: hidden }
       sub: m.sub || "",
       fri: m.fri || "",
       settings: m.settings || {},
+      live: m.live || null,
       players: ordered(items("data/players")),
       guilds: ordered(items("data/guilds")),
       grave: ordered(items("data/grave")),
@@ -3092,6 +3198,7 @@ body.locked { overflow: hidden }
     renderBuffs();
     sig = sigOf();
     renderTab();
+    liveCheck(); // another screen started a battle? play it here too
 
     // Level-up toasts
     const lv = {};
@@ -3242,6 +3349,19 @@ body.locked { overflow: hidden }
       b.classList.toggle("cl");
       if (b.dataset.k) rcl[b.dataset.k] = b.classList.contains("cl");
     }
+  });
+  // The profile's ACHIEVEMENTS section remembers being collapsed (per browser)
+  let achHidden = false;
+  try {
+    achHidden = localStorage.getItem("xpq_achhide") === "1";
+  } catch (e) {}
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-achsec] > h2");
+    if (!h) return;
+    achHidden = h.parentElement.classList.contains("cl");
+    try {
+      localStorage.setItem("xpq_achhide", achHidden ? "1" : "0");
+    } catch (x) {}
   });
   // The profile's AVATAR section remembers being collapsed (per browser)
   document.addEventListener("click", (e) => {
@@ -3853,7 +3973,7 @@ body.locked { overflow: hidden }
       ${state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 4px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : ""}
       ${streakHtml(p.id, true)}
       ${charSec(p, ed)}
-      <h2 class="px" style="margin:14px 0 8px">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div>
+      <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
       <h2 class="px" style="margin:14px 0 4px">📜 TASK LOG</h2><div class="sub" style="margin:0 0 4px">Edit entries in the main Quest Log.</div>
       <div class="logwrap" style="max-height:240px">${logRows}</div>
       ${ed ? `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="remove">REMOVE PLAYER</button></div>` : ""}`;
@@ -3865,7 +3985,7 @@ body.locked { overflow: hidden }
     avHidden = localStorage.getItem("xpq_avhide") === "1";
   } catch (e) {}
   // The order parts are listed in the builder
-  const CHAR_UI_ORDER = ["expression", "hair", "facialHair", "headwear", "shirt", "pants", "shoes", "accessory"];
+  const CHAR_UI_ORDER = ["expression", "face", "hair", "facialHair", "headwear", "shirt", "pants", "shoes", "accessory", "held"];
 
   /**
    * The AVATAR section of the profile. Read-only: a preview and where it's
@@ -4099,6 +4219,10 @@ ${
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px"></span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px"></span></div>
 <label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}> Show battle wins/losses on profiles</label>
+<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px"></div>
+<div class="sub" style="margin:0 0 6px">0 = no limit. Go over it and you’re told to get back to work.</div>
+<div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
+<div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs. It re-checks when the window is resized or the phone is turned.</div>
 <div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
 <details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE (THIS BROWSER): ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
         .map((k) => `<span class="chip${mStyle === k ? " on" : ""}" data-ms="${k}">${MSTY[k].n}</span>`)
@@ -4140,6 +4264,14 @@ ${
       } catch (x) {}
       drawSettings();
       sfx("level", true);
+    }
+    if (t.dataset.zoom) {
+      zoomPref = t.dataset.zoom;
+      try {
+        localStorage.setItem("xpq_zoom", zoomPref);
+      } catch (x) {}
+      applyZoom();
+      drawSettings();
     }
     if (t.dataset.test) {
       if (vol <= 0) toast("Volume is 0");
@@ -4196,6 +4328,38 @@ ${
       render();
     }
   });
+
+  /* ==== 17b. DISPLAY SIZE ==================================================
+     Per device (localStorage xpq_zoom). AUTO picks a scale from the window
+     width; fixed sizes override it. Applied as CSS zoom (--ui) on the app
+     column and pop-up boxes; the full-screen mini-games scale themselves.  */
+  const ZOOMS = [["auto", "AUTO"], ["0.8", "80%"], ["0.9", "90%"], ["1", "100%"], ["1.15", "115%"], ["1.3", "130%"], ["1.5", "150%"]];
+  let zoomPref = "auto";
+  try {
+    zoomPref = localStorage.getItem("xpq_zoom") || "auto";
+  } catch (e) {}
+  if (!ZOOMS.some((z) => z[0] === zoomPref)) zoomPref = "auto";
+  /** AUTO: small phones a touch smaller, big monitors / TVs bigger. */
+  function autoZoom() {
+    const w = window.innerWidth || 1000;
+    if (w < 360) return 0.85;
+    if (w < 420) return 0.92;
+    if (w < 1500) return 1;
+    if (w < 1900) return 1.12;
+    if (w < 2500) return 1.3;
+    return 1.6;
+  }
+  const zoomNow = () => (zoomPref === "auto" ? autoZoom() : +zoomPref);
+  const zoomLabel = () => (zoomPref === "auto" ? `AUTO (${Math.round(autoZoom() * 100)}%)` : Math.round(+zoomPref * 100) + "%");
+  function applyZoom() {
+    document.documentElement.style.setProperty("--ui", zoomNow());
+  }
+  let zoomT;
+  window.addEventListener("resize", () => {
+    clearTimeout(zoomT);
+    zoomT = setTimeout(applyZoom, 150);
+  });
+  applyZoom();
 
   /* ==== 18. BATTLE ======================================================= */
 
@@ -4292,53 +4456,150 @@ ${
 <div class="arena">${fighter(A, bsel.a, "dA", "l")}<div class="px">VS</div>${fighter(B, bsel.b, "dB", "r")}</div>
 <div id="bres" class="px">${lr ? esc(lr.wn) + " WINS!" + (lr.xp || "") : ""}</div>
 <div style="text-align:center;margin-top:10px"><button class="px" id="btnFight"${A && B && A !== B ? "" : " disabled"}>⚔ BATTLE!</button></div>
-<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
+<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${+s.bph > 0 ? `Limit: ${Math.round(s.bph)} battle${Math.round(s.bph) === 1 ? "" : "s"} per person per hour. ` : ""}Anyone else with Cubicle Quest open watches the battle live. ${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
 <div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${hist}</div>`;
   }
-  /** Spin both dice; ties re-roll; then finish() records the result. */
-  function fight() {
-    const A = state.players.find((p) => p.id === bsel.a),
-      B = state.players.find((p) => p.id === bsel.b);
-    if (rolling || !A || !B || A === B) return;
-    rolling = true;
-    lastRes = null;
-    $("#btnFight").disabled = true;
-    $("#bres").textContent = "";
-    const dA = $("#dA"),
-      dB = $("#dB");
-    const go = () => {
-      dA.className = "d20 spin";
-      dB.className = "d20 spin";
+  /* ---- battle limit: settings.bph battles per person in any rolling hour ---- */
+  const HOUR = 3600000;
+  /** This person's battles in the last hour (oldest first). */
+  const battlesLastHour = (pid, now) =>
+    (state.battles || []).filter((b) => (b.a === pid || b.b === pid) && b.ts > now - HOUR && b.ts <= now + 60000).sort((x, y) => x.ts - y.ts);
+  /** The first fighter who has used up the hourly limit, with minutes until a battle frees up, or null. */
+  function overLimit(A, B) {
+    const max = Math.round(+state.settings.bph);
+    if (!(max > 0)) return null; // 0 / blank = no limit
+    const now = Date.now();
+    for (const P of [A, B]) {
+      const bs = battlesLastHour(P.id, now);
+      if (bs.length >= max) return { P, max, mins: Math.max(1, Math.ceil((bs[bs.length - max].ts + HOUR - now) / 60000)) };
+    }
+    return null;
+  }
+  /** The "Get back to work." pop-up. Only the OKAY button closes it. */
+  function backToWork(o) {
+    $("#abox").innerHTML = `<div class="px gbw" id="amsg">Get back to work.</div>
+<div class="sub" style="margin:0 0 14px">${esc(o.P.name)} already had ${o.max} battle${o.max === 1 ? "" : "s"} this hour. Next one frees up in about ${o.mins} min.</div>
+<button class="px" data-aok="1">Okay</button>`;
+    $("#amod").classList.add("open");
+    sfx("oof");
+    setTimeout(() => $("#abox [data-aok]") && $("#abox [data-aok]").focus(), 30);
+  }
+  $("#amod").addEventListener("click", (e) => {
+    if (e.target.dataset.aok) $("#amod").classList.remove("open");
+  });
+  $("#amod").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") e.stopPropagation(); // no sneaking out: click Okay
+  });
+
+  /**
+   * Roll a whole battle up front: [[ra, rb], ...] where every pair but the
+   * last is a tie. Same fair d20 as always; rolling first just lets every
+   * other screen replay the exact same dice (state.live).
+   */
+  function rollBattle() {
+    const rolls = [];
+    for (;;) {
+      const ra = rnd(),
+        rb = rnd();
+      rolls.push([ra, rb]);
+      if (ra !== rb) return rolls;
+    }
+  }
+  /**
+   * Play a rolled battle on two dice elements: spin 1.7 s per roll, a tie
+   * shows for 1.1 s, then onEnd(ra, rb). say(text) shows the TIE line.
+   */
+  function playRolls(dA, dB, rolls, say, onEnd) {
+    let i = 0;
+    const step = () => {
+      if (!dA.isConnected || !dB.isConnected) return; // screen was redrawn/closed
+      dA.className = dB.className = "d20 spin";
       const iv = setInterval(() => {
         dA.textContent = rnd();
         dB.textContent = rnd();
       }, 70);
       setTimeout(() => {
         clearInterval(iv);
-        const ra = rnd(),
-          rb = rnd();
+        const [ra, rb] = rolls[i++];
         dA.className = dB.className = "d20";
         dA.textContent = ra;
         dB.textContent = rb;
-        if (ra === rb) {
-          $("#bres").textContent = "TIE! ROLLING AGAIN...";
-          setTimeout(go, 1100);
+        if (i < rolls.length) {
+          say("TIE! ROLLING AGAIN...");
+          setTimeout(step, 1100);
           return;
         }
-        const w = ra > rb ? A : B,
-          l = ra > rb ? B : A;
-        dA.className = "d20 " + (w === A ? "win" : "lose");
-        dB.className = "d20 " + (w === B ? "win" : "lose");
+        dA.className = "d20 " + (ra > rb ? "win" : "lose");
+        dB.className = "d20 " + (rb > ra ? "win" : "lose");
         sfx("battle");
-        setTimeout(() => finish(A, B, ra, rb, w, l), 900);
+        onEnd(ra, rb);
       }, 1700);
     };
-    go();
+    step();
   }
+  // Which browser tab started a live battle (so it doesn't watch its own)
+  const CLIENT = uid();
+  /** Spin both dice; ties re-roll; then finish() records the result. */
+  function fight() {
+    const A = state.players.find((p) => p.id === bsel.a),
+      B = state.players.find((p) => p.id === bsel.b);
+    if (rolling || !A || !B || A === B) return;
+    const over = overLimit(A, B);
+    if (over) return backToWork(over);
+    rolling = true;
+    lastRes = null;
+    $("#btnFight").disabled = true;
+    $("#bres").textContent = "";
+    const rolls = rollBattle();
+    // Tell every other screen: they replay these exact dice right now
+    state.live = { id: uid(), a: A.id, b: B.id, rolls, t: Date.now(), by: CLIENT };
+    persist();
+    playRolls($("#dA"), $("#dB"), rolls, (t) => ($("#bres").textContent = t), (ra, rb) => {
+      const w = ra > rb ? A : B,
+        l = ra > rb ? B : A;
+      setTimeout(() => finish(A, B, ra, rb, w, l), 900);
+    });
+  }
+
+  /* ---- live battle viewer: a battle started on another screen ---------- */
+  const seenLive = new Set();
+  /** Called after every render: if state.live is new and fresh, watch it. */
+  function liveCheck() {
+    const L = state.live;
+    if (!L || !L.id || seenLive.has(L.id)) return;
+    if (!loaded && !fbReady) return; // only live data from the team database counts
+    seenLive.add(L.id);
+    // Skip our own battle, ones from before this page loaded, and leftovers
+    // (generous window because phone and computer clocks can differ a bit)
+    if (L.by === CLIENT || !SAVE || Math.abs(Date.now() - (+L.t || 0)) > 45000) return;
+    const A = state.players.find((p) => p.id === L.a),
+      B = state.players.find((p) => p.id === L.b);
+    if (!A || !B || !Array.isArray(L.rolls) || !L.rolls.length) return;
+    watchLive(A, B, L.rolls);
+  }
+  /** The live viewer pop-up: both fighters, the same dice, then the winner. */
+  function watchLive(A, B, rolls) {
+    const side = (P, id) =>
+      `<div class="fighter"><div class="fav"><div class="fi" style="background:${avBg(P)}">${avHtml(P, "battle")}</div></div><div class="fn">${esc(P.name)}</div><div class="d20" id="${id}"${dieSt(P)}>?</div></div>`;
+    $("#lbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0"><span class="livetag px">● LIVE</span> BATTLE</h2><button class="ghost px" data-lclose="1">✕</button></div>
+<div class="arena">${side(A, "lA")}<div class="px">VS</div>${side(B, "lB")}</div>
+<div id="lres" class="px" style="text-align:center;min-height:1.6em;margin-top:8px"></div>
+<div class="sub" style="text-align:center;margin:6px 0 0">Someone just started this battle on another screen.</div>`;
+    $("#lmod").classList.add("open");
+    clearTimeout(watchLive.t);
+    playRolls($("#lA"), $("#lB"), rolls, (t) => ($("#lres").textContent = t), (ra, rb) => {
+      $("#lres").textContent = (ra > rb ? A : B).name.toUpperCase() + " WINS!";
+      watchLive.t = setTimeout(() => $("#lmod").classList.remove("open"), 6000);
+    });
+  }
+  $("#lmod").addEventListener("click", (e) => {
+    if (e.target.id === "lmod" || e.target.dataset.lclose) $("#lmod").classList.remove("open");
+  });
   /** Save the battle and (if enabled) log win/loss XP with any buffs applied. */
   function finish(A, B, ra, rb, w, l) {
     const ts = Date.now(),
       s = state.settings;
+    state.live = null; // battle's over: nothing to watch any more
     state.battles.push({ id: uid(), ts, a: A.id, b: B.id, ra, rb, w: w.id });
     let xp = "";
     if (s.bxp !== false) {
