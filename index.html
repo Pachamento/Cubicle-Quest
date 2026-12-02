@@ -281,7 +281,26 @@ button.tiny { font-size: 9px }
 .wrap, .mod > .box { zoom: var(--ui, 1) }
 .sizepick .chip { min-width: 52px; text-align: center }
 /* collapsible achievements heading (uses .col) */
-[data-achsec] > h2 { cursor: pointer }
+[data-achsec] > h2, [data-logsec] > h2 { cursor: pointer }
+/* settings groups (collapsible) */
+.sgrp { border-top: 2px dashed var(--hl); margin-top: 10px; padding-top: 2px }
+.sgrp > summary .lab { font-size: 11px; color: var(--ink, inherit) }
+.sgrp.admin > summary .lab { color: var(--gold) }
+.sgrp .inner { padding: 0 0 6px 14px }
+.lockline { font-size: 9px; color: var(--mute) }
+.apw.shake { animation: shake .35s }
+@keyframes shake { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+/* log tools: filters, checkboxes, bulk delete, undo */
+.ltools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px }
+.ltools .chip { font-size: 12px }
+.ltools .sep { width: 1px; height: 20px; background: var(--hl); margin: 0 2px }
+.logrow { grid-template-columns: 26px 150px 1fr 90px 64px }
+.logrow .lck, .prow .lck { width: 18px; height: 18px; margin: 0; accent-color: var(--gold) }
+.logrow.sel, .prow.sel { background: rgba(229, 72, 77, .14) }
+.prow { display: grid; grid-template-columns: 26px 1fr auto 40px; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--hl) }
+.prow .pdel { padding: 2px 6px; font-size: 10px }
+.undo { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--hl); padding: 6px 8px; margin: 0 0 8px; font-size: 10px }
+.wlfix { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px }
 .pf { display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; margin-bottom: 12px } /* avatar | info | d20 */
 .pf input { width: 100%; margin-bottom: 6px }
 .ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px }
@@ -550,8 +569,9 @@ body.locked { overflow: hidden }
   #board.compact .mid { grid-template-columns: 1fr }
   #addForm, .bform { grid-template-columns: 1fr 1fr }
   form input[name=text] { grid-column: 1/3 }
-  .logrow { grid-template-columns: 1fr 80px 64px }
-  .logrow .dt { grid-column: 1/4 }
+  .logrow { grid-template-columns: 26px 1fr 80px 50px }
+  .logrow .dt { grid-column: 2/5 }
+  .logrow .lck { grid-row: 1 / 3 }
   .card { grid-template-columns: 1fr }
   .tot { text-align: left }
   .pf { grid-template-columns: 90px 1fr auto }
@@ -634,7 +654,8 @@ body.locked { overflow: hidden }
 
     <div class="box col">
       <div class="row2"><h2 class="px" style="margin:0">📜 QUEST LOG</h2><div class="pick" id="filter"></div></div>
-      <div class="sub" style="margin:0 0 8px">Edit any line (or use a negative number) and the bars recalculate.</div>
+      <div class="sub" style="margin:0 0 8px">Edit any line (or use a negative number) and the bars recalculate. ✕ deletes a line straight away (with UNDO); tick boxes to delete many at once.</div>
+      <div id="logTools"></div>
       <div class="logwrap" id="log"></div>
     </div>
 
@@ -773,7 +794,10 @@ body.locked { overflow: hidden }
      xpq_mvol, xpq_mstyle, xpq_avhide (avatar section collapsed),
      xpq_trail_hi (Office Trail top score), xpq_dash_hi_<difficulty> /
      xpq_dash_pid / xpq_dash_diff (Cubicle Dash bests / runner / difficulty),
-     xpq_zoom (display size), xpq_achhide (achievements section collapsed)
+     xpq_zoom (display size), xpq_achhide (achievements section collapsed),
+     xpq_loghide (profile task log collapsed)
+   sessionStorage: xpq_unlocked (save file open in this tab), xpq_admin
+     (Admin settings unlocked in this tab)
    ======================================================================= */
 (function () {
   "use strict";
@@ -3265,19 +3289,114 @@ body.locked { overflow: hidden }
         )
         .join("");
   }
-  /** Quest log rows (editable inline). */
+  /* ---- log tools (main Quest Log and each profile's Task Log) ------------
+     LV[scope] = { type, when, sel }  scope "main" or "prof".
+     type: all | battle | task      when: all | hour | today | week
+     Deleting goes through deleteLog(), which also voids the battle record
+     behind any "⚔ Battle" line so win/loss records stay honest, and keeps
+     one UNDO.                                                             */
+  const LV = { main: { type: "all", when: "all", sel: new Set() }, prof: { type: "all", when: "all", sel: new Set() } };
+  const isBattleLine = (e) => /^⚔ Battle (win|loss) vs /.test(e.text || "");
+  /** Log entries matching a scope's filters (newest first). pid = only this player. */
+  function logView(scope, pid) {
+    const v = LV[scope],
+      now = Date.now(),
+      d0 = new Date();
+    d0.setHours(0, 0, 0, 0);
+    const since = v.when === "hour" ? now - 3600000 : v.when === "today" ? +d0 : v.when === "week" ? now - 7 * 86400000 : -Infinity;
+    return state.log
+      .filter((e) => (!pid || e.pid === pid) && e.ts >= since && (v.type === "all" || (v.type === "battle") === isBattleLine(e)))
+      .sort((a, b) => b.ts - a.ts);
+  }
+  /** Filter chips, select-all, delete-selected and the undo bar. */
+  function logToolsHtml(scope, rows) {
+    const v = LV[scope],
+      ids = new Set(rows.map((e) => e.id));
+    [...v.sel].forEach((id) => ids.has(id) || v.sel.delete(id)); // drop ticks on lines no longer shown
+    const n = v.sel.size,
+      xp = rows.filter((e) => v.sel.has(e.id)).reduce((t, e) => t + (+e.pts || 0), 0);
+    const chip = (k, val, label) => `<span class="chip${v[k] === val ? " on" : ""}" data-lt="${k}" data-lv="${val}">${label}</span>`;
+    return `${undoHtml()}<div class="ltools">${chip("type", "all", "ALL")}${chip("type", "battle", "⚔ BATTLES")}${chip("type", "task", "TASKS")}<span class="sep"></span>${chip("when", "all", "ANY TIME")}${chip("when", "hour", "LAST HOUR")}${chip("when", "today", "TODAY")}${chip("when", "week", "7 DAYS")}</div>
+<div class="ltools"><button class="ghost px tiny" data-lsel="all"${rows.length ? "" : " disabled"}>SELECT ALL ${rows.length}</button><button class="ghost px tiny" data-lsel="none"${n ? "" : " disabled"}>CLEAR</button><button class="px tiny" data-lbulk="1"${n ? "" : " disabled"}>🗑 DELETE ${n} SELECTED${n ? ` (${xp > 0 ? "+" : ""}${xp} XP)` : ""}</button></div>`;
+  }
+  let lastUndo = null; // { log: [...], battles: [...], n, t }
+  function undoHtml() {
+    if (!lastUndo || Date.now() - lastUndo.t > 60000) return "";
+    return `<div class="undo px"><span>Deleted ${lastUndo.n} line${lastUndo.n === 1 ? "" : "s"}${lastUndo.battles.length ? ` and ${lastUndo.battles.length} battle${lastUndo.battles.length === 1 ? "" : "s"}` : ""}.</span><button class="px tiny" data-lundo="1">UNDO</button></div>`;
+  }
+  /** Battle records behind a battle log line (the winner's line is at the battle's ts, the loser's at ts+1). */
+  const battlesFor = (e) => (state.battles || []).filter((b) => (b.a === e.pid || b.b === e.pid) && e.ts >= b.ts && e.ts <= b.ts + 1);
+  /** Delete log lines; battle lines also void their battle (both fighters' W/L). */
+  function deleteLog(ids) {
+    ids = new Set(ids);
+    const gone = state.log.filter((e) => ids.has(e.id));
+    if (!gone.length) return;
+    const bIds = new Set();
+    gone.filter(isBattleLine).forEach((e) => battlesFor(e).forEach((b) => bIds.add(b.id)));
+    const goneB = state.battles.filter((b) => bIds.has(b.id));
+    state.log = state.log.filter((e) => !ids.has(e.id));
+    state.battles = state.battles.filter((b) => !bIds.has(b.id));
+    lastUndo = { log: gone, battles: goneB, n: gone.length, t: Date.now() };
+    LV.main.sel.clear();
+    LV.prof.sel.clear();
+    persist();
+    render();
+    if ($("#mod").classList.contains("open")) drawProfile();
+  }
+  function undoDelete() {
+    if (!lastUndo) return;
+    const have = new Set(state.log.map((e) => e.id)),
+      haveB = new Set(state.battles.map((b) => b.id));
+    lastUndo.log.forEach((e) => have.has(e.id) || state.log.push(e));
+    lastUndo.battles.forEach((b) => haveB.has(b.id) || state.battles.push(b));
+    state.battles.sort((a, b) => a.ts - b.ts);
+    lastUndo = null;
+    persist();
+    render();
+    if ($("#mod").classList.contains("open")) drawProfile();
+    toast("Restored");
+  }
+  /** Shared clicks for both log tool bars. Returns true if handled. */
+  function logToolClick(e, scope, rows) {
+    const t = e.target.closest("[data-lt],[data-lsel],[data-lbulk],[data-lundo]");
+    if (!t) return false;
+    const v = LV[scope];
+    if (t.dataset.lundo) undoDelete();
+    else if (t.dataset.lt) {
+      v[t.dataset.lt] = t.dataset.lv;
+      v.sel.clear();
+    } else if (t.dataset.lsel === "all") rows().forEach((x) => v.sel.add(x.id));
+    else if (t.dataset.lsel === "none") v.sel.clear();
+    else if (t.dataset.lbulk) {
+      if (t.dataset.sure !== "1") {
+        t.dataset.sure = "1";
+        t.textContent = `TAP AGAIN TO DELETE ${v.sel.size}`;
+        setTimeout(() => {
+          if (t.isConnected) (t.dataset.sure = ""), scope === "main" ? renderLog() : drawProfile();
+        }, 3000);
+        return true;
+      }
+      deleteLog([...v.sel]);
+      return true;
+    }
+    scope === "main" ? renderLog() : drawProfile();
+    return true;
+  }
+  /** Quest log rows (editable inline), with filters and bulk delete. */
   function renderLog() {
     const f = $("#filter").dataset.v || "ALL";
-    const rows = state.log.filter((e) => f === "ALL" || e.pid === f).sort((a, b) => b.ts - a.ts);
+    const rows = logView("main", f === "ALL" ? null : f),
+      sel = LV.main.sel;
+    $("#logTools").innerHTML = logToolsHtml("main", rows);
     $("#log").innerHTML = rows.length
       ? rows
           .map((e) => {
             const p = state.players.find((x) => x.id === e.pid) || { name: "?", av: "" },
               i = state.players.indexOf(p);
-            return `<div class="logrow" data-id="${e.id}"><div class="dt">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit" })}<br><span class="pill" style="background:${color(i)}">${miniHtml(p)}<span class="pn">${esc(p.name)}</span></span></div><input data-f="text" value="${qa(e.text)}" maxlength="120"><input data-f="pts" type="number" step="1" value="${e.pts}"><button class="ghost px" data-del="1" title="Delete">✕</button></div>`;
+            return `<div class="logrow${sel.has(e.id) ? " sel" : ""}" data-id="${e.id}"><input type="checkbox" class="lck" data-lck="1"${sel.has(e.id) ? " checked" : ""} aria-label="Select this line"><div class="dt">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit" })}<br><span class="pill" style="background:${color(i)}">${miniHtml(p)}<span class="pn">${esc(p.name)}</span></span></div><input data-f="text" value="${qa(e.text)}" maxlength="120"><input data-f="pts" type="number" step="1" value="${e.pts}"><button class="ghost px" data-del="1" title="Delete (you can undo)">✕</button></div>`;
           })
           .join("")
-      : '<div class="sub">No quests logged yet. Grant some XP above!</div>';
+      : `<div class="sub">${state.log.length ? "Nothing matches these filters." : "No quests logged yet. Grant some XP above!"}</div>`;
   }
   /** Active buffs list (grouped by the award that created them). */
   function renderBuffs() {
@@ -3350,6 +3469,39 @@ body.locked { overflow: hidden }
       if (b.dataset.k) rcl[b.dataset.k] = b.classList.contains("cl");
     }
   });
+  // The profile's TASK LOG section remembers being collapsed (per browser)
+  let logHidden = false;
+  try {
+    logHidden = localStorage.getItem("xpq_loghide") === "1";
+  } catch (e) {}
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-logsec] > h2");
+    if (!h) return;
+    logHidden = h.parentElement.classList.contains("cl");
+    try {
+      localStorage.setItem("xpq_loghide", logHidden ? "1" : "0");
+    } catch (x) {}
+  });
+  /* ---- RETALLY: battle records whose XP lines were all deleted ----------
+     Wins/losses come from state.battles. Every battle that gave XP wrote a
+     "⚔ Battle win/loss" line for each fighter (at the battle's ts and ts+1).
+     If neither line exists any more, the battle was removed from the log,
+     so retally drops it from the record too. pid = only that player's.    */
+  let retallyAsk = null; // profile showing the retally question
+  function orphanBattles(pid) {
+    const lines = state.log.filter(isBattleLine);
+    return (state.battles || []).filter(
+      (b) => (!pid || b.a === pid || b.b === pid) && !lines.some((e) => (e.pid === b.a || e.pid === b.b) && e.ts >= b.ts && e.ts <= b.ts + 1),
+    );
+  }
+  function retally(pid) {
+    const ids = new Set(orphanBattles(pid).map((b) => b.id));
+    if (!ids.size) return 0;
+    state.battles = state.battles.filter((b) => !ids.has(b.id));
+    persist();
+    render();
+    return ids.size;
+  }
   // The profile's ACHIEVEMENTS section remembers being collapsed (per browser)
   let achHidden = false;
   try {
@@ -3471,7 +3623,7 @@ body.locked { overflow: hidden }
     const row = e.target.closest(".logrow");
     if (!row) return;
     const x = state.log.find((y) => y.id === row.dataset.id);
-    if (!x) return;
+    if (!x || !e.target.dataset.f) return;
     if (e.target.dataset.f === "text") x.text = e.target.value;
     if (e.target.dataset.f === "pts") {
       const v = parseInt(e.target.value, 10);
@@ -3480,22 +3632,21 @@ body.locked { overflow: hidden }
     persist();
     render();
   });
-  // Two-tap delete: first tap shows "OK?", second tap within 3s deletes
+  // ✕ deletes one line straight away (UNDO bar appears); checkboxes pick lines for bulk delete
   $("#log").addEventListener("click", (e) => {
-    if (!e.target.dataset.del) return;
-    const bt = e.target;
-    if (bt.dataset.sure !== "1") {
-      bt.dataset.sure = "1";
-      bt.textContent = "OK?";
-      setTimeout(() => {
-        bt.dataset.sure = "";
-        bt.textContent = "✕";
-      }, 3000);
+    const row = e.target.closest(".logrow");
+    if (!row) return;
+    if (e.target.dataset.lck) {
+      const sel = LV.main.sel;
+      e.target.checked ? sel.add(row.dataset.id) : sel.delete(row.dataset.id);
+      renderLog();
       return;
     }
-    state.log = state.log.filter((x) => x.id !== bt.closest(".logrow").dataset.id);
-    persist();
-    render();
+    if (e.target.dataset.del) deleteLog([row.dataset.id]);
+  });
+  $("#logTools").addEventListener("click", (e) => {
+    const f = $("#filter").dataset.v || "ALL";
+    logToolClick(e, "main", () => logView("main", f === "ALL" ? null : f));
   });
   $("#btnAdd").addEventListener("click", () => {
     if (state.players.length >= 20) {
@@ -3850,6 +4001,8 @@ body.locked { overflow: hidden }
   const curP = () => state.players.find((x) => x.id === openId);
   function openProfile(id) {
     openId = id;
+    LV.prof.sel.clear(); // ticks and the retally question belong to one profile
+    retallyAsk = null;
     emojiOpen = false;
     pedit = false;
     drawProfile();
@@ -3958,9 +4111,27 @@ body.locked { overflow: hidden }
           colorGroup("p:" + f, label, f, p[f], PROFILE_COLORS, specials, f === "bg" ? color(i) : f === "xc" ? color(i) : f === "dc" ? "#ffd24a" : ""),
         ).join("")}<div style="border-top:2px dashed var(--hl);margin-bottom:6px"></div>`
       : "";
-    const logRows = ents.length
-      ? ents.map((e) => `<div class="brow"><span><span class="sub">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span> · ${esc(e.text)}</span><b>${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`).join("")
-      : '<div class="sub">No quests yet.</div>';
+    const pRows = logView("prof", p.id),
+      psel = LV.prof.sel;
+    const logRows = pRows.length
+      ? pRows
+          .map(
+            (e) =>
+              `<div class="prow${psel.has(e.id) ? " sel" : ""}" data-lid="${e.id}"><input type="checkbox" class="lck" data-plck="1"${psel.has(e.id) ? " checked" : ""} aria-label="Select this line"><span><span class="sub">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${new Date(e.ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span> · ${esc(e.text)}</span><b>${e.pts > 0 ? "+" : ""}${e.pts}</b><button class="ghost px pdel" data-pdel="1" title="Delete (you can undo)">✕</button></div>`,
+          )
+          .join("")
+      : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
+    const orph = orphanBattles(p.id).length;
+    const wl =
+      state.settings.bshow !== false || orph
+        ? `<div class="wlfix"><span class="px" style="font-size:11px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</span><button class="ghost px tiny" data-retally="${p.id}" title="Recount wins and losses from the quest log">🔄 RETALLY</button>${
+            retallyAsk === p.id
+              ? orph
+                ? `<span class="sub" style="margin:0">${orph} battle${orph === 1 ? " has" : "s have"} no XP line left in the log. Remove ${orph === 1 ? "it" : "them"} from the W/L record?</span><button class="px tiny" data-retallyok="${p.id}">REMOVE ${orph}</button><button class="ghost px tiny" data-retallyno="1">CANCEL</button>`
+                : '<span class="sub" style="margin:0">✓ Record already matches the quest log.</span>'
+              : ""
+          }</div>`
+        : "";
 
     box.innerHTML = `
       <div class="row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}</h2><div><button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> <button class="ghost px" data-close="1">✕</button></div></div>
@@ -3970,12 +4141,14 @@ body.locked { overflow: hidden }
       <div class="px" style="font-size:11px;line-height:1.8;margin-top:8px">LV ${c.lvl} · TOTAL XP ${t}</div>
       <div class="bar"><div class="fill" style="width:${pct}%${xcs(p)}"></div></div>
       <div class="num"><span>${c.into} / ${c.next} XP</span><span>${c.next - c.into} to LV ${c.lvl + 1}</span></div>
-      ${state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 4px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : ""}
+      ${wl}
       ${streakHtml(p.id, true)}
       ${charSec(p, ed)}
       <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
-      <h2 class="px" style="margin:14px 0 4px">📜 TASK LOG</h2><div class="sub" style="margin:0 0 4px">Edit entries in the main Quest Log.</div>
-      <div class="logwrap" style="max-height:240px">${logRows}</div>
+      <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 TASK LOG (${ents.length})</h2>
+      <div class="sub" style="margin:0 0 6px">Tick lines (or SELECT ALL with a filter, e.g. ⚔ BATTLES + TODAY) and delete them together. Deleting a battle line also takes that battle off both fighters’ W/L. Edit wording in the main Quest Log.</div>
+      <div id="pLogTools">${logToolsHtml("prof", pRows)}</div>
+      <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
       ${ed ? `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="remove">REMOVE PLAYER</button></div>` : ""}`;
   }
 
@@ -4049,6 +4222,30 @@ body.locked { overflow: hidden }
 
   // --- profile events ---
   // Close, edit toggle, photo upload, icon pick, color swatches, remove player (two-tap)
+  // Profile task log: checkboxes, ✕, filters / bulk delete, retally
+  $("#mod").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.dataset.plck) {
+      const id = t.closest(".prow").dataset.lid;
+      t.checked ? LV.prof.sel.add(id) : LV.prof.sel.delete(id);
+      drawProfile();
+      return;
+    }
+    if (t.dataset.pdel) return deleteLog([t.closest(".prow").dataset.lid]);
+    if (t.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
+    if (t.dataset.retally) {
+      retallyAsk = t.dataset.retally;
+      drawProfile();
+    } else if (t.dataset.retallyok) {
+      const n = retally(t.dataset.retallyok);
+      retallyAsk = null;
+      drawProfile();
+      toast(`Retallied: removed ${n} battle${n === 1 ? "" : "s"}`);
+    } else if (t.dataset.retallyno) {
+      retallyAsk = null;
+      drawProfile();
+    }
+  });
   $("#mod").addEventListener("click", (e) => {
     const t = e.target;
     if (t.id === "mod" || t.dataset.close) {
@@ -4198,42 +4395,95 @@ body.locked { overflow: hidden }
     $("#btnMute").innerHTML = pix(muted ? SPKM : SPK, muted ? "#e5484d" : "currentColor");
     $$(".pen").forEach((b) => (b.innerHTML = pix(PENCIL, "currentColor")));
   };
-  /** Settings modal contents (theme and XP rules are shared; sound settings are per browser). */
+  /* ---- ADMIN SETTINGS -----------------------------------------------------
+     Locked behind a password. Like the save files, the password itself is
+     not in this file, only a one-way check: ADMIN_CHECK =
+     sha256("admin|" + passwordCode(password)), first 16 hex digits.
+     Unlocking lasts until this browser tab is closed (sessionStorage).
+     To change the password, make a new check (see the save-file notes).   */
+  const ADMIN_CHECK = "24343709d862c32a";
+  let adminOn = false,
+    adminErr = "";
+  try {
+    adminOn = sessionStorage.getItem("xpq_admin") === "1";
+  } catch (e) {}
+  function adminTry() {
+    const inp = $("#adminPw"),
+      pw = inp ? inp.value : "";
+    if (!pw.trim()) adminErr = "TYPE THE PASSWORD";
+    else if (sha256("admin|" + passwordCode(pw)).slice(0, 16) !== ADMIN_CHECK) {
+      adminErr = "WRONG PASSWORD";
+      sfx("oof");
+    } else {
+      adminOn = true;
+      adminErr = "";
+      openDet.add("s:admin");
+      try {
+        sessionStorage.setItem("xpq_admin", "1");
+      } catch (e) {}
+      sfx("level", true);
+    }
+    drawSettings();
+    const n = $("#adminPw");
+    if (n) n.focus();
+  }
+  /** A collapsible settings group that remembers being open. */
+  const sgrp = (key, title, inner, cls = "") =>
+    `<details class="cdet sgrp ${cls}" data-dk="${key}"${openDet.has(key) ? " open" : ""}><summary><span class="px lab">${title}</span></summary><div class="inner">${inner}</div></details>`;
+  /** Settings modal contents. Groups: theme & display, Battle Mode, Sounds, Extras, Admin (locked). */
   function drawSettings() {
-    const s = state.settings;
-    $("#sbox").innerHTML =
-      `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
-${
-        SAVE
-          ? `<div class="sfile"><div class="px lab" style="margin:0 0 6px">SAVE FILE ${SAVE.i + 1}</div>${
-              fileRenaming
-                ? `<div class="row2" style="flex-wrap:nowrap;margin:0"><input id="fileNameIn" maxlength="30" value="${qa(fileName(SAVE.i))}" aria-label="Save file name" style="flex:1"><button class="px tiny" data-fname="save">SAVE</button><button class="ghost px tiny" data-fname="cancel">CANCEL</button></div><div class="sub" style="margin:6px 0 0">Everyone sees this name on the lock screen. Leave it blank to go back to “${esc(SAVE_FILES[SAVE.i].name)}”.</div>`
-                : `<div class="row2" style="justify-content:flex-start;margin:0;flex-wrap:nowrap"><span class="px sfname">${esc(fileName(SAVE.i))}</span><button class="pen" data-fname="edit" title="Rename this save file" aria-label="Rename this save file">${pix(PENCIL, "currentColor")}</button></div>`
-            }<button class="ghost px tiny" data-switch="1" style="margin-top:10px">🔒 SWITCH SAVE FILE</button></div>`
-          : ""
-      }
-<div class="px lab">THEME (SAVED FOR THE WHOLE TEAM)</div><div class="pick">${THEMES.map((t) => `<span class="chip${s.theme === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
+    const s = state.settings,
+      bph = Math.round(+s.bph || 0);
+    // --- BATTLE MODE (anyone): display option + a summary of the admin-locked rules
+    const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}> Show battle wins/losses on profiles</label>
+<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"}.</div>
+<div class="lockline px">🔒 Battle XP and the hourly limit are in ADMIN SETTINGS.</div>`;
+    // --- SOUNDS (this browser)
+    const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
+<details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE: ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
+      .map((k) => `<span class="chip${mStyle === k ? " on" : ""}" data-ms="${k}">${MSTY[k].n}</span>`)
+      .join("")}</div><div class="sub" style="margin:0 0 6px">The Battle tab plays BATTLE and Friday mode plays PARTY while they’re on, then your choice comes back.</div></details>
+<div class="px lab">CHIME VOLUME (SOUND EFFECTS): <span id="volv">${vol}</span> / 10 (0 = SILENT)</div><input type="range" min="0" max="10" step="1" id="volr" value="${vol}">
+<details class="cdet" data-dk="s:chime"${openDet.has("s:chime") ? " open" : ""}><summary><span class="px lab">CHIME STYLE: ${PACKS[pack][0]}</span></summary><div class="pick" style="margin:6px 0">${CHIME_ORDER
+      .map((k) => `<span class="chip${pack === k ? " on" : ""}" data-pk="${k}">${PACKS[k][0]}</span>`)
+      .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
+<div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
+<div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. The speaker icon in the corner mutes everything.</div>`;
+    const extras = `<div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px" data-trail="1">🪑 OFFICE TRAIL</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-dash="1">🏃 CUBICLE DASH</button></div>`;
+    // --- ADMIN (password): save file, XP rules, battle rules, retally
+    const orphAll = orphanBattles().length;
+    const saveBox = SAVE
+      ? `<div class="sfile"><div class="px lab" style="margin:0 0 6px">SAVE FILE ${SAVE.i + 1}</div>${
+          fileRenaming
+            ? `<div class="row2" style="flex-wrap:nowrap;margin:0"><input id="fileNameIn" maxlength="30" value="${qa(fileName(SAVE.i))}" aria-label="Save file name" style="flex:1"><button class="px tiny" data-fname="save">SAVE</button><button class="ghost px tiny" data-fname="cancel">CANCEL</button></div><div class="sub" style="margin:6px 0 0">Everyone sees this name on the lock screen. Leave it blank to go back to “${esc(SAVE_FILES[SAVE.i].name)}”.</div>`
+            : `<div class="row2" style="justify-content:flex-start;margin:0;flex-wrap:nowrap"><span class="px sfname">${esc(fileName(SAVE.i))}</span><button class="pen" data-fname="edit" title="Rename this save file" aria-label="Rename this save file">${pix(PENCIL, "currentColor")}</button></div>`
+        }<button class="ghost px tiny" data-switch="1" style="margin-top:10px">🔒 SWITCH SAVE FILE</button></div>`
+      : "";
+    const admin = adminOn
+      ? `${saveBox}
 <div class="px lab">XP NEEDED PER LEVEL</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%)</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
-<div class="px lab">BATTLE MODE</div>
+<div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
+<div class="px lab">BATTLE RULES</div>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px"></span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px"></span></div>
-<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}> Show battle wins/losses on profiles</label>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px"></div>
 <div class="sub" style="margin:0 0 6px">0 = no limit. Go over it and you’re told to get back to work.</div>
+<div class="px lab">RETALLY WINS &amp; LOSSES</div>
+<div class="row2" style="justify-content:flex-start"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
+<div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} (Battles fought while “Battles give XP” was off never had log lines, so retally would remove them too.)</div>
+<div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>`
+      : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
+<div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
+    $("#sbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
+${SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(fileName(SAVE.i))}</b></div>` : ""}
+<div class="px lab">THEME (SAVED FOR THE WHOLE TEAM)</div><div class="pick">${THEMES.map((t) => `<span class="chip${s.theme === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
 <div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
-<div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs. It re-checks when the window is resized or the phone is turned.</div>
-<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
-<details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE (THIS BROWSER): ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
-        .map((k) => `<span class="chip${mStyle === k ? " on" : ""}" data-ms="${k}">${MSTY[k].n}</span>`)
-        .join("")}</div><div class="sub" style="margin:0 0 6px">The Battle tab plays BATTLE and Friday mode plays PARTY while they’re on, then your choice comes back.</div></details>
-<div class="px lab">CHIME VOLUME (SOUND EFFECTS): <span id="volv">${vol}</span> / 10 (0 = SILENT)</div><input type="range" min="0" max="10" step="1" id="volr" value="${vol}">
-<details class="cdet" data-dk="s:chime"${openDet.has("s:chime") ? " open" : ""}><summary><span class="px lab">CHIME STYLE (THIS BROWSER): ${PACKS[pack][0]}</span></summary><div class="pick" style="margin:6px 0">${CHIME_ORDER
-        .map((k) => `<span class="chip${pack === k ? " on" : ""}" data-pk="${k}">${PACKS[k][0]}</span>`)
-        .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
-<div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
-<details class="cdet" data-dk="s:extras"${openDet.has("s:extras") ? " open" : ""}><summary><span class="px lab">EXTRAS</span></summary><div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px" data-trail="1">🪑 OFFICE TRAIL</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-dash="1">🏃 CUBICLE DASH</button></div></details>
-<div class="sub" style="margin-top:8px">0% extra means every level costs the same. Changing XP settings recalculates every level from the log. Click the speaker icon in the corner to mute. Music style, music volume, chime volume and chime style are saved per browser.</div>`;
+<div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs.</div>
+${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
+${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
+${sgrp("s:extras", "🎮 EXTRAS", extras)}
+${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}`;
   }
   const bmsg = (h) => ($("#bmsg").innerHTML = h);
   // --- settings events: theme, music/chime style, test sounds, XP numbers, sliders, checkboxes ---
@@ -4265,6 +4515,26 @@ ${
       drawSettings();
       sfx("level", true);
     }
+    if (t.dataset.admingo) return adminTry();
+    if (t.dataset.adminlock) {
+      adminOn = false;
+      fileRenaming = false;
+      try {
+        sessionStorage.removeItem("xpq_admin");
+      } catch (x) {}
+      return drawSettings();
+    }
+    if (t.dataset.retallyall) {
+      if (t.dataset.sure !== "1") {
+        t.dataset.sure = "1";
+        t.textContent = "TAP AGAIN TO CONFIRM";
+        setTimeout(() => t.isConnected && drawSettings(), 3000);
+        return;
+      }
+      const n = retally(null);
+      drawSettings();
+      return toast(`Retallied: removed ${n} battle${n === 1 ? "" : "s"}`);
+    }
     if (t.dataset.zoom) {
       zoomPref = t.dataset.zoom;
       try {
@@ -4287,10 +4557,13 @@ ${
     },
     true,
   );
+  $("#smod").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id === "adminPw") adminTry();
+  });
   $("#smod").addEventListener("change", (e) => {
     const t = e.target,
       k = t.dataset.set;
-    if (!k) return;
+    if (!k || !adminOn) return; // XP/battle numbers only change with admin unlocked
     let v = parseFloat(t.value);
     if (isNaN(v)) return;
     state.settings[k] =
@@ -4323,6 +4596,7 @@ ${
   $("#smod").addEventListener("change", (e) => {
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
+      if (e.target.dataset.sck === "bxp" && !adminOn) return;
       state.settings[e.target.dataset.sck] = e.target.checked;
       persist();
       render();
