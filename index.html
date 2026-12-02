@@ -271,12 +271,10 @@ button.tiny { font-size: 9px }
 #amod .box { max-width: 380px; width: 100%; text-align: center; border-left-width: 4px; animation: apop .25s ease-out }
 #amod .gbw { font-size: clamp(16px, 4.5vw, 22px); line-height: 1.5; margin: 6px 0 10px; color: var(--gold) }
 @keyframes apop { from { transform: scale(.7); opacity: 0 } to { transform: none; opacity: 1 } }
-/* Live battle viewer (another screen is rolling right now) */
-#lmod { z-index: 55 }
-#lmod .box { max-width: 520px; margin-top: 8vh }
-.livetag { display: inline-block; background: #e5484d; color: #fff; padding: 3px 7px; font-size: 9px; animation: lblink 1s steps(2) infinite; vertical-align: middle }
-@keyframes lblink { 50% { opacity: .35 } }
-.bliv { display: inline-flex; align-items: center; gap: 6px; font-size: 10px }
+/* battles left this hour (battle screen + profile) */
+.bleft { font-size: 9px; color: var(--mute); margin-top: 4px }
+.bleft.out { color: #e5484d }
+.saved { display: inline-block; margin-left: 8px; font-size: 9px; color: #2f9e6b; animation: apop .25s ease-out }
 /* Display size: the app column scales; the full-screen mini-games are left alone */
 .wrap, .mod > .box { zoom: var(--ui, 1) }
 .sizepick .chip { min-width: 52px; text-align: center }
@@ -704,7 +702,6 @@ body.locked { overflow: hidden }
 <!-- ===== MODALS & OVERLAYS ===== -->
 <div class="mod" id="mod"><div class="box" id="modbox"></div></div>   <!-- player profile -->
 <div class="mod" id="smod"><div class="box" id="sbox"></div></div>    <!-- settings -->
-<div class="mod" id="lmod"><div class="box" id="lbox"></div></div>    <!-- live battle viewer -->
 <div class="mod" id="amod" role="alertdialog" aria-modal="true" aria-labelledby="amsg"><div class="box" id="abox"></div></div> <!-- "Get back to work." -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
@@ -781,8 +778,6 @@ body.locked { overflow: hidden }
        trailRuns:   [{ id, ts, role, won, day, ft, score, team[] }]  Office Trail history
        trailFallen: [{ id, name, cause, day, ts, role, won }]     who quit on the trail
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
-       live:    { id, a, b, rolls: [[ra, rb], ...], t } | null   the battle being
-                rolled right now; every screen plays it (section 18)
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
                   bph (battles per person per hour, 0 = no limit) }
      }
@@ -1279,8 +1274,7 @@ body.locked { overflow: hidden }
       return !m;
     });
     o.settings = Object.assign({ ...DEFAULT_SETTINGS }, o.settings || {});
-    // a battle being rolled right now (anything malformed is dropped)
-    o.live = o.live && typeof o.live === "object" && Array.isArray(o.live.rolls) ? o.live : null;
+    delete o.live; // left over from the removed live-battle viewer
     if (!THEMES.some((t) => t[0] === o.settings.theme)) o.settings.theme = "retro";
     if (o.title === "OFFICE QUEST") o.title = "CUBICLE QUEST";
     return o;
@@ -2652,7 +2646,7 @@ body.locked { overflow: hidden }
 
      LAYOUT IN FIRESTORE (all under teams/<FIREBASE.team>--<save file code>/;
      each save file from the lock screen gets its own copy of this layout)
-       data/meta          { items: { title, sub, fri, settings, live } }
+       data/meta          { items: { title, sub, fri, settings } }
        data/players       { items: { <id>: player + _i (board order) } }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
@@ -2727,7 +2721,7 @@ body.locked { overflow: hidden }
   function fbLayout(s) {
     const L = {},
       put = (p, k, v) => ((L[p] = L[p] || {})[k] = fbClean(v));
-    ["title", "sub", "fri", "settings", "live"].forEach((k) => put("data/meta", k, s[k]));
+    ["title", "sub", "fri", "settings"].forEach((k) => put("data/meta", k, s[k]));
     ["players", "guilds", "grave"].forEach((c) => s[c].forEach((x, i) => put("data/" + c, x.id, Object.assign({}, x, { _i: i }))));
     ["buffs", "dashScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
@@ -2753,7 +2747,6 @@ body.locked { overflow: hidden }
       sub: m.sub || "",
       fri: m.fri || "",
       settings: m.settings || {},
-      live: m.live || null,
       players: ordered(items("data/players")),
       guilds: ordered(items("data/guilds")),
       grave: ordered(items("data/grave")),
@@ -3222,7 +3215,6 @@ body.locked { overflow: hidden }
     renderBuffs();
     sig = sigOf();
     renderTab();
-    liveCheck(); // another screen started a battle? play it here too
 
     // Level-up toasts
     const lv = {};
@@ -3487,7 +3479,6 @@ body.locked { overflow: hidden }
      "⚔ Battle win/loss" line for each fighter (at the battle's ts and ts+1).
      If neither line exists any more, the battle was removed from the log,
      so retally drops it from the record too. pid = only that player's.    */
-  let retallyAsk = null; // profile showing the retally question
   function orphanBattles(pid) {
     const lines = state.log.filter(isBattleLine);
     return (state.battles || []).filter(
@@ -4001,8 +3992,7 @@ body.locked { overflow: hidden }
   const curP = () => state.players.find((x) => x.id === openId);
   function openProfile(id) {
     openId = id;
-    LV.prof.sel.clear(); // ticks and the retally question belong to one profile
-    retallyAsk = null;
+    LV.prof.sel.clear(); // ticks belong to one profile
     emojiOpen = false;
     pedit = false;
     drawProfile();
@@ -4121,17 +4111,9 @@ body.locked { overflow: hidden }
           )
           .join("")
       : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
-    const orph = orphanBattles(p.id).length;
     const wl =
-      state.settings.bshow !== false || orph
-        ? `<div class="wlfix"><span class="px" style="font-size:11px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</span><button class="ghost px tiny" data-retally="${p.id}" title="Recount wins and losses from the quest log">🔄 RETALLY</button>${
-            retallyAsk === p.id
-              ? orph
-                ? `<span class="sub" style="margin:0">${orph} battle${orph === 1 ? " has" : "s have"} no XP line left in the log. Remove ${orph === 1 ? "it" : "them"} from the W/L record?</span><button class="px tiny" data-retallyok="${p.id}">REMOVE ${orph}</button><button class="ghost px tiny" data-retallyno="1">CANCEL</button>`
-                : '<span class="sub" style="margin:0">✓ Record already matches the quest log.</span>'
-              : ""
-          }</div>`
-        : "";
+      (state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 2px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : "") +
+      leftHtml(p.id);
 
     box.innerHTML = `
       <div class="row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}</h2><div><button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> <button class="ghost px" data-close="1">✕</button></div></div>
@@ -4233,18 +4215,6 @@ body.locked { overflow: hidden }
     }
     if (t.dataset.pdel) return deleteLog([t.closest(".prow").dataset.lid]);
     if (t.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
-    if (t.dataset.retally) {
-      retallyAsk = t.dataset.retally;
-      drawProfile();
-    } else if (t.dataset.retallyok) {
-      const n = retally(t.dataset.retallyok);
-      retallyAsk = null;
-      drawProfile();
-      toast(`Retallied: removed ${n} battle${n === 1 ? "" : "s"}`);
-    } else if (t.dataset.retallyno) {
-      retallyAsk = null;
-      drawProfile();
-    }
   });
   $("#mod").addEventListener("click", (e) => {
     const t = e.target;
@@ -4402,6 +4372,8 @@ body.locked { overflow: hidden }
      Unlocking lasts until this browser tab is closed (sessionStorage).
      To change the password, make a new check (see the save-file notes).   */
   const ADMIN_CHECK = "24343709d862c32a";
+  let savedKey = null, savedT; // admin number just saved → "✓ SAVED" beside it for a few seconds
+  const savedTag = (k) => (savedKey === k ? '<span class="saved px">✓ SAVED</span>' : "");
   let adminOn = false,
     adminErr = "";
   try {
@@ -4413,7 +4385,6 @@ body.locked { overflow: hidden }
     if (!pw.trim()) adminErr = "TYPE THE PASSWORD";
     else if (sha256("admin|" + passwordCode(pw)).slice(0, 16) !== ADMIN_CHECK) {
       adminErr = "WRONG PASSWORD";
-      sfx("oof");
     } else {
       adminOn = true;
       adminErr = "";
@@ -4421,7 +4392,6 @@ body.locked { overflow: hidden }
       try {
         sessionStorage.setItem("xpq_admin", "1");
       } catch (e) {}
-      sfx("level", true);
     }
     drawSettings();
     const n = $("#adminPw");
@@ -4461,16 +4431,20 @@ body.locked { overflow: hidden }
       : "";
     const admin = adminOn
       ? `${saveBox}
-<div class="px lab">XP NEEDED PER LEVEL</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
-<div class="px lab">EXTRA XP PER LEVEL (%)</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
+<div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
+<div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
 <div class="px lab">BATTLE RULES</div>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
-<div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px"></span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px"></span></div>
-<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px"></div>
-<div class="sub" style="margin:0 0 6px">0 = no limit. Go over it and you’re told to get back to work.</div>
+<div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
+<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
+<div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
 <div class="px lab">RETALLY WINS &amp; LOSSES</div>
-<div class="row2" style="justify-content:flex-start"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
+${state.players
+      .map((P) => [P, orphanBattles(P.id).length, bstats(P.id)])
+      .map(([P, n, b]) => `<div class="brow"><span>${miniHtml(P)} ${esc(P.name)} · ${b.w} W · ${b.l} L${n ? ` · <b style="color:#e5484d">${n} to remove</b>` : ""}</span><button class="ghost px tiny" data-retallyone="${P.id}"${n ? "" : " disabled"}>🔄 RETALLY</button></div>`)
+      .join("")}
+<div class="row2" style="justify-content:flex-start;margin-top:6px"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
 <div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} (Battles fought while “Battles give XP” was off never had log lines, so retally would remove them too.)</div>
 <div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>`
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
@@ -4524,14 +4498,14 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       } catch (x) {}
       return drawSettings();
     }
-    if (t.dataset.retallyall) {
+    if (t.dataset.retallyall || t.dataset.retallyone) {
       if (t.dataset.sure !== "1") {
         t.dataset.sure = "1";
         t.textContent = "TAP AGAIN TO CONFIRM";
         setTimeout(() => t.isConnected && drawSettings(), 3000);
         return;
       }
-      const n = retally(null);
+      const n = retally(t.dataset.retallyone || null);
       drawSettings();
       return toast(`Retallied: removed ${n} battle${n === 1 ? "" : "s"}`);
     }
@@ -4566,6 +4540,12 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (!k || !adminOn) return; // XP/battle numbers only change with admin unlocked
     let v = parseFloat(t.value);
     if (isNaN(v)) return;
+    savedKey = k;
+    clearTimeout(savedT);
+    savedT = setTimeout(() => {
+      savedKey = null;
+      if ($("#smod").classList.contains("open")) drawSettings();
+    }, 4000);
     state.settings[k] =
       k === "base"
         ? Math.max(10, Math.round(v))
@@ -4575,6 +4555,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     persist();
     render();
     drawSettings();
+    const v2 = state.settings[k];
+    toast(k === "bph" ? (v2 ? `✓ Battle limit saved: ${v2} per person per hour` : "✓ Battle limit saved: no limit") : "✓ Setting saved");
   });
   $("#smod").addEventListener("input", (e) => {
     if (e.target.id === "volr") {
@@ -4710,7 +4692,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       const g = P && guildOf(P.id),
         roll = lr ? (dd === "dA" ? lr.ra : lr.rb) : "?";
       const av = P
-        ? `<div class="fav"><div class="fi" style="background:${avBg(P)}">${avHtml(P, "battle")}</div>${g ? `<span class="fc" style="--sc:${okc(g.sc, "#e5484d")}" title="${qa(g.name)}">${crestHtml(g.crest)}</span>` : ""}${bub(P, "d")}</div><div class="fn">${esc(P.name)}</div>`
+        ? `<div class="fav"><div class="fi" style="background:${avBg(P)}">${avHtml(P, "battle")}</div>${g ? `<span class="fc" style="--sc:${okc(g.sc, "#e5484d")}" title="${qa(g.name)}">${crestHtml(g.crest)}</span>` : ""}${bub(P, "d")}</div><div class="fn">${esc(P.name)}</div>${leftHtml(P.id)}`
         : `<div class="fav"><div class="fi" style="background:var(--hl)">?</div></div><div class="fn">Pick a fighter</div>`;
       return `<div class="fighter ${side}">${av}<div class="d20${cls(id)}" id="${dd}"${dieSt(P)}>${roll}</div>${P ? bub(P, "m") : ""}</div>`;
     };
@@ -4730,7 +4712,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 <div class="arena">${fighter(A, bsel.a, "dA", "l")}<div class="px">VS</div>${fighter(B, bsel.b, "dB", "r")}</div>
 <div id="bres" class="px">${lr ? esc(lr.wn) + " WINS!" + (lr.xp || "") : ""}</div>
 <div style="text-align:center;margin-top:10px"><button class="px" id="btnFight"${A && B && A !== B ? "" : " disabled"}>⚔ BATTLE!</button></div>
-<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${+s.bph > 0 ? `Limit: ${Math.round(s.bph)} battle${Math.round(s.bph) === 1 ? "" : "s"} per person per hour. ` : ""}Anyone else with Cubicle Quest open watches the battle live. ${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
+<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${+s.bph > 0 ? `Limit: ${Math.round(s.bph)} battle${Math.round(s.bph) === 1 ? "" : "s"} per person per hour. ` : ""}${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
 <div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${hist}</div>`;
   }
   /* ---- battle limit: settings.bph battles per person in any rolling hour ---- */
@@ -4738,6 +4720,17 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   /** This person's battles in the last hour (oldest first). */
   const battlesLastHour = (pid, now) =>
     (state.battles || []).filter((b) => (b.a === pid || b.b === pid) && b.ts > now - HOUR && b.ts <= now + 60000).sort((x, y) => x.ts - y.ts);
+  /** { left, max } battles this person has left this hour, or null when there's no limit. */
+  function battlesLeft(pid) {
+    const max = Math.round(+state.settings.bph);
+    if (!(max > 0)) return null;
+    return { left: Math.max(0, max - battlesLastHour(pid, Date.now()).length), max };
+  }
+  /** "3 of 5 battles left this hour" line (empty when there's no limit). */
+  function leftHtml(pid) {
+    const b = battlesLeft(pid);
+    return b ? `<div class="bleft px${b.left ? "" : " out"}">${b.left} of ${b.max} battle${b.max === 1 ? "" : "s"} left this hour</div>` : "";
+  }
   /** The first fighter who has used up the hourly limit, with minutes until a battle frees up, or null. */
   function overLimit(A, B) {
     const max = Math.round(+state.settings.bph);
@@ -4767,8 +4760,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 
   /**
    * Roll a whole battle up front: [[ra, rb], ...] where every pair but the
-   * last is a tie. Same fair d20 as always; rolling first just lets every
-   * other screen replay the exact same dice (state.live).
+   * last is a tie. Same fair d20 as always, decided before the dice spin.
    */
   function rollBattle() {
     const rolls = [];
@@ -4811,8 +4803,6 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     };
     step();
   }
-  // Which browser tab started a live battle (so it doesn't watch its own)
-  const CLIENT = uid();
   /** Spin both dice; ties re-roll; then finish() records the result. */
   function fight() {
     const A = state.players.find((p) => p.id === bsel.a),
@@ -4825,9 +4815,6 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     $("#btnFight").disabled = true;
     $("#bres").textContent = "";
     const rolls = rollBattle();
-    // Tell every other screen: they replay these exact dice right now
-    state.live = { id: uid(), a: A.id, b: B.id, rolls, t: Date.now(), by: CLIENT };
-    persist();
     playRolls($("#dA"), $("#dB"), rolls, (t) => ($("#bres").textContent = t), (ra, rb) => {
       const w = ra > rb ? A : B,
         l = ra > rb ? B : A;
@@ -4835,45 +4822,10 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     });
   }
 
-  /* ---- live battle viewer: a battle started on another screen ---------- */
-  const seenLive = new Set();
-  /** Called after every render: if state.live is new and fresh, watch it. */
-  function liveCheck() {
-    const L = state.live;
-    if (!L || !L.id || seenLive.has(L.id)) return;
-    if (!loaded && !fbReady) return; // only live data from the team database counts
-    seenLive.add(L.id);
-    // Skip our own battle, ones from before this page loaded, and leftovers
-    // (generous window because phone and computer clocks can differ a bit)
-    if (L.by === CLIENT || !SAVE || Math.abs(Date.now() - (+L.t || 0)) > 45000) return;
-    const A = state.players.find((p) => p.id === L.a),
-      B = state.players.find((p) => p.id === L.b);
-    if (!A || !B || !Array.isArray(L.rolls) || !L.rolls.length) return;
-    watchLive(A, B, L.rolls);
-  }
-  /** The live viewer pop-up: both fighters, the same dice, then the winner. */
-  function watchLive(A, B, rolls) {
-    const side = (P, id) =>
-      `<div class="fighter"><div class="fav"><div class="fi" style="background:${avBg(P)}">${avHtml(P, "battle")}</div></div><div class="fn">${esc(P.name)}</div><div class="d20" id="${id}"${dieSt(P)}>?</div></div>`;
-    $("#lbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0"><span class="livetag px">● LIVE</span> BATTLE</h2><button class="ghost px" data-lclose="1">✕</button></div>
-<div class="arena">${side(A, "lA")}<div class="px">VS</div>${side(B, "lB")}</div>
-<div id="lres" class="px" style="text-align:center;min-height:1.6em;margin-top:8px"></div>
-<div class="sub" style="text-align:center;margin:6px 0 0">Someone just started this battle on another screen.</div>`;
-    $("#lmod").classList.add("open");
-    clearTimeout(watchLive.t);
-    playRolls($("#lA"), $("#lB"), rolls, (t) => ($("#lres").textContent = t), (ra, rb) => {
-      $("#lres").textContent = (ra > rb ? A : B).name.toUpperCase() + " WINS!";
-      watchLive.t = setTimeout(() => $("#lmod").classList.remove("open"), 6000);
-    });
-  }
-  $("#lmod").addEventListener("click", (e) => {
-    if (e.target.id === "lmod" || e.target.dataset.lclose) $("#lmod").classList.remove("open");
-  });
   /** Save the battle and (if enabled) log win/loss XP with any buffs applied. */
   function finish(A, B, ra, rb, w, l) {
     const ts = Date.now(),
       s = state.settings;
-    state.live = null; // battle's over: nothing to watch any more
     state.battles.push({ id: uid(), ts, a: A.id, b: B.id, ra, rb, w: w.id });
     let xp = "";
     if (s.bxp !== false) {
