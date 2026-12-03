@@ -305,6 +305,19 @@ button.tiny { font-size: 9px }
 .logrow.sel, .prow.sel { background: rgba(229, 72, 77, .14) }
 .prow { display: grid; grid-template-columns: 26px 1fr auto 40px; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--hl) }
 .prow .pdel { padding: 2px 6px; font-size: 10px }
+/* read-only quest log rows (board outside edit mode, and every profile) */
+.logrow.ro { grid-template-columns: 150px 1fr 64px; margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--hl) }
+.logrow.ro .ltx { word-break: break-word; line-height: 1.25 }
+.logrow.ro .lpt { text-align: right; padding-right: 4px }
+/* EDIT buttons (admin password) next to the board's quest log and the recap's recent changes */
+.ledit { flex: none }
+.ledit.on { background: var(--gold); color: var(--og) }
+.col.cl > .row2 .ledit { display: none }
+.box.editing { outline: 3px dashed var(--gold); outline-offset: -3px }
+.ehelp { color: var(--gold) }
+#pwmod { z-index: 61; display: none; place-items: center }
+#pwmod.open { display: grid }
+#pwmod .box { max-width: 380px; width: 100%; text-align: center; border-left-width: 4px; animation: apop .25s ease-out }
 .undo { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--hl); padding: 6px 8px; margin: 0 0 8px; font-size: 10px }
 .wlfix { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px }
 .pf { display: grid; grid-template-columns: 120px 1fr auto; gap: 12px; margin-bottom: 12px } /* avatar | info | d20 */
@@ -613,7 +626,6 @@ body.locked { overflow: hidden }
 .brbody { white-space: pre-wrap; word-break: break-word; margin: 8px 0; line-height: 1.25 }
 .bracts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 }
 .bracts button.on { background: var(--gold); color: var(--og) }
-.brlikers { font-size: .8em; margin: 0 0 6px }
 .brcomments { border-top: 2px dashed var(--hl); padding: 6px 0 12px; margin-top: 6px }
 .brc { border-left: 3px solid var(--hl); padding: 2px 0 2px 10px; margin: 8px 0 }
 .brc .brbody { margin: 4px 0 }
@@ -643,6 +655,8 @@ body.locked { overflow: hidden }
   .logrow { grid-template-columns: 26px 1fr 80px 50px }
   .logrow .dt { grid-column: 2/5 }
   .logrow .lck { grid-row: 1 / 3 }
+  .logrow.ro { grid-template-columns: 1fr 56px }
+  .logrow.ro .dt { grid-column: 1 / 3 }
   .card { grid-template-columns: 1fr }
   .tot { text-align: left }
   .pf { grid-template-columns: 90px 1fr auto }
@@ -726,9 +740,9 @@ body.locked { overflow: hidden }
       <div class="sub" style="margin:8px 0 0">Buffs change XP awarded while they’re active (positive awards only). Same-kind buffs stack. A Double XP and a debuff on the same person cancel each other out. Friday Mode (top right) gives everyone ×2 until midnight and replaces any Double XP buffs.</div>
     </div>
 
-    <div class="box col">
-      <div class="row2"><h2 class="px" style="margin:0">📜 QUEST LOG</h2><div class="pick" id="filter"></div></div>
-      <div class="sub" style="margin:0 0 8px">Edit any line (or use a negative number) and the bars recalculate. ✕ deletes a line straight away (with UNDO); tick boxes to delete many at once.</div>
+    <div class="box col" id="logBox">
+      <div class="row2"><div style="display:flex;align-items:center;gap:10px"><h2 class="px" style="margin:0">📜 QUEST LOG</h2><button class="ghost px tiny ledit" id="logEdit" title="Change or delete lines (admin password)">✎ EDIT</button></div><div class="pick" id="filter"></div></div>
+      <div class="sub" id="logHelp" style="margin:0 0 8px"></div>
       <div id="logTools"></div>
       <div class="logwrap" id="log"></div>
     </div>
@@ -783,6 +797,7 @@ body.locked { overflow: hidden }
 <div class="mod" id="smod"><div class="box" id="sbox"></div></div>    <!-- settings -->
 <div class="mod" id="gmod"><div class="box" id="gbox"></div></div>    <!-- games menu -->
 <div class="mod" id="amod" role="alertdialog" aria-modal="true" aria-labelledby="amsg"><div class="box" id="abox"></div></div> <!-- "Get back to work." -->
+<div class="mod" id="pwmod" role="dialog" aria-modal="true" aria-labelledby="pwmsg"><div class="box" id="pwbox"></div></div> <!-- admin password for EDIT -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div id="gate" hidden></div>
@@ -870,11 +885,12 @@ body.locked { overflow: hidden }
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
                   bph (battles per person per hour, 0 = no limit),
+                  bdayOn / bday (daily battle cap on/off, battles per person per day),
+                  btz (time zone the daily cap resets in, set when an admin changes it),
                   hz / hz2 (house rules 1 and 2 on/off, see section 18),
                   bpause (battles paused: the Battle tab only shows a "work time" box) }
        posts:       [{ id, pid, name, title, body, ts, ann, edited }]  Breakroom posts (ann = admin announcement)
        comments:    [{ id, post, pid, name, body, ts }]   one level of comments
-       likes:       [{ id: "L<target>_<pid>", t, pid, ts }]  likes on posts and comments
        flapScores:  [{ id, pid, name, score, ts, diff }]  Corporate Flyer best per player per difficulty
                     (no diff = normal: scores from before difficulties existed)
      }
@@ -894,7 +910,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 l";
+  const APP_VERSION = "2026-12-03 n";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1295,7 +1311,7 @@ body.locked { overflow: hidden }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, hz: true, hz2: true, bpause: false };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, bdayOn: false, bday: 15, hz: true, hz2: true, bpause: false };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -1319,7 +1335,6 @@ body.locked { overflow: hidden }
     flapScores: [],
     posts: [],
     comments: [],
-    likes: [],
     settings: { ...DEFAULT_SETTINGS },
   };
   /* Runtime-only variables (never saved):
@@ -1379,7 +1394,8 @@ body.locked { overflow: hidden }
     o.trailFallen = Array.isArray(o.trailFallen) ? o.trailFallen : [];
     o.dashScores = Array.isArray(o.dashScores) ? o.dashScores : [];
     o.flapScores = Array.isArray(o.flapScores) ? o.flapScores : [];
-    ["posts", "comments", "likes"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
+    ["posts", "comments"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
+    delete o.likes; // the Breakroom used to have likes
     // every item needs an id (Firebase stores items by id); older saves lacked them here
     ["trailRuns", "trailFallen", "dashScores", "flapScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
     // Office Trail casualties used to be added as headstones; move them to the trail's own record
@@ -2774,7 +2790,7 @@ body.locked { overflow: hidden }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
        data/buffs, data/dashScores, data/flapScores, data/trailRuns, data/trailFallen
-       data/likes, data/posts-<YYYY-MM>, data/comments-<YYYY-MM>   (Breakroom; split by month)
+       data/posts-<YYYY-MM>, data/comments-<YYYY-MM>   (Breakroom; split by month)
                           { items: { <id>: item } }
        log/<YYYY-MM>      { items: { <id>: quest-log entry } }  one doc per month
        battles/<YYYY-MM>  { items: { <id>: battle } }
@@ -2851,7 +2867,6 @@ body.locked { overflow: hidden }
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
     s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts), x.id, x));
     s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts), x.id, x));
-    s.likes.forEach((x) => put("data/likes", x.id, x));
     s.battles.forEach((b) => put("battles/" + fbMonth(b.ts), b.id, b));
     return L;
   }
@@ -2889,7 +2904,6 @@ body.locked { overflow: hidden }
       log: byTime(all("log/")),
       posts: byTime(all("data/posts-")),
       comments: byTime(all("data/comments-")),
-      likes: items("data/likes"),
       battles: byTime(all("battles/")),
     });
   }
@@ -3088,12 +3102,77 @@ body.locked { overflow: hidden }
       await fbAuth();
       fb = { db, root: db.collection("teams").doc(SAVE.fbTeam) }; // this save file's own space
       fbListen();
+      srvStart();
       return true;
     } catch (e) {
       fb = null;
       setStatus("Firebase unavailable (" + (e.message || e) + ") · saving in this browser only");
       return false;
     }
+  }
+
+  /* ---- SERVER CLOCK -------------------------------------------------------
+     Battle times and battle limits use Firebase's clock, not this computer's,
+     so changing the computer's date or time can't reset the limits.
+     srvSync() writes a server timestamp to teams/<team>--files/data/clock
+     (one field per browser, xpq_dev; nothing listens to that doc) and reads
+     it back. srvNow() = that server time + performance.now() since then, a
+     timer that changing the computer's clock doesn't move. Re-checks every
+     15 minutes, when the tab comes back into view, and whenever the computer
+     clock jumps (sleep, or someone changing it). Without Firebase, or if
+     Firebase refuses the write, it counts on from this computer's clock as
+     it was when the page loaded.                                          */
+  let srvBase = { t: Date.now(), p: performance.now(), local: true },
+    srvBusy = null,
+    srvLast = -1e9,
+    srvDrift = 0,
+    srvDenied = false;
+  const srvNow = () => Math.round(srvBase.t + (performance.now() - srvBase.p));
+  /** Can battles be timed? (Firebase clock checked, or not using Firebase.) */
+  const srvReady = () => !fb || !srvBase.local || srvDenied;
+  function srvSync() {
+    if (!fb || srvDenied) return Promise.resolve();
+    if (srvBusy) return srvBusy;
+    let key = "";
+    try {
+      key = localStorage.getItem("xpq_dev") || "";
+      if (!key) localStorage.setItem("xpq_dev", (key = uid()));
+    } catch (e) {
+      key = key || uid();
+    }
+    const FS = firebase.firestore,
+      ref = fb.db.collection("teams").doc(FIREBASE.team + "--files").collection("data").doc("clock"),
+      p0 = performance.now();
+    srvLast = p0;
+    srvBusy = ref
+      .set({ items: { [key]: FS.FieldValue.serverTimestamp() } }, { mergeFields: [new FS.FieldPath("items", key)] })
+      .then(() => {
+        const p1 = performance.now(); // the server stamped the time somewhere between p0 and p1
+        return ref.get({ source: "server" }).then((snap) => {
+          const ts = ((snap.data() || {}).items || {})[key];
+          if (ts && typeof ts.toMillis === "function") {
+            srvBase = { t: ts.toMillis(), p: (p0 + p1) / 2 };
+            srvDrift = Date.now() - srvNow();
+            if (tab === "battle") renderBattle(); // "battles left" may change
+          }
+        });
+      })
+      .catch((e) => {
+        if (e && e.code === "permission-denied") srvDenied = true; // rules don't allow it: use the load-time clock
+      })
+      .then(() => (srvBusy = null));
+    return srvBusy;
+  }
+  function srvStart() {
+    srvDrift = Date.now() - srvNow();
+    srvSync();
+    setInterval(() => {
+      const jumped = Math.abs(Date.now() - srvNow() - srvDrift) > 20000;
+      if (srvBase.local || jumped || performance.now() - srvLast > 15 * 60000) srvSync();
+    }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && performance.now() - srvLast > 60000) srvSync();
+    });
   }
 
   /* ==== 0. LOCK SCREEN (save files) =====================================
@@ -3400,6 +3479,10 @@ body.locked { overflow: hidden }
       graveReset();
       $("#graveForm").closest(".col").classList.add("cl");
     }
+    if (t !== tab && (logEdit || recapEdit)) {
+      if (tab === "board") (logEdit = false), LV.main.sel.clear(), renderLog();
+      if (tab === "recap") (recapEdit = false), LV.recap.sel.clear();
+    }
     tab = t;
     musicPick(); // Battle tab plays battle music, Breakroom plays elevator music; leaving restores the previous style
     if (t === "br" && $("#brCompose")) $("#brCompose").classList.add("cl"); // "Create a post" starts closed
@@ -3429,7 +3512,100 @@ body.locked { overflow: hidden }
      Deleting goes through deleteLog(), which also voids the battle record
      behind any "⚔ Battle" line so win/loss records stay honest, and keeps
      one UNDO.                                                             */
-  const LV = { main: { type: "all", when: "all", sel: new Set() }, prof: { type: "all", when: "all", sel: new Set() } };
+  const LV = { main: { type: "all", when: "all", sel: new Set() }, prof: { type: "all", when: "all", sel: new Set() }, recap: { type: "all", when: "all", sel: new Set() } };
+  /* EDIT MODE: lines can only be changed or deleted on the board's quest log
+     and the recap's RECENT CHANGES, after ✎ EDIT and the admin password
+     (asked every time). Leaving the tab, DONE or reloading ends it.        */
+  let logEdit = false,
+    recapEdit = false;
+  const LREDRAW = { main: () => renderLog(), prof: () => drawProfile(), recap: () => renderRecap() };
+  const editingScope = (scope) => (scope === "main" ? logEdit : scope === "recap" ? recapEdit : false);
+  /** "Dec 3 · 3:35 PM" (the year only shows when it isn't this year: "Dec 3, 25 · 3:35 PM") */
+  const logWhen = (ts) => {
+    const d = new Date(ts);
+    return (
+      d.toLocaleDateString(undefined, d.getFullYear() === new Date().getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "2-digit" }) +
+      " · " +
+      d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    );
+  };
+  const logWho = (e) => {
+    const p = state.players.find((x) => x.id === e.pid) || { name: "?", av: "" };
+    return `<span class="pill" style="background:${color(state.players.indexOf(p))}">${miniHtml(p)}<span class="pn">${esc(p.name)}</span></span>`;
+  };
+  /** A quest log line to look at (board outside edit mode, profiles). */
+  const logRowView = (e) =>
+    `<div class="logrow ro" data-id="${e.id}"><div class="dt">${logWhen(e.ts)}<br>${logWho(e)}</div><div class="ltx">${esc(e.text)}</div><b class="lpt" style="color:${e.pts < 0 ? "#e5484d" : "#2f9e6b"}">${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`;
+  /** A quest log line in edit mode: tick box, editable text and points, ✕. */
+  const logRowEdit = (e, sel) =>
+    `<div class="logrow${sel.has(e.id) ? " sel" : ""}" data-id="${e.id}"><input type="checkbox" class="lck" data-lck="1"${sel.has(e.id) ? " checked" : ""} aria-label="Select this line"><div class="dt">${logWhen(e.ts)}<br>${logWho(e)}</div><input data-f="text" value="${qa(e.text)}" maxlength="120" aria-label="Text"><input data-f="pts" type="number" step="1" value="${e.pts}" aria-label="XP"><button class="ghost px" data-del="1" title="Delete (you can undo)">✕</button></div>`;
+  /** Edit mode: a line's text or points changed. */
+  function logEditChange(e) {
+    const row = e.target.closest(".logrow");
+    if (!row || !e.target.dataset.f) return;
+    const x = state.log.find((y) => y.id === row.dataset.id);
+    if (!x) return;
+    if (e.target.dataset.f === "text") x.text = e.target.value;
+    if (e.target.dataset.f === "pts") {
+      const v = parseInt(e.target.value, 10);
+      x.pts = isNaN(v) ? 0 : v;
+    }
+    persist();
+    render();
+  }
+  /** Edit mode: tick box or ✕ on a line. */
+  function logEditClick(e, scope) {
+    const row = e.target.closest(".logrow");
+    if (!row) return;
+    if (e.target.dataset.lck) {
+      const sel = LV[scope].sel;
+      e.target.checked ? sel.add(row.dataset.id) : sel.delete(row.dataset.id);
+      LREDRAW[scope]();
+    } else if (e.target.dataset.del) deleteLog([row.dataset.id]);
+  }
+  /* ---- admin password pop-up (for EDIT) ---- */
+  let pwThen = null;
+  function askAdmin(what, then) {
+    pwThen = then;
+    $("#pwbox").innerHTML = `<div class="px gbw" id="pwmsg" style="color:var(--gold);margin:6px 0 10px">🔒 ADMIN PASSWORD</div>
+<div class="sub" style="margin:0 0 10px">${esc(what)} needs the admin password.</div>
+<input id="pwIn" type="password" autocomplete="off" spellcheck="false" aria-labelledby="pwmsg" style="width:100%">
+<div class="px gerr" id="pwErr" role="alert"></div>
+<div class="row2" style="justify-content:center;margin:4px 0 0"><button class="px" data-pwgo="1">UNLOCK</button><button class="ghost px" data-pwx="1">CANCEL</button></div>`;
+    $("#pwmod").classList.add("open");
+    setTimeout(() => $("#pwIn") && $("#pwIn").focus(), 30);
+  }
+  function pwClose() {
+    pwThen = null;
+    $("#pwmod").classList.remove("open");
+  }
+  function pwTry() {
+    const inp = $("#pwIn"),
+      v = inp ? inp.value : "";
+    if (!v.trim() || !adminPwOk(v)) {
+      $("#pwErr").textContent = v.trim() ? "WRONG PASSWORD" : "TYPE THE PASSWORD";
+      const b = $("#pwbox");
+      b.classList.remove("shake");
+      void b.offsetWidth;
+      b.classList.add("shake");
+      inp.select();
+      return;
+    }
+    const f = pwThen;
+    pwClose();
+    if (f) f();
+  }
+  $("#pwmod").addEventListener("click", (e) => {
+    if (e.target.id === "pwmod" || e.target.dataset.pwx) return pwClose();
+    if (e.target.dataset.pwgo) pwTry();
+  });
+  $("#pwmod").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.id === "pwIn") pwTry();
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      pwClose();
+    }
+  });
   const isBattleLine = (e) => /^⚔ Battle (win|loss) vs /.test(e.text || "");
   /** Log entries matching a scope's filters (newest first). pid = only this player. */
   function logView(scope, pid) {
@@ -3442,15 +3618,19 @@ body.locked { overflow: hidden }
       .filter((e) => (!pid || e.pid === pid) && e.ts >= since && (v.type === "all" || (v.type === "battle") === isBattleLine(e)))
       .sort((a, b) => b.ts - a.ts);
   }
-  /** Filter chips, select-all, delete-selected and the undo bar. */
-  function logToolsHtml(scope, rows) {
+  /** Filter chips; in edit mode also select-all, delete-selected and the undo bar. */
+  function logToolsHtml(scope, rows, edit, filters = true) {
     const v = LV[scope],
       ids = new Set(rows.map((e) => e.id));
     [...v.sel].forEach((id) => ids.has(id) || v.sel.delete(id)); // drop ticks on lines no longer shown
     const n = v.sel.size,
       xp = rows.filter((e) => v.sel.has(e.id)).reduce((t, e) => t + (+e.pts || 0), 0);
     const chip = (k, val, label) => `<span class="chip${v[k] === val ? " on" : ""}" data-lt="${k}" data-lv="${val}">${label}</span>`;
-    return `${undoHtml()}<div class="ltools">${chip("type", "all", "ALL")}${chip("type", "battle", "⚔ BATTLES")}${chip("type", "task", "TASKS")}<span class="sep"></span>${chip("when", "all", "ANY TIME")}${chip("when", "hour", "LAST HOUR")}${chip("when", "today", "TODAY")}${chip("when", "week", "7 DAYS")}</div>
+    const chips = filters
+      ? `<div class="ltools">${chip("type", "all", "ALL")}${chip("type", "battle", "⚔ BATTLES")}${chip("type", "task", "TASKS")}<span class="sep"></span>${chip("when", "all", "ANY TIME")}${chip("when", "hour", "LAST HOUR")}${chip("when", "today", "TODAY")}${chip("when", "week", "7 DAYS")}</div>`
+      : "";
+    if (!edit) return chips;
+    return `${undoHtml()}${chips}
 <div class="ltools"><button class="ghost px tiny" data-lsel="all"${rows.length ? "" : " disabled"}>SELECT ALL ${rows.length}</button><button class="ghost px tiny" data-lsel="none"${n ? "" : " disabled"}>CLEAR</button><button class="px tiny" data-lbulk="1"${n ? "" : " disabled"}>🗑 DELETE ${n} SELECTED${n ? ` (${xp > 0 ? "+" : ""}${xp} XP)` : ""}</button></div>`;
   }
   let lastUndo = null; // { log: [...], battles: [...], n, t }
@@ -3473,6 +3653,7 @@ body.locked { overflow: hidden }
     lastUndo = { log: gone, battles: goneB, n: gone.length, t: Date.now() };
     LV.main.sel.clear();
     LV.prof.sel.clear();
+    LV.recap.sel.clear();
     persist();
     render();
     if ($("#mod").classList.contains("open")) drawProfile();
@@ -3495,6 +3676,7 @@ body.locked { overflow: hidden }
     const t = e.target.closest("[data-lt],[data-lsel],[data-lbulk],[data-lundo]");
     if (!t) return false;
     const v = LV[scope];
+    if (!t.dataset.lt && !editingScope(scope)) return true; // select / delete / undo: edit mode only
     if (t.dataset.lundo) undoDelete();
     else if (t.dataset.lt) {
       v[t.dataset.lt] = t.dataset.lv;
@@ -3506,30 +3688,32 @@ body.locked { overflow: hidden }
         t.dataset.sure = "1";
         t.textContent = `TAP AGAIN TO DELETE ${v.sel.size}`;
         setTimeout(() => {
-          if (t.isConnected) (t.dataset.sure = ""), scope === "main" ? renderLog() : drawProfile();
+          if (t.isConnected) (t.dataset.sure = ""), LREDRAW[scope]();
         }, 3000);
         return true;
       }
       deleteLog([...v.sel]);
       return true;
     }
-    scope === "main" ? renderLog() : drawProfile();
+    LREDRAW[scope]();
     return true;
   }
-  /** Quest log rows (editable inline), with filters and bulk delete. */
+  /** Quest log rows with filters. Edit mode (admin password): inline editing, ✕ and bulk delete. */
   function renderLog() {
     const f = $("#filter").dataset.v || "ALL";
     const rows = logView("main", f === "ALL" ? null : f),
-      sel = LV.main.sel;
-    $("#logTools").innerHTML = logToolsHtml("main", rows);
+      sel = LV.main.sel,
+      btn = $("#logEdit");
+    btn.textContent = logEdit ? "✓ DONE" : "✎ EDIT";
+    btn.classList.toggle("on", logEdit);
+    $("#logBox").classList.toggle("editing", logEdit);
+    $("#logHelp").className = "sub" + (logEdit ? " ehelp" : "");
+    $("#logHelp").textContent = logEdit
+      ? "EDIT MODE: change any line (or use a negative number) and the bars recalculate. ✕ deletes a line straight away (with UNDO); tick boxes to delete many at once. Click DONE when you’re finished."
+      : "To change or delete lines, click ✎ EDIT (admin password).";
+    $("#logTools").innerHTML = logToolsHtml("main", rows, logEdit);
     $("#log").innerHTML = rows.length
-      ? rows
-          .map((e) => {
-            const p = state.players.find((x) => x.id === e.pid) || { name: "?", av: "" },
-              i = state.players.indexOf(p);
-            return `<div class="logrow${sel.has(e.id) ? " sel" : ""}" data-id="${e.id}"><input type="checkbox" class="lck" data-lck="1"${sel.has(e.id) ? " checked" : ""} aria-label="Select this line"><div class="dt">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit" })}<br><span class="pill" style="background:${color(i)}">${miniHtml(p)}<span class="pn">${esc(p.name)}</span></span></div><input data-f="text" value="${qa(e.text)}" maxlength="120"><input data-f="pts" type="number" step="1" value="${e.pts}"><button class="ghost px" data-del="1" title="Delete (you can undo)">✕</button></div>`;
-          })
-          .join("")
+      ? rows.map((e) => (logEdit ? logRowEdit(e, sel) : logRowView(e))).join("")
       : `<div class="sub">${state.log.length ? "Nothing matches these filters." : "No quests logged yet. Grant some XP above!"}</div>`;
   }
   /** Active buffs list (grouped by the award that created them). */
@@ -3752,30 +3936,20 @@ body.locked { overflow: hidden }
     persist();
     render();
   });
-  $("#log").addEventListener("change", (e) => {
-    const row = e.target.closest(".logrow");
-    if (!row) return;
-    const x = state.log.find((y) => y.id === row.dataset.id);
-    if (!x || !e.target.dataset.f) return;
-    if (e.target.dataset.f === "text") x.text = e.target.value;
-    if (e.target.dataset.f === "pts") {
-      const v = parseInt(e.target.value, 10);
-      x.pts = isNaN(v) ? 0 : v;
+  // Edit mode only: inline edits; ✕ deletes one line straight away (UNDO bar appears); checkboxes pick lines for bulk delete
+  $("#log").addEventListener("change", (e) => logEdit && logEditChange(e));
+  $("#log").addEventListener("click", (e) => logEdit && logEditClick(e, "main"));
+  $("#logEdit").addEventListener("click", () => {
+    if (logEdit) {
+      logEdit = false;
+      LV.main.sel.clear();
+      return renderLog();
     }
-    persist();
-    render();
-  });
-  // ✕ deletes one line straight away (UNDO bar appears); checkboxes pick lines for bulk delete
-  $("#log").addEventListener("click", (e) => {
-    const row = e.target.closest(".logrow");
-    if (!row) return;
-    if (e.target.dataset.lck) {
-      const sel = LV.main.sel;
-      e.target.checked ? sel.add(row.dataset.id) : sel.delete(row.dataset.id);
+    askAdmin("Editing the quest log", () => {
+      logEdit = true;
+      $("#logBox").classList.remove("cl");
       renderLog();
-      return;
-    }
-    if (e.target.dataset.del) deleteLog([row.dataset.id]);
+    });
   });
   $("#logTools").addEventListener("click", (e) => {
     const f = $("#filter").dataset.v || "ALL";
@@ -3964,6 +4138,14 @@ body.locked { overflow: hidden }
   // Remembers which recap boxes are collapsed between redraws
   const rcl = {},
     cl = (k) => (rcl[k] ? " cl" : "");
+  /** The 30 newest log lines in the recap's range (players still on the board), newest first. */
+  function recapRecent() {
+    const cut = range === "all" ? 0 : Date.now() - (range === "7" ? 7 : 30) * 864e5;
+    return state.log
+      .filter((e) => e.ts >= cut && state.players.some((p) => p.id === e.pid))
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 30);
+  }
   /** Line chart of total XP, daily gain/loss bars, and recent changes. */
   function renderRecap() {
     const cut = range === "all" ? 0 : Date.now() - (range === "7" ? 7 : 30) * 864e5;
@@ -4074,24 +4256,44 @@ body.locked { overflow: hidden }
     });
     b += "</svg>";
     h += `<div class="box col${cl(2)}" data-k="2"><h2 class="px">📊 DAILY XP GAINED &amp; LOST</h2><div class="leg"><span><i style="background:#2f9e6b"></i>Gained</span><span><i style="background:#e5484d"></i>Lost</span></div>${b}</div>`;
-    h += `<div class="box col${cl(3)}" data-k="3"><h2 class="px">🕒 RECENT CHANGES</h2>${inR
-      .slice(-15)
-      .reverse()
-      .map((e) => {
-        const p = state.players.find((x) => x.id === e.pid);
-        return `<div class="brow"><span><span class="sub">${stamp(e.ts)}</span> · ${miniHtml(p)} ${esc(p.name)} · ${esc(e.text)}</span><b style="color:${e.pts < 0 ? "#e5484d" : "#2f9e6b"}">${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`;
-      })
-      .join("")}</div>`;
+    const rec = recapRecent();
+    h += `<div class="box col${cl(3)}${recapEdit ? " editing" : ""}" data-k="3"><div class="row2" style="margin:0"><h2 class="px" style="margin:0">🕒 RECENT CHANGES</h2><button class="ghost px tiny ledit${recapEdit ? " on" : ""}" data-redit="1" title="Change or delete these (admin password)">${recapEdit ? "✓ DONE" : "✎ EDIT"}</button></div>${
+      recapEdit
+        ? `<div class="sub ehelp" style="margin:4px 0 8px">EDIT MODE: change any line (or use a negative number). ✕ deletes a line straight away (with UNDO); tick boxes to delete many at once. Click DONE when you’re finished.</div><div id="rLogTools">${logToolsHtml("recap", rec, true, false)}</div><div class="logwrap" id="rLog">${rec.map((e) => logRowEdit(e, LV.recap.sel)).join("")}</div>`
+        : `<div>${rec
+            .map((e) => {
+              const p = state.players.find((x) => x.id === e.pid);
+              return `<div class="brow"><span><span class="sub">${stamp(e.ts)}</span> · ${miniHtml(p)} ${esc(p.name)} · ${esc(e.text)}</span><b style="color:${e.pts < 0 ? "#e5484d" : "#2f9e6b"}">${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`;
+            })
+            .join("")}</div>`
+    }</div>`;
     $("#recap").innerHTML = h;
   }
-  // Recap range buttons (all time / 30 days / 7 days)
+  // Recap range buttons (all time / 30 days / 7 days); RECENT CHANGES edit mode (admin password)
   $("#recap").addEventListener("click", (e) => {
     const b = e.target.closest("[data-r]");
     if (b) {
       range = b.dataset.r;
-      renderRecap();
+      LV.recap.sel.clear();
+      return renderRecap();
     }
+    if (e.target.closest("[data-redit]")) {
+      if (recapEdit) {
+        recapEdit = false;
+        LV.recap.sel.clear();
+        return renderRecap();
+      }
+      return askAdmin("Editing recent changes", () => {
+        recapEdit = true;
+        rcl[3] = false;
+        renderRecap();
+      });
+    }
+    if (!recapEdit) return;
+    if (e.target.closest("#rLogTools")) return logToolClick(e, "recap", recapRecent);
+    if (e.target.closest("#rLog")) logEditClick(e, "recap");
   });
+  $("#recap").addEventListener("change", (e) => recapEdit && e.target.closest("#rLog") && logEditChange(e));
 
   /* ==== 16. PROFILE MODAL ================================================ */
 
@@ -4207,16 +4409,9 @@ body.locked { overflow: hidden }
           colorGroup("p:" + f, label, f, p[f], PROFILE_COLORS, specials, f === "bg" ? color(i) : f === "xc" ? color(i) : f === "dc" ? "#ffd24a" : ""),
         ).join("")}<div style="border-top:2px dashed var(--hl);margin-bottom:6px"></div>`
       : "";
-    const pRows = logView("prof", p.id),
-      psel = LV.prof.sel;
-    const logRows = pRows.length
-      ? pRows
-          .map(
-            (e) =>
-              `<div class="prow${psel.has(e.id) ? " sel" : ""}" data-lid="${e.id}"><input type="checkbox" class="lck" data-plck="1"${psel.has(e.id) ? " checked" : ""} aria-label="Select this line"><span><span class="sub">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${new Date(e.ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span> · ${esc(e.text)}</span><b>${e.pts > 0 ? "+" : ""}${e.pts}</b><button class="ghost px pdel" data-pdel="1" title="Delete (you can undo)">✕</button></div>`,
-          )
-          .join("")
-      : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
+    // Same lines as the board's quest log, view only (changes happen there, in edit mode)
+    const pRows = logView("prof", p.id);
+    const logRows = pRows.length ? pRows.map(logRowView).join("") : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
     const wl =
       (state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 2px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : "") +
       leftHtml(p.id);
@@ -4233,8 +4428,8 @@ body.locked { overflow: hidden }
       ${streakHtml(p.id, true)}
       ${charSec(p, ed)}
       <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
-      <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 TASK LOG (${ents.length})</h2>
-      <div id="pLogTools">${logToolsHtml("prof", pRows)}</div>
+      <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 QUEST LOG (${ents.length})</h2>
+      <div id="pLogTools">${logToolsHtml("prof", pRows, false)}</div>
       <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
       ${ed ? `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="remove">REMOVE PLAYER</button></div>` : ""}`;
   }
@@ -4309,17 +4504,9 @@ body.locked { overflow: hidden }
 
   // --- profile events ---
   // Close, edit toggle, photo upload, icon pick, color swatches, remove player (two-tap)
-  // Profile task log: checkboxes, ✕, filters / bulk delete, retally
+  // Profile quest log: filter chips only (it's view only)
   $("#mod").addEventListener("click", (e) => {
-    const t = e.target;
-    if (t.dataset.plck) {
-      const id = t.closest(".prow").dataset.lid;
-      t.checked ? LV.prof.sel.add(id) : LV.prof.sel.delete(id);
-      drawProfile();
-      return;
-    }
-    if (t.dataset.pdel) return deleteLog([t.closest(".prow").dataset.lid]);
-    if (t.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
+    if (e.target.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
   });
   $("#mod").addEventListener("click", (e) => {
     const t = e.target;
@@ -4478,6 +4665,7 @@ body.locked { overflow: hidden }
      Unlocking lasts until this browser tab is closed (sessionStorage).
      To change the password, make a new check (see the save-file notes).   */
   const ADMIN_CHECK = "24343709d862c32a";
+  const adminPwOk = (pw) => sha256("admin|" + passwordCode(pw)).slice(0, 16) === ADMIN_CHECK;
   let savedKey = null, savedT; // admin number just saved → "✓ SAVED" beside it for a few seconds
   const savedTag = (k) => (savedKey === k ? '<span class="saved px">✓ SAVED</span>' : "");
   let adminOn = false,
@@ -4491,7 +4679,7 @@ body.locked { overflow: hidden }
     const inp = $("#adminPw"),
       pw = inp ? inp.value : "";
     if (!pw.trim()) adminErr = "TYPE THE PASSWORD";
-    else if (sha256("admin|" + passwordCode(pw)).slice(0, 16) !== ADMIN_CHECK) {
+    else if (!adminPwOk(pw)) {
       adminErr = "WRONG PASSWORD";
     } else {
       adminOn = true;
@@ -4514,8 +4702,8 @@ body.locked { overflow: hidden }
       bph = Math.round(+s.bph || 0);
     // --- BATTLE MODE (anyone): display option + a summary of the admin-locked rules
     const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}> Show battle wins/losses on profiles</label>
-<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"}.</div>
-<div class="lockline px">🔒 Battle XP and the hourly limit are in ADMIN SETTINGS.</div>`;
+<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"} · ${s.bdayOn ? `${dayMax()} per person per day` : "no daily cap"}.</div>
+<div class="lockline px">🔒 Battle XP and the battle limits are in ADMIN SETTINGS.</div>`;
     // --- SOUNDS (this browser)
     const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
 <details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE: ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
@@ -4551,6 +4739,11 @@ body.locked { overflow: hidden }
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
+<details class="cdet" data-dk="s:bday"${openDet.has("s:bday") ? " open" : ""}><summary><span class="px lab">📅 DAILY BATTLE CAP: ${s.bdayOn ? `${dayMax()} PER DAY` : "OFF"}</span></summary>
+<label class="chk"><input type="checkbox" data-sck="bdayOn" ${s.bdayOn ? "checked" : ""}> Daily battle cap on</label>
+<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per day <input type="number" min="1" step="1" data-set="bday" value="${s.bday ?? 15}" style="width:80px">${savedTag("bday")}</div>
+<div class="sub" style="margin:0 0 6px">Now: <b>${s.bdayOn ? `${dayMax()} per person per day` : "off"}</b>${s.bdayOn ? ", on top of the hourly limit" : ""}. The count resets at midnight${s.btz ? ` (${esc(String(s.btz).replace(/_/g, " "))} time)` : ""}.</div>
+</details>
 </details>
 <details class="cdet" data-dk="s:retally"${openDet.has("s:retally") ? " open" : ""}><summary><span class="px lab">🔄 RETALLY WINS &amp; LOSSES${orphAll ? ` · ${orphAll} TO REMOVE` : ""}</span></summary>
 ${state.players
@@ -4578,6 +4771,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 <div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
   }
   const bmsg = (h) => ($("#bmsg").innerHTML = h);
+  /** The daily cap resets at midnight where the admin is (saved for the whole team). */
+  function setCapTz() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) state.settings.btz = tz;
+    } catch (e) {}
+  }
   // --- settings events: theme, music/chime style, test sounds, XP numbers, sliders, checkboxes ---
   $("#smod").addEventListener("click", (e) => {
     const t = e.target;
@@ -4688,12 +4888,23 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         ? Math.max(10, Math.round(v))
         : k === "growth"
           ? Math.min(100, Math.max(0, v))
-          : Math.max(0, Math.round(v));
+          : k === "bday"
+            ? Math.max(1, Math.round(v))
+            : Math.max(0, Math.round(v));
+    if (k === "bday") setCapTz();
     persist();
     render();
     drawSettings();
     const v2 = state.settings[k];
-    toast(k === "bph" ? (v2 ? `✓ Battle limit saved: ${v2} per person per hour` : "✓ Battle limit saved: no limit") : "✓ Setting saved");
+    toast(
+      k === "bph"
+        ? v2
+          ? `✓ Battle limit saved: ${v2} per person per hour`
+          : "✓ Battle limit saved: no limit"
+        : k === "bday"
+          ? `✓ Daily cap saved: ${v2} per person per day${state.settings.bdayOn ? "" : "<br>(It’s off: tick “Daily battle cap on” to use it.)"}`
+          : "✓ Setting saved",
+    );
   });
   $("#smod").addEventListener("input", (e) => {
     if (e.target.id === "volr") {
@@ -4716,11 +4927,16 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
       const k = e.target.dataset.sck;
-      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause") && !adminOn) return; // admin-only switches
+      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn") && !adminOn) return; // admin-only switches
       state.settings[k] = e.target.checked;
+      if (k === "bdayOn") setCapTz();
       persist();
       render();
       if (k === "hz" || k === "hz2") toast(`✓ ${k === "hz" ? HOUSE_LABEL : HOUSE_LABEL2} ${e.target.checked ? "ON" : "OFF"}`);
+      if (k === "bdayOn") {
+        toast(e.target.checked ? `✓ Daily battle cap ON: ${dayMax()} per person per day` : "✓ Daily battle cap OFF");
+        drawSettings(); // summary shows the cap
+      }
       if (k === "bpause") {
         toast(e.target.checked ? "✓ Battles paused" : "✓ Battles are back on");
         musicPick();
@@ -4861,40 +5077,85 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 <div class="arena">${fighter(A, bsel.a, "dA", "l")}<div class="px">VS</div>${fighter(B, bsel.b, "dB", "r")}</div>
 <div id="bres" class="px">${lr ? esc(lr.wn) + " WINS!" + (lr.xp || "") : ""}</div>
 <div style="text-align:center;margin-top:10px"><button class="px" id="btnFight"${A && B && A !== B ? "" : " disabled"}>⚔ BATTLE!</button></div>
-<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${+s.bph > 0 ? `Limit: ${Math.round(s.bph)} battle${Math.round(s.bph) === 1 ? "" : "s"} per person per hour. ` : ""}${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
+<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${limitText()}${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
 <div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${hist}</div>`;
   }
   /* ---- battle limit: settings.bph battles per person in any rolling hour ---- */
+  /* plus settings.bday per person per day when settings.bdayOn (resets at
+     midnight in settings.btz). All times come from srvNow() (Firebase's
+     clock), so changing the computer's clock doesn't help.              */
   const HOUR = 3600000;
-  /** This person's battles in the last hour (oldest first). */
-  const battlesLastHour = (pid, now) =>
-    (state.battles || []).filter((b) => (b.a === pid || b.b === pid) && b.ts > now - HOUR && b.ts <= now + 60000).sort((x, y) => x.ts - y.ts);
-  /** { left, max } battles this person has left this hour, or null when there's no limit. */
-  function battlesLeft(pid) {
-    const max = Math.round(+state.settings.bph);
-    if (!(max > 0)) return null;
-    return { left: Math.max(0, max - battlesLastHour(pid, Date.now()).length), max };
+  const hourMax = () => Math.max(0, Math.round(+state.settings.bph) || 0); // 0 = no hourly limit
+  const dayMax = () => (state.settings.bdayOn ? Math.max(1, Math.round(+state.settings.bday) || 15) : 0); // 0 = no daily cap
+  /** Midnight (start of today) in the daily cap's time zone. */
+  function dayStart(now) {
+    try {
+      if (state.settings.btz) {
+        const p = {};
+        new Intl.DateTimeFormat("en-US", { timeZone: state.settings.btz, hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric" })
+          .formatToParts(new Date(now))
+          .forEach((x) => (p[x.type] = +x.value));
+        return now - (((p.hour || 0) % 24) * 3600 + (p.minute || 0) * 60 + (p.second || 0)) * 1000 - (now % 1000);
+      }
+    } catch (e) {}
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return +d;
   }
-  /** "3 of 5 battles left this hour" line (empty when there's no limit). */
+  /** This person's battles after `from` (oldest first). */
+  const battlesSince = (pid, from, now) =>
+    (state.battles || []).filter((b) => (b.a === pid || b.b === pid) && b.ts > from && b.ts <= now + 60000).sort((x, y) => x.ts - y.ts);
+  const battlesLastHour = (pid, now) => battlesSince(pid, now - HOUR, now);
+  const battlesToday = (pid, now) => battlesSince(pid, dayStart(now) - 1, now);
+  /** { h, max, d, dmax, left } battles left this hour / today (Infinity = no limit), or null when there are no limits. */
+  function battlesLeft(pid) {
+    const max = hourMax(),
+      dmax = dayMax();
+    if (!max && !dmax) return null;
+    const now = srvNow(),
+      h = max ? Math.max(0, max - battlesLastHour(pid, now).length) : Infinity,
+      d = dmax ? Math.max(0, dmax - battlesToday(pid, now).length) : Infinity;
+    return { h, max, d, dmax, left: Math.min(h, d) };
+  }
+  /** "3 of 5 battles left this hour · 10 of 15 today" (empty when there are no limits). */
   function leftHtml(pid) {
     const b = battlesLeft(pid);
-    return b ? `<div class="bleft px${b.left ? "" : " out"}">${b.left} of ${b.max} battle${b.max === 1 ? "" : "s"} left this hour</div>` : "";
+    if (!b) return "";
+    const parts = [];
+    if (b.max) parts.push(`${b.h} of ${b.max} battle${b.max === 1 ? "" : "s"} left this hour`);
+    if (b.dmax) parts.push(b.max ? `${b.d} of ${b.dmax} today` : `${b.d} of ${b.dmax} battle${b.dmax === 1 ? "" : "s"} left today`);
+    return `<div class="bleft px${b.left ? "" : " out"}">${parts.join(" · ")}</div>`;
   }
-  /** The first fighter who has used up the hourly limit, with minutes until a battle frees up, or null. */
+  /** "Limit: 5 battles per person per hour, 15 per day. " for the arena. */
+  function limitText() {
+    const max = hourMax(),
+      dmax = dayMax();
+    if (!max && !dmax) return "";
+    return `Limit: ${max ? `${max} battle${max === 1 ? "" : "s"} per person per hour${dmax ? `, ${dmax} per day` : ""}` : `${dmax} battle${dmax === 1 ? "" : "s"} per person per day`}. `;
+  }
+  /** The first fighter who has used up a limit (hourly: minutes until one frees up; daily: day = true), or null. */
   function overLimit(A, B) {
-    const max = Math.round(+state.settings.bph);
-    if (!(max > 0)) return null; // 0 / blank = no limit
-    const now = Date.now();
+    const max = hourMax(),
+      dmax = dayMax();
+    if (!max && !dmax) return null;
+    const now = srvNow();
     for (const P of [A, B]) {
-      const bs = battlesLastHour(P.id, now);
-      if (bs.length >= max) return { P, max, mins: Math.max(1, Math.ceil((bs[bs.length - max].ts + HOUR - now) / 60000)) };
+      if (max) {
+        const bs = battlesLastHour(P.id, now);
+        if (bs.length >= max) return { P, max, mins: Math.max(1, Math.ceil((bs[bs.length - max].ts + HOUR - now) / 60000)) };
+      }
+      if (dmax && battlesToday(P.id, now).length >= dmax) return { P, max: dmax, day: true };
     }
     return null;
   }
   /** The "Get back to work." pop-up. Only the OKAY button closes it. */
   function backToWork(o) {
     $("#abox").innerHTML = `<div class="px gbw" id="amsg">Get back to work.</div>
-<div class="sub" style="margin:0 0 14px">${esc(o.P.name)} already had ${o.max} battle${o.max === 1 ? "" : "s"} this hour. Next one frees up in about ${o.mins} min.</div>
+<div class="sub" style="margin:0 0 14px">${
+      o.day
+        ? `${esc(o.P.name)} already had ${o.max} battle${o.max === 1 ? "" : "s"} today. More tomorrow (the count resets at midnight).`
+        : `${esc(o.P.name)} already had ${o.max} battle${o.max === 1 ? "" : "s"} this hour. Next one frees up in about ${o.mins} min.`
+    }</div>
 <button class="px" data-aok="1">Okay</button>`;
     $("#amod").classList.add("open");
     sfx("oof");
@@ -5009,6 +5270,11 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       B = state.players.find((p) => p.id === bsel.b);
     if (rolling || !A || !B || A === B || state.settings.bpause) return;
     if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise(); // no battle, just the surprise
+    if (!srvReady()) {
+      // battles are timed by Firebase's clock; it's checked a moment after the page opens
+      srvSync();
+      return toast("⏳ Checking the time with Firebase…<br>Try again in a moment.");
+    }
     const over = overLimit(A, B);
     if (over) {
       // a house-odds player who's out of battles gets a little something extra
@@ -5029,7 +5295,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 
   /** Save the battle and (if enabled) log win/loss XP with any buffs applied. */
   function finish(A, B, ra, rb, w, l) {
-    const ts = Date.now(),
+    const ts = srvNow(), // Firebase's clock, not this computer's
       s = state.settings;
     state.battles.push({ id: uid(), ts, a: A.id, b: B.id, ra, rb, w: w.id });
     let xp = "";
@@ -7511,19 +7777,18 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   });
 
   /* ==== 21d. BREAKROOM (message board) ======================================
-     Posts with a header and a body, likes, and one level of comments.
+     Posts with a header and a body, and one level of comments (no likes).
      Pick who you're posting as (remembered per browser, like everything
      else there are no logins). Admin posts announcements from Admin
      Settings; they carry a 📢. Each post collapses to its header, which
-     always shows 👍 likes and 💬 comments.
+     always shows the 💬 comment count.
        state.posts:    [{ id, pid, name, title, body, ts, ann, edited }]
        state.comments: [{ id, post, pid, name, body, ts }]
-       state.likes:    [{ id: "L<target>_<pid>", t: target id, pid, ts }]
-     Likes and comments are separate items so two people liking or
-     commenting at the same moment never overwrite each other.
+     Each comment is its own item so two people commenting at the same
+     moment never overwrite each other.
      Per browser: xpq_br_pid (posting as), xpq_br_sort, xpq_br_col
      (collapsed posts), xpq_br_seen (newest post seen, for the tab badge). */
-  const BR_SORTS = [["new", "NEWEST"], ["old", "OLDEST"], ["liked", "MOST LIKED"]];
+  const BR_SORTS = [["new", "NEWEST"], ["old", "OLDEST"]];
   let brPid = lbGet("xpq_br_pid", ""),
     brSort = lbGet("xpq_br_sort", "new"),
     brCol = new Set(),
@@ -7531,7 +7796,6 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     brEdit = null, // post being edited
     brDel = null, // post or comment waiting for a second tap to delete
     brKnown = null; // post ids already seen this session (for "new post" toasts)
-  const brLikersOpen = new Set(); // posts showing their "who liked" list
   const brDrafts = {}; // unsent comment / edit text, kept across redraws
   try {
     brCol = new Set(JSON.parse(lbGet("xpq_br_col", "[]")));
@@ -7539,8 +7803,6 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   if (!BR_SORTS.some((x) => x[0] === brSort)) brSort = "new";
 
   const brMe = () => state.players.find((p) => p.id === brPid);
-  const brLikes = (id) => state.likes.filter((l) => l.t === id);
-  const brLiked = (id) => !!brPid && state.likes.some((l) => l.t === id && l.pid === brPid);
   const brComments = (id) => state.comments.filter((c) => c.post === id).sort((a, b) => a.ts - b.ts);
   /** "just now", "5m", "3h", "2d", then a date. */
   function brAgo(ts) {
@@ -7580,8 +7842,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     const fe = document.activeElement,
       fk = fe && fe.dataset && fe.dataset.brd,
       fs = fk ? [fe.selectionStart, fe.selectionEnd] : null;
-    const nl = (id) => brLikes(id).length;
-    const posts = state.posts.slice().sort((a, b) => (brSort === "old" ? a.ts - b.ts : brSort === "liked" ? nl(b.id) - nl(a.id) || b.ts - a.ts : b.ts - a.ts));
+    const posts = state.posts.slice().sort((a, b) => (brSort === "old" ? a.ts - b.ts : b.ts - a.ts));
     $("#brFeed").innerHTML = posts.length
       ? posts.map(brPostHtml).join("")
       : '<div class="box sub">No posts yet. Say hello!</div>';
@@ -7603,11 +7864,10 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     brBadge();
   }
   function brPostHtml(x) {
-    const nL = brLikes(x.id).length,
-      cs = brComments(x.id),
+    const cs = brComments(x.id),
       col = brCol.has(x.id),
       ed = brEdit === x.id;
-    const counts = `<span class="brct">👍 ${nL}</span><span class="brct">💬 ${cs.length}</span>`;
+    const counts = `<span class="brct">💬 ${cs.length}</span>`;
     let h = `<div class="box brpost${x.ann ? " ann" : ""}${col ? " cl" : ""}" data-post="${x.id}">
 <div class="brhead" data-brtoggle="1" title="${col ? "Show post" : "Collapse to the header"}"><span class="brcaret" aria-hidden="true"></span><span class="px brtitle">${x.ann ? "📢 " : ""}${esc(x.title)}</span><span class="brcounts">${counts}</span></div>`;
     if (col) return h + "</div>";
@@ -7618,23 +7878,15 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 <div class="row2" style="margin:6px 0 0;justify-content:flex-start"><button class="px tiny" data-bredsave="${x.id}">SAVE</button><button class="ghost px tiny" data-bredcancel="1">CANCEL</button></div>`;
     else h += x.body ? `<div class="brbody">${esc(x.body)}</div>` : "";
     const mine = brMine(x);
-    h += `<div class="bracts"><button class="ghost px tiny${brLiked(x.id) ? " on" : ""}" data-brlike="${x.id}"${brPid ? "" : " disabled"}>👍 ${brLiked(x.id) ? "LIKED" : "LIKE"}</button>
-${mine && !ed ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
-${mine ? `<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? "TAP AGAIN TO DELETE" : "🗑 DELETE"}</button>` : ""}</div>`;
-    const likers = brLikes(x.id)
-      .map((l) => (state.players.find((p) => p.id === l.pid) || {}).name)
-      .filter(Boolean);
-    if (likers.length) {
-      const open = brLikersOpen.has(x.id);
-      h += `<div class="brlikers"><button class="linkbtn" data-brwholiked="${x.id}" aria-expanded="${open}">${open ? "▾ Hide who liked" : `▸ Show who liked (${likers.length})`}</button>${open ? `<div class="sub" style="margin:2px 0 0">${esc(likers.join(", "))}</div>` : ""}</div>`;
-    }
+    if (mine)
+      h += `<div class="bracts">${!ed ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
+<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? "TAP AGAIN TO DELETE" : "🗑 DELETE"}</button></div>`;
     // comments (one level)
     h += `<div class="brcomments">${cs
-      .map((c) => {
-        const n = brLikes(c.id).length;
-        return `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${esc(c.body)}</div>
-<div class="bracts"><button class="ghost px tiny${brLiked(c.id) ? " on" : ""}" data-brlike="${c.id}"${brPid ? "" : " disabled"}>👍 ${n || ""}</button>${brMine(c) ? `<button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button>` : ""}</div></div>`;
-      })
+      .map(
+        (c) => `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${esc(c.body)}</div>
+${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button></div>` : ""}</div>`,
+      )
       .join("")}
 <div class="brreply">${state.players.length ? `<select data-brwho="1" aria-label="Comment as" title="Comment as">${state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}<input data-brd="c-${x.id}" maxlength="300" placeholder="${brPid ? "Write a comment" : "Add a player to comment"}" value="${qa(brDrafts["c-" + x.id] || "")}" autocomplete="off"><button class="px tiny" data-brcomment="${x.id}"${brPid ? "" : " disabled"}>💬 COMMENT</button></div></div>`;
     return h + "</div>";
@@ -7665,26 +7917,12 @@ ${mine ? `<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? 
     persist();
     render();
   }
-  function brToggleLike(id) {
-    if (!brPid) return;
-    const lid = "L" + id + "_" + brPid,
-      i = state.likes.findIndex((l) => l.id === lid);
-    if (i >= 0) state.likes.splice(i, 1);
-    else state.likes.push({ id: lid, t: id, pid: brPid, ts: Date.now() });
-    persist();
-    render();
-  }
   function brRemove(id) {
     const post = state.posts.find((x) => x.id === id);
     if (post) {
-      const cids = new Set(brComments(id).map((c) => c.id));
       state.posts = state.posts.filter((x) => x.id !== id);
       state.comments = state.comments.filter((c) => c.post !== id);
-      state.likes = state.likes.filter((l) => l.t !== id && !cids.has(l.t));
-    } else {
-      state.comments = state.comments.filter((c) => c.id !== id);
-      state.likes = state.likes.filter((l) => l.t !== id);
-    }
+    } else state.comments = state.comments.filter((c) => c.id !== id);
     brDel = null;
     persist();
     render();
@@ -7728,7 +7966,7 @@ ${mine ? `<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? 
   $("#brFeed").addEventListener("input", (e) => {
     if (e.target.dataset.brd) brDrafts[e.target.dataset.brd] = e.target.value;
   });
-  // "Comment as" (it's the same identity as "Posting as", so likes and edits follow it too)
+  // "Comment as" (it's the same identity as "Posting as", so edit/delete follow it too)
   $("#brFeed").addEventListener("change", (e) => {
     if (!e.target.dataset.brwho) return;
     brPid = e.target.value;
@@ -7751,12 +7989,6 @@ ${mine ? `<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? 
       const id = el.closest("[data-post]").dataset.post;
       brCol.has(id) ? brCol.delete(id) : brCol.add(id);
       lbSet("xpq_br_col", JSON.stringify([...brCol]));
-      return renderBR();
-    }
-    if ((el = q("data-brlike"))) return brToggleLike(el.dataset.brlike);
-    if ((el = q("data-brwholiked"))) {
-      const id = el.dataset.brwholiked;
-      brLikersOpen.has(id) ? brLikersOpen.delete(id) : brLikersOpen.add(id);
       return renderBR();
     }
     if ((el = q("data-brcomment"))) {
