@@ -34,6 +34,7 @@
    15b. Office Trail mini-game
    15c. Cubicle Dash mini-game
    15d. Corporate Flyer mini-game
+   15e. Games menu & Leaderboard tab
    15. Responsive & reduced motion
    ===================================================================== */
 
@@ -132,7 +133,7 @@ h2 { font-size: 12px; margin: 0 0 10px; line-height: 1.5; font-family: var(--f1)
    The corner buttons are fixed to the top-right. Their top offset adds
    the theme stripe height so they line up with the title on every theme.
    .hdr reserves room on the right so the title never runs under them. */
-.hdr { padding-right: 250px }
+.hdr { padding-right: 300px }
 .tools {
   position: fixed; z-index: 15; right: 16px;
   top: calc(18px + var(--stripeh, 0px) + env(safe-area-inset-top, 0px));
@@ -567,6 +568,28 @@ body.locked { overflow: hidden }
 #flap .dbox { max-width: 560px }
 #flapCv { display: block; margin: 0 auto; width: min(100%, calc(68vh * 9 / 16), 420px); aspect-ratio: 9 / 16; border: 3px solid #2c3a2c; touch-action: none; cursor: pointer }
 
+/* ---------- 15e. GAMES MENU & LEADERBOARD TAB ----------------------- */
+.gm { display: grid; gap: 10px; margin-top: 10px }
+.gcard { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 3px solid var(--line); border-radius: var(--r); background: var(--bg) }
+.gcard .gi2 { font-size: 34px; text-align: center }
+.gcard .gt { font-size: 12px; line-height: 1.5 }
+.gcard .gd2 { color: var(--mute); font-size: .9em; line-height: 1.2; margin-top: 2px }
+.gcard .gb { color: var(--gold); font-size: .85em; margin-top: 4px }
+#lbs .lbrow { grid-template-columns: 2.4em 26px minmax(0, 1fr) auto auto 4.5em; border-bottom: 1px dashed var(--hl) }
+#lbs .lbrow:last-child { border-bottom: 0 }
+.lbsub { color: var(--mute); font-size: .85em; white-space: nowrap }
+.dtag { font-size: 8px; padding: 2px 5px; border: 2px solid var(--line); color: #1a1530; white-space: nowrap }
+.dtag.easy { background: #8fd18a } .dtag.normal { background: #8fb3ff } .dtag.hard { background: #ffb36b } .dtag.insane { background: #ff7a8a }
+.lbteam { display: block; color: var(--mute); font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lbf { margin: 0 0 8px }
+.lbf .chip { font-size: .85em }
+@media (max-width: 640px) {
+  #lbs .lbrow { grid-template-columns: 2em 24px minmax(0, 1fr) auto 3.6em }
+  #lbs .lbrow .lbsub { display: none }
+  .gcard { grid-template-columns: 36px 1fr; }
+  .gcard button { grid-column: 1 / -1 }
+}
+
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
   .bub.d { display: none }
@@ -618,6 +641,7 @@ body.locked { overflow: hidden }
   <div class="tools">
     <button class="ico txt px" id="btnFri" title="Double XP for everyone until midnight">FRIDAY MODE</button>
     <button class="ico" id="btnMute" title="Sound on/off" aria-label="Sound on/off"></button>
+    <button class="ico" id="btnGames" title="Games" aria-label="Games"></button>
     <button class="ico" id="btnSet" title="Settings" aria-label="Settings"></button>
   </div>
 
@@ -630,6 +654,7 @@ body.locked { overflow: hidden }
     <button class="ghost px tb" data-t="recap">RECAP</button>
     <button class="ghost px tb" data-t="battle">BATTLE</button>
     <button class="ghost px tb" data-t="grave">GRAVEYARD</button>
+    <button class="ghost px tb" data-t="lb">LEADERBOARD</button>
   </div>
 
   <!-- ===== BOARD TAB ===== -->
@@ -713,17 +738,20 @@ body.locked { overflow: hidden }
     </div>
     <div id="stones"></div>
   </section>
+
+  <section id="t-lb" hidden><div id="lbs"></div></section>
 </div>
 
 <!-- ===== MODALS & OVERLAYS ===== -->
 <div class="mod" id="mod"><div class="box" id="modbox"></div></div>   <!-- player profile -->
 <div class="mod" id="smod"><div class="box" id="sbox"></div></div>    <!-- settings -->
+<div class="mod" id="gmod"><div class="box" id="gbox"></div></div>    <!-- games menu -->
 <div class="mod" id="amod" role="alertdialog" aria-modal="true" aria-labelledby="amsg"><div class="box" id="abox"></div></div> <!-- "Get back to work." -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div id="gate" hidden></div>
-<!-- Office Trail mini-game overlay (opened from Settings) -->
-<!-- Cubicle Dash mini-game overlay (opened from Settings) -->
+<!-- Office Trail mini-game overlay (opened from the Games menu) -->
+<!-- Cubicle Dash mini-game overlay (opened from the Games menu) -->
 <div id="dash" hidden><button class="px" id="dashX" title="Exit Cubicle Dash" aria-label="Exit Cubicle Dash">✕</button>
   <div class="dbox">
     <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CUBICLE DASH</span><span><label class="tdim">Runner <select id="dashWho"></select></label> <label class="tdim">Difficulty <select id="dashDiff"></select></label></span></div>
@@ -732,10 +760,10 @@ body.locked { overflow: hidden }
     <div id="dashLb"></div>
   </div>
 </div>
-<!-- Corporate Flyer mini-game overlay (opened from Settings → Extras) -->
+<!-- Corporate Flyer mini-game overlay (opened from the Games menu) -->
 <div id="flap" hidden><button class="px" id="flapX" title="Exit Corporate Flyer" aria-label="Exit Corporate Flyer">✕</button>
   <div class="dbox">
-    <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CORPORATE FLYER</span><label class="tdim">Flyer <select id="flapWho"></select></label></div>
+    <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CORPORATE FLYER</span><span><label class="tdim">Flyer <select id="flapWho"></select></label> <label class="tdim">Difficulty <select id="flapDiff"></select></label></span></div>
     <canvas id="flapCv" aria-label="Corporate Flyer game"></canvas>
     <p class="tdim">Tap, click, Space or ↑ to flap. Fly through the gaps between the filing cabinets and the ceiling ducts: every gap is a point. The flyer looks the way their board card does.</p>
     <div id="flapLb"></div>
@@ -800,14 +828,16 @@ body.locked { overflow: hidden }
        guilds:  [{ id, name, crest, sc, bc, tc, bs, desc, members[] }]
        battles: [{ id, ts, a, b, ra, rb, w }]  (fighter ids, rolls, winner)
        grave:   [{ id, name, sm, sy, em, ey, text }]  months 0 = none
-       trailRuns:   [{ id, ts, role, won, day, ft, score, team[] }]  Office Trail history
+       trailRuns:   [{ id, ts, role, won, day, ft, score, late, team[], pids[] }]  Office Trail history
+                    (runs without "late" were played before the Dec 3 2026 rules change)
        trailFallen: [{ id, name, cause, day, ts, role, won }]     who quit on the trail
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
                   bph (battles per person per hour, 0 = no limit),
                   hz / hz2 (house rules 1 and 2 on/off, see section 18),
                   bpause (battles paused: the Battle tab only shows a "work time" box) }
-       flapScores:  [{ id, pid, name, score, ts }]  Corporate Flyer best per player
+       flapScores:  [{ id, pid, name, score, ts, diff }]  Corporate Flyer best per player per difficulty
+                    (no diff = normal: scores from before difficulties existed)
      }
    Log text patterns are read by achievements, so keep them as-is:
      " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
@@ -825,7 +855,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 e";
+  const APP_VERSION = "2026-12-03 h";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1081,6 +1111,16 @@ body.locked { overflow: hidden }
     ".##########.",
     ".##.####.##.",
     "....####....",
+  ];
+  const PAD = [
+    "..########..",
+    ".##########.",
+    "##.#####.###",
+    "#...###.#.##",
+    "##.#####.###",
+    "############",
+    "####....####",
+    ".##......##.",
   ];
   const PENCIL = [
     "......##",
@@ -3238,8 +3278,9 @@ body.locked { overflow: hidden }
     friRender();
 
     // Board cards
+    // Highest total XP first in every view (i stays the player's own slot, so colors don't change)
     const t = totals(),
-      R = state.players.map((p, i) => ({ p, i, c: calc(t[p.id]), tot: t[p.id] }));
+      R = state.players.map((p, i) => ({ p, i, c: calc(t[p.id]), tot: t[p.id] })).sort((a, b) => b.tot - a.tot || a.i - b.i);
     $("#board").className = view === "cards" ? "" : view;
     $$(".vb[data-v]").forEach((x) => x.classList.toggle("on", x.dataset.v === view));
     $("#board").innerHTML = R.map(cardHtml).join("");
@@ -3288,6 +3329,7 @@ body.locked { overflow: hidden }
     if (tab === "recap") renderRecap();
     if (tab === "battle") renderBattle();
     if (tab === "grave") renderGrave();
+    if (tab === "lb") renderLB();
   }
   /**
    * Switch tabs. The graveyard tab turns the rain on, and its "add a
@@ -4401,6 +4443,7 @@ body.locked { overflow: hidden }
   /** Draw the corner icons (gear, speaker) and the header pencils. */
   const drawIcons = () => {
     $("#btnSet").innerHTML = pix(GEAR, "currentColor");
+    $("#btnGames").innerHTML = pix(PAD, "currentColor");
     $("#btnMute").innerHTML = pix(muted ? SPKM : SPK, muted ? "#e5484d" : "currentColor");
     $$(".pen").forEach((b) => (b.innerHTML = pix(PENCIL, "currentColor")));
   };
@@ -4460,7 +4503,6 @@ body.locked { overflow: hidden }
       .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
 <div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
 <div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. The speaker icon in the corner mutes everything.</div>`;
-    const extras = `<div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px" data-trail="1">🪑 OFFICE TRAIL</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-dash="1">🏃 CUBICLE DASH</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-flap="1">🪽 CORPORATE FLYER</button></div>`;
     // --- ADMIN (password): save file, XP rules, battle rules, retally
     const orphAll = orphanBattles().length;
     const saveBox = SAVE
@@ -4501,7 +4543,6 @@ ${SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(fileName(S
 <div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs.</div>
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
-${sgrp("s:extras", "🎮 EXTRAS", extras)}
 ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
 <div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
   }
@@ -5599,7 +5640,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     // Save the run and its fallen to the shared team record
     const ts = Date.now(),
       fallen = g.party.filter((m) => m.gone);
-    state.trailRuns.push({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, late: !!g.timeUp, team: g.party.map((m) => m.name) });
+    state.trailRuns.push({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, late: !!g.timeUp, team: g.party.map((m) => m.name), pids: g.party.map((m) => m.pid || null) });
     fallen.forEach((m) => state.trailFallen.push({ id: uid(), name: m.name, cause: m.gone, day: m.goneDay, ts, role: g.role, won }));
     state.trailRuns = state.trailRuns.slice(-200);
     state.trailFallen = state.trailFallen.slice(-500);
@@ -5875,7 +5916,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         Object.assign(g, {
           cash: role.cash, snacks: 0, coffee: 0, chairs: 0, toner: 0, ft: 0, day: 1, next: 1,
           pace: "steady", ration: "filling", msg: "", here: TRAIL_STOPS[0], limit: TRAIL_LIMIT, restStreak: 0, legRaids: 0,
-          party: g.pick.map((id) => ({ name: (state.players.find((p) => p.id === id) || {}).name || "?", hp: 100, ill: null, gone: null })),
+          party: g.pick.map((id) => ({ pid: id, name: (state.players.find((p) => p.id === id) || {}).name || "?", hp: 100, ill: null, gone: null })),
         });
         g.shopName = "The Supply Closet";
         g.shopPrice = 1;
@@ -5990,10 +6031,10 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       b.click();
     }
   });
-  // Settings → Extras → OFFICE TRAIL button
-  $("#smod").addEventListener("click", (e) => {
+  // Games menu → OFFICE TRAIL
+  $("#gmod").addEventListener("click", (e) => {
     if (!e.target.closest("[data-trail]")) return;
-    $("#smod").classList.remove("open");
+    $("#gmod").classList.remove("open");
     trailOpen();
   });
 
@@ -6653,14 +6694,14 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       dashBoard();
     }
   });
-  // Settings → Extras → CUBICLE DASH button
-  $("#smod").addEventListener("click", (e) => {
+  // Games menu → CUBICLE DASH
+  $("#gmod").addEventListener("click", (e) => {
     if (!e.target.closest("[data-dash]")) return;
-    $("#smod").classList.remove("open");
+    $("#gmod").classList.remove("open");
     dashOpen();
   });
 
-  /* ==== 21b. CORPORATE FLYER (Settings → Extras) ============================
+  /* ==== 21b. CORPORATE FLYER (Games menu) ============================
      Flappy Bird rules: tap / click / Space flaps, gravity pulls you down,
      and you fly through the gaps between towers rising from the carpet
      (filing cabinets or stacked paper boxes) and ducts hanging from the
@@ -6689,16 +6730,34 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     [20, "SILVER STAPLER", "#c9ced6"],
     [10, "BRONZE STAPLER", "#cd7f32"],
   ];
+  // Difficulty: opening between towers, scroll speed, distance between towers
+  const FLAP_DIFF = {
+    easy: { n: "EASY", gap: 178, speed: 120, space: 225 },
+    normal: { n: "NORMAL", gap: 152, speed: 135, space: 210 },
+    hard: { n: "HARD", gap: 132, speed: 158, space: 198 },
+  };
   let flap = null; // the open game (null when closed)
+  const flapDiffOf = (e) => (FLAP_DIFF[e.diff] ? e.diff : "normal");
 
-  /** Best score in this browser. */
+  /** Best score in this browser at the current difficulty. */
   const flapBest = () => {
     try {
-      return +localStorage.getItem("xpq_flap_hi") || 0;
+      const d = flap ? flap.diff : "normal";
+      return +localStorage.getItem("xpq_flap_hi_" + d) || (d === "normal" ? +localStorage.getItem("xpq_flap_hi") || 0 : 0);
     } catch (e) {
       return 0;
     }
   };
+  /** Switch difficulty (changes the gap, speed and spacing used by the game). */
+  function flapSetDiff(d) {
+    if (!FLAP_DIFF[d]) d = "normal";
+    flap.diff = d;
+    const D = FLAP_DIFF[d];
+    Object.assign(FLAP, { GAP: D.gap, SPEED: D.speed, SPACE: D.space });
+    try {
+      localStorage.setItem("xpq_flap_diff", d);
+    } catch (e) {}
+  }
 
   /* ---------- open / close ---------- */
   function flapOpen() {
@@ -6716,7 +6775,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     flap = { ctx, raf: 0, last: 0, t: 0, attempts: 0, parts: [] };
+    let diff = "normal";
+    try {
+      diff = localStorage.getItem("xpq_flap_diff") || "normal";
+    } catch (e) {}
+    flapSetDiff(diff);
     $("#flapWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#flapDiff").innerHTML = Object.keys(FLAP_DIFF).map((k) => `<option value="${k}"${k === flap.diff ? " selected" : ""}>${FLAP_DIFF[k].n}</option>`).join("");
     flapPlayer(pid);
     flapReset();
     flapBoard();
@@ -6853,7 +6918,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     f.newBest = f.score > flapBest();
     if (f.newBest)
       try {
-        localStorage.setItem("xpq_flap_hi", f.score);
+        localStorage.setItem("xpq_flap_hi_" + f.diff, f.score);
       } catch (e) {}
     sfx("oof");
     flapRecord(f.score);
@@ -6862,19 +6927,21 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   function flapRecord(sc) {
     const p = state.players.find((x) => x.id === flap.pid);
     if (!p || sc <= 0) return;
-    const L = state.flapScores,
-      mine = L.find((e) => e.pid === p.id);
+    const d = flap.diff,
+      L = state.flapScores,
+      mine = L.find((e) => e.pid === p.id && flapDiffOf(e) === d);
     if (mine && mine.score >= sc) return;
-    if (mine) Object.assign(mine, { score: sc, ts: Date.now(), name: p.name });
-    else L.push({ id: uid(), pid: p.id, name: p.name, score: sc, ts: Date.now() });
+    if (mine) Object.assign(mine, { score: sc, ts: Date.now(), name: p.name, diff: d });
+    else L.push({ id: uid(), pid: p.id, name: p.name, score: sc, ts: Date.now(), diff: d });
     flap.lbNew = p.id;
     persist();
     flapBoard();
   }
-  /** The team leaderboard: each player's best, top 10. */
+  /** The team leaderboard at the current difficulty: each player's best, top 10. */
   function flapBoard() {
+    const d = flap ? flap.diff : "normal";
     const rows = state.flapScores
-      .slice()
+      .filter((e) => flapDiffOf(e) === d)
       .sort((a, b) => b.score - a.score || a.ts - b.ts)
       .slice(0, 10);
     const list = rows.length
@@ -6885,7 +6952,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           })
           .join("")
       : '<p class="tdim">No scores yet. Be the first!</p>';
-    $("#flapLb").innerHTML = `<div class="row2" style="margin:14px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best run. Shared with the whole team.</p>`;
+    $("#flapLb").innerHTML = `<div class="row2" style="margin:14px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD · ${FLAP_DIFF[d].n}</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best run at this difficulty. Shared with the whole team. Every game’s board is on the LEADERBOARD tab.</p>`;
   }
 
   /* ---------- drawing ---------- */
@@ -7181,6 +7248,9 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     c.fillText(`BEST ${Math.max(flapBest(), f.mode === "dead" ? f.score : 0)}`, 12, FLOOR + 40);
     c.textAlign = "right";
     if (f.attempts) c.fillText(`TRY ${f.attempts}`, W - 12, FLOOR + 40);
+    c.textAlign = "center";
+    c.fillStyle = "#c9d3e6";
+    c.fillText(FLAP_DIFF[f.diff].n, W / 2, FLOOR + 40);
     const panel = (lines, y0) => {
       const h = lines.length * 26 + 26;
       c.fillStyle = "rgba(14,16,24,.82)";
@@ -7231,7 +7301,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   document.addEventListener("keydown", (e) => {
     if (!flap) return;
     if (e.key === "Escape") return flapClose();
-    if (e.target && e.target.id === "flapWho") return;
+    if (e.target && (e.target.id === "flapWho" || e.target.id === "flapDiff")) return;
     if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
       e.preventDefault();
       if (!e.repeat) flapPress();
@@ -7242,12 +7312,152 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     flapReset();
     e.target.blur(); // so Space flaps instead of reopening the menu
   });
+  $("#flapDiff").addEventListener("change", (e) => {
+    flapSetDiff(e.target.value);
+    flapReset();
+    flapBoard();
+    e.target.blur();
+  });
   $("#flapX").addEventListener("click", flapClose);
-  // Settings → Extras → CORPORATE FLYER button
-  $("#smod").addEventListener("click", (e) => {
+  // Games menu → CORPORATE FLYER
+  $("#gmod").addEventListener("click", (e) => {
     if (!e.target.closest("[data-flap]")) return;
-    $("#smod").classList.remove("open");
+    $("#gmod").classList.remove("open");
     flapOpen();
+  });
+
+  /* ==== 21c. GAMES MENU & LEADERBOARD TAB ==================================
+     The gamepad button (top right) opens the Games menu. The LEADERBOARD
+     tab shows every game's team board: one collapsible box per game, each
+     with its own filter (Office Trail filters by role, the others by
+     difficulty).
+     Per browser: xpq_lbf (each box's filter), xpq_lbcol (collapsed boxes),
+     xpq_lbold (show Office Trail runs from before the Dec 3 rules change). */
+  const GAMES = [
+    { k: "trail", e: "🪑", n: "OFFICE TRAIL", d: "Lead your team to the Corner Office before the quarterly review.", open: () => trailOpen() },
+    { k: "dash", e: "🏃", n: "CUBICLE DASH", d: "Jump boxes and filing cabinets, dodge the pushpins.", open: () => dashOpen() },
+    { k: "flap", e: "🪽", n: "CORPORATE FLYER", d: "Flap through the gaps between filing cabinets and ceiling ducts.", open: () => flapOpen() },
+  ];
+  /** Each box's filter choices: [key, label, tag color]. Office Trail goes by role. */
+  const LB_FILTERS = {
+    trail: () => [["vp", "VICE PRESIDENT", "easy"], ["mgr", "MIDDLE MANAGER", "normal"], ["intern", "INTERN", "hard"]],
+    dash: () => Object.keys(DASH_DIFF).map((k) => [k, DASH_DIFF[k].n, k]),
+    flap: () => Object.keys(FLAP_DIFF).map((k) => [k, FLAP_DIFF[k].n, k]),
+  };
+  const lbGet = (k, d) => {
+    try {
+      return localStorage.getItem(k) || d;
+    } catch (e) {
+      return d;
+    }
+  };
+  const lbSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  let lbF = {},
+    lbOld = lbGet("xpq_lbold", "0") === "1",
+    lbCol = new Set();
+  try {
+    lbF = JSON.parse(lbGet("xpq_lbf", "{}")) || {};
+  } catch (e) {}
+  try {
+    lbCol = new Set(JSON.parse(lbGet("xpq_lbcol", "[]")));
+  } catch (e) {}
+  /** The filter a box is set to ("all" or one of its keys). */
+  const lbFilter = (k) => (LB_FILTERS[k]().some((f) => f[0] === lbF[k]) ? lbF[k] : "all");
+
+  /** Every game's scores in one shape: { pids, name, score, diff, ts, sub }, best first. */
+  function lbRows(k) {
+    let rows = [];
+    if (k === "trail")
+      rows = (state.trailRuns || [])
+        .filter((r) => r.won && r.score > 0 && (lbOld || "late" in r))
+        .map((r) => ({ pids: r.pids || [], name: (r.team || []).join(", ") || "?", score: r.score, diff: TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr", ts: r.ts, sub: `Day ${r.day}` }));
+    if (k === "dash") rows = (state.dashScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: DASH_DIFF[e.diff] ? e.diff : "normal", ts: e.ts, sub: "" }));
+    if (k === "flap") rows = (state.flapScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: flapDiffOf(e), ts: e.ts, sub: "" }));
+    return rows.sort((a, b) => b.score - a.score || a.ts - b.ts);
+  }
+  /** Colored tag naming a row's difficulty (or role, for Office Trail). */
+  const dtag = (k, d) => {
+    const f = LB_FILTERS[k]().find((x) => x[0] === d) || [d, String(d).toUpperCase(), "normal"];
+    return `<span class="dtag px ${f[2]}">${f[1]}</span>`;
+  };
+  /** One leaderboard row (current names and avatars when the player still exists). */
+  function lbRowHtml(r, i, k, showTag) {
+    const p = state.players.find((x) => x.id === r.pids[0]);
+    const nm = k === "trail" ? esc(r.name) : esc(p ? p.name : r.name);
+    const when = new Date(r.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return `<div class="lbrow"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${nm}${r.sub ? `<span class="lbteam">${esc(r.sub)}</span>` : ""}</span><span class="lbsub">${when}</span><span>${showTag ? dtag(k, r.diff) : ""}</span><span class="px lbscore">${r.score}</span></div>`;
+  }
+  function renderLB() {
+    let h = "";
+    GAMES.forEach((g) => {
+      const f = lbFilter(g.k),
+        all = lbRows(g.k),
+        rows = all.filter((r) => f === "all" || r.diff === f).slice(0, 10);
+      const chips = [["all", "ALL"]].concat(LB_FILTERS[g.k]()).map(([k, n]) => `<span class="chip${f === k ? " on" : ""}" data-lbg="${g.k}" data-lbd="${k}">${n}</span>`).join("");
+      let extra = "";
+      if (g.k === "trail") {
+        const hidden = (state.trailRuns || []).filter((r) => r.won && r.score > 0 && !("late" in r)).length;
+        if (hidden || lbOld)
+          extra = `<label class="chk" style="margin:8px 0 0"><input type="checkbox" data-lbold="1"${lbOld ? " checked" : ""}> Include ${hidden} run${hidden === 1 ? "" : "s"} from before the Dec 3 rules change</label>`;
+      }
+      h += `<div class="box col${lbCol.has(g.k) ? " cl" : ""}" data-lbk="${g.k}"><h2 class="px">${g.e} ${g.n}</h2>
+<div class="pick lbf">${chips}</div>
+<div>${rows.length ? rows.map((r, i) => lbRowHtml(r, i, g.k, f === "all")).join("") : `<p class="sub" style="margin:4px 0">${all.length ? "No scores for this filter yet." : "No scores yet. Be the first!"}</p>`}</div>${extra}</div>`;
+    });
+    $("#lbs").innerHTML = h;
+  }
+  $("#lbs").addEventListener("click", (e) => {
+    const d = e.target.closest("[data-lbd]");
+    if (!d) return;
+    lbF[d.dataset.lbg] = d.dataset.lbd;
+    lbSet("xpq_lbf", JSON.stringify(lbF));
+    renderLB();
+  });
+  $("#lbs").addEventListener("change", (e) => {
+    if (!e.target.dataset.lbold) return;
+    lbOld = e.target.checked;
+    lbSet("xpq_lbold", lbOld ? "1" : "0");
+    renderLB();
+  });
+  // Remember collapsed boxes (runs after the shared .col toggle, which is registered earlier)
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-lbk] > h2");
+    if (!h) return;
+    const k = h.parentElement.dataset.lbk;
+    h.parentElement.classList.contains("cl") ? lbCol.add(k) : lbCol.delete(k);
+    lbSet("xpq_lbcol", JSON.stringify([...lbCol]));
+  });
+
+  /* ---- Games menu (gamepad button, top right) ---- */
+  function gameBest(k) {
+    const r = lbRows(k)[0];
+    if (!r) return "No scores yet";
+    const p = state.players.find((x) => x.id === r.pids[0]);
+    const who = k === "trail" ? (r.name.split(", ")[0] || "?") + (r.pids.length > 1 ? " & team" : "") : p ? p.name : r.name;
+    const f = LB_FILTERS[k]().find((x) => x[0] === r.diff);
+    return `Team best: ${r.score} · ${esc(who)} (${f ? f[1] : String(r.diff).toUpperCase()})`;
+  }
+  function gamesOpen() {
+    $("#gbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">🎮 GAMES</h2><button class="ghost px" data-close="1">✕</button></div>
+<div class="gm">${GAMES.map((g) => `<div class="gcard"><div class="gi2" aria-hidden="true">${g.e}</div><div><div class="px gt">${g.n}</div><div class="gd2">${g.d}</div><div class="gb">${gameBest(g.k)}</div></div><button class="px" data-${g.k}="1">▶ PLAY</button></div>`).join("")}</div>
+<div class="row2" style="margin:12px 0 0;justify-content:flex-end"><button class="ghost px tiny" data-golb="1">🏆 ALL LEADERBOARDS</button></div>`;
+    $("#gmod").classList.add("open");
+  }
+  $("#btnGames").addEventListener("click", gamesOpen);
+  $("#gmod").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.id === "gmod" || t.dataset.close) return $("#gmod").classList.remove("open");
+    if (t.closest("[data-golb]")) {
+      $("#gmod").classList.remove("open");
+      setTab("lb");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#gmod").classList.contains("open")) $("#gmod").classList.remove("open");
   });
 
   /* ==== 22. STARTUP ====================================================== */
