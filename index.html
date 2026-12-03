@@ -33,6 +33,7 @@
    14. Friday mode, confetti, rain, toast
    15b. Office Trail mini-game
    15c. Cubicle Dash mini-game
+   15d. Corporate Flyer mini-game
    15. Responsive & reduced motion
    ===================================================================== */
 
@@ -551,6 +552,21 @@ body.locked { overflow: hidden }
 .lbname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #dashCv { display: block; width: 100%; aspect-ratio: 900 / 360; border: 3px solid #2c3a2c; touch-action: none; cursor: pointer; image-rendering: pixelated }
 
+/* Battle tab while battles are paused */
+.bpaused { text-align: center; padding: 40px 16px; font-size: 13px; line-height: 1.8; color: var(--gold) }
+.bpaused .bpi { font-size: 48px; margin-bottom: 14px }
+
+/* ---------- 15d. CORPORATE FLYER (full-screen mini-game) -------------- */
+#flap {
+  position: fixed; inset: 0; z-index: 45; overflow-y: auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px 40px;
+  background: #06080b; color: #e8f0e2; font-family: var(--f2); font-size: 20px;
+}
+#flap[hidden] { display: none }
+#flapX { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 44px; height: 44px; padding: 0; font-size: 16px; z-index: 46 }
+#flap .dbox { max-width: 560px }
+#flapCv { display: block; margin: 0 auto; width: min(100%, calc(68vh * 9 / 16), 420px); aspect-ratio: 9 / 16; border: 3px solid #2c3a2c; touch-action: none; cursor: pointer }
+
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
   .bub.d { display: none }
@@ -716,6 +732,15 @@ body.locked { overflow: hidden }
     <div id="dashLb"></div>
   </div>
 </div>
+<!-- Corporate Flyer mini-game overlay (opened from Settings → Extras) -->
+<div id="flap" hidden><button class="px" id="flapX" title="Exit Corporate Flyer" aria-label="Exit Corporate Flyer">✕</button>
+  <div class="dbox">
+    <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CORPORATE FLYER</span><label class="tdim">Flyer <select id="flapWho"></select></label></div>
+    <canvas id="flapCv" aria-label="Corporate Flyer game"></canvas>
+    <p class="tdim">Tap, click, Space or ↑ to flap. Fly through the gaps between the filing cabinets and the ceiling ducts: every gap is a point. The flyer looks the way their board card does.</p>
+    <div id="flapLb"></div>
+  </div>
+</div>
 <div id="trail" hidden><button class="px" id="trailX" title="Exit Office Trail" aria-label="Exit Office Trail">✕</button><div class="tbox" id="trailBox"></div></div>
 
 <script>
@@ -780,7 +805,9 @@ body.locked { overflow: hidden }
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
                   bph (battles per person per hour, 0 = no limit),
-                  hz / hz2 (house rules 1 and 2 on/off, see section 18) }
+                  hz / hz2 (house rules 1 and 2 on/off, see section 18),
+                  bpause (battles paused: the Battle tab only shows a "work time" box) }
+       flapScores:  [{ id, pid, name, score, ts }]  Corporate Flyer best per player
      }
    Log text patterns are read by achievements, so keep them as-is:
      " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
@@ -797,6 +824,8 @@ body.locked { overflow: hidden }
    ======================================================================= */
 (function () {
   "use strict";
+  // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
+  const APP_VERSION = "2026-12-03 e";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1187,7 +1216,7 @@ body.locked { overflow: hidden }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, hz: true, hz2: true };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, hz: true, hz2: true, bpause: false };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -1208,6 +1237,7 @@ body.locked { overflow: hidden }
     trailRuns: [],
     trailFallen: [],
     dashScores: [],
+    flapScores: [],
     settings: { ...DEFAULT_SETTINGS },
   };
   /* Runtime-only variables (never saved):
@@ -1265,8 +1295,9 @@ body.locked { overflow: hidden }
     o.trailRuns = Array.isArray(o.trailRuns) ? o.trailRuns : [];
     o.trailFallen = Array.isArray(o.trailFallen) ? o.trailFallen : [];
     o.dashScores = Array.isArray(o.dashScores) ? o.dashScores : [];
+    o.flapScores = Array.isArray(o.flapScores) ? o.flapScores : [];
     // every item needs an id (Firebase stores items by id); older saves lacked them here
-    ["trailRuns", "trailFallen", "dashScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
+    ["trailRuns", "trailFallen", "dashScores", "flapScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
     // Office Trail casualties used to be added as headstones; move them to the trail's own record
     const trailRe = /^Quit on the Office Trail on day (\d+)\. Cause: (.+)\.$/;
     o.grave = o.grave.filter((g) => {
@@ -2166,7 +2197,7 @@ body.locked { overflow: hidden }
    * style chosen in Settings (which is never overwritten by these).
    */
   const musicPick = () => {
-    const w = tab === "battle" ? "battle" : friOn() ? "party" : mStyle;
+    const w = tab === "battle" && !state.settings.bpause ? "battle" : friOn() ? "party" : mStyle;
     if (w !== mCur) {
       mCur = w;
       musicStyle();
@@ -2651,7 +2682,7 @@ body.locked { overflow: hidden }
        data/players       { items: { <id>: player + _i (board order) } }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
-       data/buffs, data/dashScores, data/trailRuns, data/trailFallen
+       data/buffs, data/dashScores, data/flapScores, data/trailRuns, data/trailFallen
                           { items: { <id>: item } }
        log/<YYYY-MM>      { items: { <id>: quest-log entry } }  one doc per month
        battles/<YYYY-MM>  { items: { <id>: battle } }
@@ -2724,7 +2755,7 @@ body.locked { overflow: hidden }
       put = (p, k, v) => ((L[p] = L[p] || {})[k] = fbClean(v));
     ["title", "sub", "fri", "settings"].forEach((k) => put("data/meta", k, s[k]));
     ["players", "guilds", "grave"].forEach((c) => s[c].forEach((x, i) => put("data/" + c, x.id, Object.assign({}, x, { _i: i }))));
-    ["buffs", "dashScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
+    ["buffs", "dashScores", "flapScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
     s.battles.forEach((b) => put("battles/" + fbMonth(b.ts), b.id, b));
     return L;
@@ -2733,6 +2764,10 @@ body.locked { overflow: hidden }
   const fbState = () => fbStateFrom(fbCache);
   /** Rebuild a state object from a cache-shaped object { "data/players": { id: item }, … }. */
   function fbStateFrom(cache) {
+    // Work on a deep copy. The app edits state in place (a better Dash score, an
+    // edited quest-log line...). If state shared objects with fbCache, those edits
+    // would change fbCache too, fbPush would see "no difference" and never save them.
+    cache = JSON.parse(JSON.stringify(cache || {}));
     const items = (p) => Object.values(cache[p] || {}),
       all = (pre) => Object.keys(cache).filter((p) => p.indexOf(pre) === 0).reduce((a, p) => a.concat(items(p)), []),
       ordered = (a) =>
@@ -2753,6 +2788,7 @@ body.locked { overflow: hidden }
       grave: ordered(items("data/grave")),
       buffs: items("data/buffs"),
       dashScores: items("data/dashScores"),
+      flapScores: items("data/flapScores"),
       trailRuns: byTime(items("data/trailRuns")),
       trailFallen: byTime(items("data/trailFallen")),
       log: byTime(all("log/")),
@@ -3014,7 +3050,7 @@ body.locked { overflow: hidden }
           <label class="px lab" for="gatePw">PASSWORD FOR <span class="gname">${esc(fileName(gatePick).toUpperCase())}</span></label>
           <div class="row2" style="flex-wrap:nowrap;margin:0"><input id="gatePw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px" id="gateGo">UNLOCK</button></div>
           <div class="px gerr" role="alert">${err || ""}</div></div>`
-      }</div>`;
+      }<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION}</div></div>`;
     const pw = $("#gatePw");
     if (pw) pw.focus();
   }
@@ -3216,6 +3252,8 @@ body.locked { overflow: hidden }
     renderBuffs();
     sig = sigOf();
     renderTab();
+    if (dash) dashBoard(); // Cubicle Dash open: show teammates' new scores as they arrive
+    if (flap) flapBoard(); // same for Corporate Flyer
 
     // Level-up toasts
     const lv = {};
@@ -4422,7 +4460,7 @@ body.locked { overflow: hidden }
       .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
 <div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
 <div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. The speaker icon in the corner mutes everything.</div>`;
-    const extras = `<div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px" data-trail="1">🪑 OFFICE TRAIL</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-dash="1">🏃 CUBICLE DASH</button></div>`;
+    const extras = `<div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px" data-trail="1">🪑 OFFICE TRAIL</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-dash="1">🏃 CUBICLE DASH</button></div><div class="row2" style="justify-content:flex-start"><button class="px" data-flap="1">🪽 CORPORATE FLYER</button></div>`;
     // --- ADMIN (password): save file, XP rules, battle rules, retally
     const orphAll = orphanBattles().length;
     const saveBox = SAVE
@@ -4437,13 +4475,15 @@ body.locked { overflow: hidden }
 <div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
-<div class="px lab">BATTLE RULES</div>
+<details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>
+<label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (work time)</label>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
 <label class="chk"><input type="checkbox" data-sck="hz" ${s.hz !== false ? "checked" : ""}> ${esc(HOUSE_LABEL)}</label>
 <label class="chk"><input type="checkbox" data-sck="hz2" ${s.hz2 !== false ? "checked" : ""}> ${esc(HOUSE_LABEL2)}</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
+</details>
 <div class="px lab">RETALLY WINS &amp; LOSSES</div>
 ${state.players
       .map((P) => [P, orphanBattles(P.id).length, bstats(P.id)])
@@ -4462,7 +4502,8 @@ ${SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(fileName(S
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
 ${sgrp("s:extras", "🎮 EXTRAS", extras)}
-${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}`;
+${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
+<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
   }
   const bmsg = (h) => ($("#bmsg").innerHTML = h);
   // --- settings events: theme, music/chime style, test sounds, XP numbers, sliders, checkboxes ---
@@ -4584,11 +4625,16 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
       const k = e.target.dataset.sck;
-      if ((k === "bxp" || k === "hz" || k === "hz2") && !adminOn) return; // admin-only switches
+      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause") && !adminOn) return; // admin-only switches
       state.settings[k] = e.target.checked;
       persist();
       render();
       if (k === "hz" || k === "hz2") toast(`✓ ${k === "hz" ? HOUSE_LABEL : HOUSE_LABEL2} ${e.target.checked ? "ON" : "OFF"}`);
+      if (k === "bpause") {
+        toast(e.target.checked ? "✓ Battles paused" : "✓ Battles are back on");
+        musicPick();
+        drawSettings(); // summary shows · PAUSED
+      }
     }
   });
 
@@ -4681,6 +4727,11 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   /** The arena: fighter pickers, two fighters with dice, result, history. */
   function renderBattle() {
     if (rolling) return;
+    if (state.settings.bpause) {
+      // Admin → Battle rules → Pause battles: the tab opens, but there's nothing to fight
+      $("#battle").innerHTML = `<div class="box bpaused"><div class="bpi" aria-hidden="true">💼</div><div class="px">It's work time, battles can wait...</div></div>`;
+      return;
+    }
     const A = state.players.find((p) => p.id === bsel.a),
       B = state.players.find((p) => p.id === bsel.b),
       lr = lastRes && lastRes.a === bsel.a && lastRes.b === bsel.b ? lastRes : null,
@@ -4865,7 +4916,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   function fight() {
     const A = state.players.find((p) => p.id === bsel.a),
       B = state.players.find((p) => p.id === bsel.b);
-    if (rolling || !A || !B || A === B) return;
+    if (rolling || !A || !B || A === B || state.settings.bpause) return;
     if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise(); // no battle, just the surprise
     const over = overLimit(A, B);
     if (over) {
@@ -5142,7 +5193,17 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
        title → learn | role → party → shop → trail ⇄ (event, supplies, pace,
        ration, raid, river, elevator, shop) → end
      Buttons carry data-tr="action[:arg]" and are handled by trailAct().
-     Number keys press the matching numbered button.                   */
+     Number keys press the matching numbered button.
+
+     WHY IT CAN'T BE BRUTE-FORCED (tuned with thousands of simulated runs):
+       - the quarterly review is a hard deadline (g.limit, starts at
+         TRAIL_LIMIT): still on the trail after that day = game over
+       - every day off the road (long lunch, raid, waiting) uses up time,
+         eats supplies and can bring a random event
+       - long lunches in a row help less each time (8, 5, then 2 morale)
+       - only TRAIL_RAIDS break-room raids between stops; the second yields
+         half, and you can carry at most 60 snacks back
+       - the score rewards arriving early and healthy, not hoarding supplies */
 
   // Stops along the trail. at = distance in feet; kind decides what happens there.
   const TRAIL_STOPS = [
@@ -5173,7 +5234,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   // [label, feet per day, daily morale change]
   const TRAIL_PACES = { steady: ["Steady", 60, -1], hustle: ["Hustle", 80, -3], crunch: ["Crunch time", 105, -6] };
   // [label, snacks per person per day, daily morale change]
-  const TRAIL_RATIONS = { filling: ["Filling", 2, 2], meager: ["Meager", 1, 0], bare: ["Bare bones", 0.5, -3] };
+  const TRAIL_RATIONS = { filling: ["Filling", 2, 1], meager: ["Meager", 1, -1], bare: ["Bare bones", 0.5, -4] };
   const TRAIL_ILLS = ["meetingitis", "inbox fever", "carpal tunnel", "spreadsheet blindness", "the office cold", "reply-all poisoning", "chronic burnout"];
   const TRAIL_TALK = [
     "“Never cross the server room on a Monday.” — a sysadmin, probably",
@@ -5186,14 +5247,20 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     "“Take a long lunch now and then. The spreadsheet will still be there.”",
   ];
   const TRAIL_WEEK = ["MON", "TUE", "WED", "THU", "FRI"];
+  const TRAIL_LIMIT = 30; // the quarterly review: still on the trail after this day = game over
+  const TRAIL_RAIDS = 2; // break-room raids allowed between stops
+  const TRAIL_REST = [8, 5, 2]; // morale from the 1st, 2nd, 3rd+ long lunch in a row
 
-  const EV = 0.18; // chance of a random event on each travel day
+  // Chance of a random event on any day; the trail gets rougher the further you go
+  const evChance = () => 0.14 + 0.14 * (trail.ft / TRAIL_LEN);
   let trail = null; // the running game (null when closed)
   let raidTimers = []; // break-room raid timers, cleared on exit
   const tRand = (n) => Math.floor(Math.random() * n);
   const tPick = (a) => a[tRand(a.length)];
   const tAlive = () => trail.party.filter((m) => !m.gone);
   const tNext = () => TRAIL_STOPS[trail.next];
+  /** The run is over: everyone quit, or the review deadline passed. */
+  const tOver = () => !tAlive().length || trail.timeUp;
   const tHealth = () => {
     const a = tAlive();
     if (!a.length) return "—";
@@ -5251,6 +5318,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       msgs = [],
       alive = tAlive();
     g.day++;
+    if (g.day > g.limit) g.timeUp = true;
     const eat = Math.ceil(TRAIL_RATIONS[g.ration][1] * alive.length),
       hungry = g.snacks < eat,
       decaf = g.coffee < alive.length;
@@ -5261,7 +5329,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     g.hungry = hungry;
     g.decaf = decaf;
     alive.forEach((m) => {
-      let d = (rest ? 6 : move ? TRAIL_PACES[g.pace][2] : 1) + TRAIL_RATIONS[g.ration][2];
+      // a long lunch helps less each day in a row; other days off the road (waiting, raiding) don't help at all
+      let d = (rest ? TRAIL_REST[Math.min(TRAIL_REST.length, g.restStreak || 1) - 1] : move ? TRAIL_PACES[g.pace][2] : 0) + TRAIL_RATIONS[g.ration][2];
       if (hungry) d -= 8;
       if (decaf) d -= 3;
       if (m.ill) {
@@ -5297,7 +5366,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   }
   /** Lose n days in place (events, waiting). Messages are collected in trail.extra. */
   function tLose(n) {
-    for (let i = 0; i < n && tAlive().length; i++) trail.extra.push(...tTick(false, false).msgs);
+    for (let i = 0; i < n && !tOver(); i++) trail.extra.push(...tTick(false, false).msgs);
   }
   const tMorale = (n) => tAlive().forEach((m) => (m.hp = Math.max(1, Math.min(100, m.hp + n))));
 
@@ -5370,6 +5439,25 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       g.coffee += n;
       return `A vendor left free samples. +${n} coffee pods.`;
     },
+    (g) => {
+      const n = Math.max(10, Math.round(g.cash * 0.25));
+      if (g.cash < 10) return null;
+      g.cash -= n;
+      return `Budget cuts! Finance claws back $${n}.`;
+    },
+    (g) => {
+      if (g.moved) return null;
+      g.moved = true;
+      g.limit--;
+      return `The quarterly review got moved up a day. It’s now on day ${g.limit}.`;
+    },
+    () => {
+      const m = tAlive().find((x) => x.hp < 30);
+      if (!m || Math.random() < 0.5) return null;
+      m.gone = "poached by a competitor";
+      m.goneDay = trail.day;
+      return `${m.name} was miserable and got poached by a competitor. They’re gone.`;
+    },
   ];
   /** Pick and run a random event. Returns its messages (empty if it skipped). */
   function tEvent() {
@@ -5391,21 +5479,28 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   /** One travel day (runs on the timer). */
   function trailDay() {
     const g = trail;
+    g.restStreak = 0;
     const r = tTick(true, false);
-    if (!tAlive().length) return trailEnd(false, r.msgs);
+    if (r.arrived && r.arrived.kind === "end" && tAlive().length && !g.timeUp) return trailEnd(true, r.msgs); // made it, even on review day
+    if (tOver()) return trailEnd(false, r.msgs);
     if (r.arrived) {
       trailHalt();
       return trailArrive(r.arrived, r.msgs);
     }
     let msgs = r.msgs;
-    if (Math.random() < EV) msgs = msgs.concat(tEvent());
+    if (Math.random() < evChance()) msgs = msgs.concat(tEvent());
+    const left = g.limit - g.day;
+    if ((left === 7 || left === 3) && g.warnedAt !== left) {
+      g.warnedAt = left;
+      msgs = msgs.concat([`Only ${left} days until the quarterly review! (${TRAIL_LEN - g.ft} ft to go)`]);
+    }
     if (!g.chairs && !g.chairWarned) {
       // Never a dead end: without chairs the team still moves, just slowly
       g.chairWarned = true;
       msgs = msgs.concat(["You have no rolling chairs, so everyone carries the supplies by hand. Progress is slow. Buy chairs at the next store."]);
     }
     if (g.chairs) g.chairWarned = false;
-    if (!tAlive().length) return trailEnd(false, msgs);
+    if (tOver()) return trailEnd(false, msgs);
     if (msgs.length) {
       trailHalt();
       sfx("down");
@@ -5422,6 +5517,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   function trailArrive(stop, msgs) {
     const g = trail;
     if (stop.kind === "end") return trailEnd(true, msgs);
+    g.legRaids = 0; // a fresh break room at every stop
     g.arrMsgs = msgs;
     if (stop.kind === "river") {
       g.tangle = 1 + tRand(5);
@@ -5446,12 +5542,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       out.push("You spend a day zip-tying a path through the cables.");
     }
     if (opt === 3) {
-      g.cash -= 20;
-      const d = 1 + tRand(3);
+      g.cash -= 35;
+      const d = 2 + tRand(2);
       tLose(d);
       risk = 0;
-      out.push(`IT answers your ticket after ${d} day${d > 1 ? "s" : ""} and escorts you across. ($20)`);
+      out.push(`IT answers your ticket after ${d} days and escorts you across. ($35)`);
     }
+    if (tOver()) return trailEnd(false, (g.arrMsgs || []).concat(out, g.extra));
     if (Math.random() < risk) {
       const s = Math.min(g.snacks, 15 + tRand(25)),
         c = Math.min(g.coffee, 5 + tRand(10)),
@@ -5473,6 +5570,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       const d = 1 + tRand(2);
       tLose(d);
       out.push(`The elevator finally arrives after ${d} day${d > 1 ? "s" : ""}. Everyone rides up in silence.`);
+      if (tOver()) return trailEnd(false, (g.arrMsgs || []).concat(out, g.extra));
     } else if (opt === 2) {
       tMorale(-12);
       out.push("You take the stairs. All 40 floors. Morale takes a hit.");
@@ -5490,8 +5588,9 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     g.msgs = msgs || [];
     const alive = tAlive(),
       role = TRAIL_ROLES.find((r) => r.id === g.role);
+    // Score: healthy survivors + days to spare before the review; leftover supplies count for little
     g.score = won
-      ? Math.round((alive.reduce((s, m) => s + m.hp * 5, 0) + g.snacks / 4 + g.coffee / 2 + g.chairs * 20 + g.toner * 10 + g.cash / 4) * role.mult)
+      ? Math.round((alive.reduce((s, m) => s + m.hp * 6, 0) + Math.max(0, g.limit - g.day) * 60 + g.chairs * 10 + g.toner * 5 + g.snacks / 10 + g.coffee / 5 + g.cash / 8) * role.mult)
       : 0;
     if (g.score > tHi())
       try {
@@ -5500,7 +5599,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     // Save the run and its fallen to the shared team record
     const ts = Date.now(),
       fallen = g.party.filter((m) => m.gone);
-    state.trailRuns.push({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, team: g.party.map((m) => m.name) });
+    state.trailRuns.push({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, late: !!g.timeUp, team: g.party.map((m) => m.name) });
     fallen.forEach((m) => state.trailFallen.push({ id: uid(), name: m.name, cause: m.gone, day: m.goneDay, ts, role: g.role, won }));
     state.trailRuns = state.trailRuns.slice(-200);
     state.trailFallen = state.trailFallen.slice(-500);
@@ -5535,7 +5634,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         }
       }, 1000),
       setInterval(() => {
-        const it = Math.random() < 0.18 ? { e: "👔", v: -10 } : tPick(RAID_ITEMS),
+        const it = Math.random() < (trail.legRaids ? 0.3 : 0.18) ? { e: "👔", v: -10 } : tPick(RAID_ITEMS),
           b = document.createElement("button");
         b.type = "button";
         b.textContent = it.e;
@@ -5550,14 +5649,30 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   function raidEnd() {
     const g = trail,
       got = Math.max(0, g.raidGot),
-      kept = Math.min(100, got);
+      half = (g.legRaids || 0) > 0, // the second raid finds a half-empty fridge
+      kept = Math.min(60, Math.round(got * (half ? 0.5 : 1)));
+    g.legRaids = (g.legRaids || 0) + 1;
+    g.restStreak = 0;
     g.snacks += kept;
     const r = tTick(false, false);
-    if (!tAlive().length) return trailEnd(false, r.msgs);
-    trailShow([`Time’s up! You grabbed ${got} snacks${got > kept ? ", but could only carry 100 back" : ""}.`].concat(r.msgs), false);
+    let msgs = [`Time’s up! You grabbed ${got} snacks${half ? " from a half-empty fridge" : ""}${kept < got ? ` and could carry ${kept} back` : ""}.`].concat(r.msgs);
+    if (!tOver() && Math.random() < evChance()) msgs = msgs.concat(tEvent());
+    if (tOver()) return trailEnd(false, msgs);
+    trailShow(msgs, false);
   }
 
   /* ---------- drawing ---------- */
+  /** On track for the review? Compares feet still to go per day left with today's speed. */
+  function tSchedule() {
+    const g = trail,
+      left = g.limit - g.day,
+      need = TRAIL_LEN - g.ft;
+    if (need <= 0) return "<b>—</b>";
+    if (left <= 0) return '<b class="twarn">out of time</b>';
+    const speed = Math.max(10, Math.round(TRAIL_PACES[g.pace][1] * (g.chairs ? Math.min(1, g.chairs / 3) : 0.34) * (g.coffee < tAlive().length ? 0.8 : 1)));
+    const per = Math.ceil(need / left);
+    return per <= speed ? `<b>on track ✓</b>` : `<b class="twarn">behind: need ${per} ft/day</b>`;
+  }
   function tStatus() {
     const g = trail,
       nx = tNext();
@@ -5566,7 +5681,9 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       <div class="tstat"><span>Day: <b>${g.day} (${TRAIL_WEEK[(g.day - 1) % 5]})</b></span><span>Health: <b>${tHealth()}</b></span>
       <span>Snacks: <b class="${g.snacks ? "" : "twarn"}">${g.snacks}</b></span><span>Coffee: <b class="${g.coffee ? "" : "twarn"}">${g.coffee}</b></span>
       <span>Traveled: <b>${g.ft} ft</b></span><span>Next: <b>${nx ? `${nx.n} (${nx.at - g.ft} ft)` : "—"}</b></span>
-      <span>Pace: <b>${TRAIL_PACES[g.pace][0]}</b></span><span>Rations: <b>${TRAIL_RATIONS[g.ration][0]}</b></span></div>`;
+      <span>Pace: <b>${TRAIL_PACES[g.pace][0]}</b></span><span>Rations: <b>${TRAIL_RATIONS[g.ration][0]}</b></span>
+      <span>Review: <b class="${g.limit - g.day <= 5 ? "twarn" : ""}">day ${g.limit} (${Math.max(0, g.limit - g.day)} left)</b></span>
+      <span>Schedule: ${tSchedule()}</span></div>`;
   }
   function tParty() {
     return `<div class="tparty">${trail.party
@@ -5640,7 +5757,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         h = `<h2 class="px">ABOUT THE TRAIL</h2>
           <p>It is 1,600 feet from the Parking Garage to the Corner Office, and the trail is full of danger: printer jams, reply-all storms, and meetings that never end.</p>
           <p>Buy supplies before you leave. Everyone eats snacks and drinks one coffee pod a day. Rolling chairs carry the team; three or more gives full speed. Toner fixes printer jams.</p>
-          <p>A faster pace and smaller rations save time but wear people down. If someone’s morale hits zero, they burn out and quit. Take a long lunch to recover, and raid the break room when snacks run low.</p>
+          <p>A faster pace and smaller rations save time but wear people down. If someone’s morale hits zero, they burn out and quit. Take a long lunch to recover (each one in a row helps less), and raid the break room when snacks run low (twice per stop at most).</p>
+          <p><b>The quarterly review is on day ${TRAIL_LIMIT}.</b> Reach the Corner Office by then or someone else gets it. Every day off the road counts, and every day to spare adds to your score.</p>
           <p>You’ll cross the Elevator Bank and the Server Room, and can restock at the Break Room and Fort Accounting, where prices are higher.</p>
           ${tMenu([["title", "BACK"]])}`;
         break;
@@ -5688,13 +5806,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           ${tMenu(Object.keys(TRAIL_RATIONS).map((k) => ["ration:" + k, `${TRAIL_RATIONS[k][0].toUpperCase()} · ${TRAIL_RATIONS[k][1]} PER PERSON/DAY${g.ration === k ? " (CURRENT)" : ""}`]))}`;
         break;
       case "raid":
-        h = `<h2 class="px">RAID THE BREAK ROOM</h2><p>You have 10 seconds. Grab food as it appears. Avoid the manager 👔 (−10). Takes the rest of the day.</p>
+        h = `<h2 class="px">RAID THE BREAK ROOM</h2><p>You have 10 seconds. Grab food as it appears. Avoid the manager 👔 (−10). Takes the rest of the day, and you can carry 60 snacks at most.${g.legRaids ? " <span class='twarn'>The fridge is half empty: this raid finds half as much.</span>" : ""}</p>
           <div class="raidbar"><span>TIME: <span id="raidTime">10</span></span><span>GRABBED: <span id="raidGot">0</span></span></div>
           <div class="raidf" id="raidField"></div>${tMenu([["raidgo", "START RAID"]]).replace('data-tr="raidgo"', 'data-tr="raidgo" id="raidGo"')}`;
         break;
       case "river":
         h = `${tStatus()}<h2 class="px">SERVER ROOM CROSSING</h2><p>${TRAIL_STOPS[4].d} The cables are tangled ${g.tangle} ft deep.</p>
-          ${tMenu([["river:1", "STEP OVER THE CABLES (RISKY)"], ["river:2", "ZIP-TIE A PATH (TAKES A DAY)"], ["river:3", "FILE AN IT TICKET ($20, WAIT 1–3 DAYS)", g.cash < 20]])}`;
+          ${tMenu([["river:1", "STEP OVER THE CABLES (RISKY)"], ["river:2", "ZIP-TIE A PATH (TAKES A DAY)"], ["river:3", "FILE AN IT TICKET ($35, WAIT 2–3 DAYS)", g.cash < 35]])}`;
         break;
       case "elevator":
         h = `${tStatus()}<h2 class="px">THE ELEVATOR BANK</h2><p>${TRAIL_STOPS[2].d}</p>
@@ -5703,8 +5821,11 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       case "end": {
         h = g.won
           ? `<div class="tlogo">YOU MADE IT!</div><p style="text-align:center">Your team reached the Corner Office on day ${g.day}.</p>
+             <p style="text-align:center" class="tdim">${g.limit - g.day > 0 ? `${g.limit - g.day} day${g.limit - g.day === 1 ? "" : "s"} to spare before the review.` : "Just in time for the review."}</p>
              <p style="text-align:center">Score: <b style="color:var(--gold)">${g.score}</b>${g.score >= tHi() ? " · NEW TOP SCORE!" : ` · top score ${tHi()}`}</p>`
-          : `<div class="tlogo">GAME OVER</div><p style="text-align:center">Everyone burned out on day ${g.day}. The Corner Office remains vacant.</p>`;
+          : g.timeUp && tAlive().length
+            ? `<div class="tlogo">TOO LATE</div><p style="text-align:center">The quarterly review came and went on day ${g.limit}, ${TRAIL_LEN - g.ft} ft short. The Corner Office went to someone from Marketing.</p>`
+            : `<div class="tlogo">GAME OVER</div><p style="text-align:center">Everyone burned out on day ${g.day}. The Corner Office remains vacant.</p>`;
         h += `${g.msgs.length ? `<div class="tmsgs">${g.msgs.map((m) => `<p>${esc(m)}</p>`).join("")}</div>` : ""}${tParty()}
           ${tMenu([["title", "PLAY AGAIN"], ["close", "EXIT"]])}${tFallenHtml()}`;
         break;
@@ -5753,7 +5874,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         const role = TRAIL_ROLES.find((r) => r.id === g.role);
         Object.assign(g, {
           cash: role.cash, snacks: 0, coffee: 0, chairs: 0, toner: 0, ft: 0, day: 1, next: 1,
-          pace: "steady", ration: "filling", msg: "", here: TRAIL_STOPS[0],
+          pace: "steady", ration: "filling", msg: "", here: TRAIL_STOPS[0], limit: TRAIL_LIMIT, restStreak: 0, legRaids: 0,
           party: g.pick.map((id) => ({ name: (state.players.find((p) => p.id === id) || {}).name || "?", hp: 100, ill: null, gone: null })),
         });
         g.shopName = "The Supply Closet";
@@ -5776,7 +5897,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           g.cash -= g.cart[it.k] * Math.round(it.price * g.shopPrice);
           g[it.k] += g.cart[it.k] * it.pack;
         });
-        g.msg = g.day === 1 && g.ft === 0 ? "Your team gathers in the Parking Garage. The Corner Office awaits." : "";
+        g.msg = g.day === 1 && g.ft === 0 ? `Your team gathers in the Parking Garage. The quarterly review is on day ${g.limit}: reach the Corner Office by then.` : "";
         if (!g.chairs) g.msg = "Careful: you have no rolling chairs. You can still travel, but at a crawl. You can go back to the Supply Closet before you leave.";
         g.screen = "trail";
         break;
@@ -5797,10 +5918,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         g.msg = "";
         break;
       case "rest": {
+        g.restStreak = (g.restStreak || 0) + 1;
         const r = tTick(false, true);
-        if (!tAlive().length) return trailEnd(false, r.msgs);
-        if (r.msgs.length) return trailShow(r.msgs, false);
-        g.msg = "You took a long lunch. Everyone feels a bit better.";
+        let msgs = r.msgs;
+        if (!tOver() && Math.random() < evChance()) msgs = msgs.concat(tEvent());
+        if (tOver()) return trailEnd(false, msgs);
+        if (msgs.length) return trailShow(msgs, false);
+        g.msg = g.restStreak > 2 ? "Another long lunch. People are starting to wonder if you work here." : g.restStreak > 1 ? "Another long lunch. It helps, but less than yesterday." : "You took a long lunch. Everyone feels a bit better.";
         if (!g.chairs && Math.random() < 0.25) {
           g.chairs = 1;
           g.msg += " On the way back you find an abandoned rolling chair!";
@@ -5811,6 +5935,10 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         g.msg = tPick(TRAIL_TALK);
         break;
       case "raid":
+        if ((g.legRaids || 0) >= TRAIL_RAIDS) {
+          g.msg = "The break room is picked clean. You can raid again after the next stop.";
+          break;
+        }
         g.screen = "raid";
         break;
       case "raidgo":
@@ -6530,6 +6658,596 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (!e.target.closest("[data-dash]")) return;
     $("#smod").classList.remove("open");
     dashOpen();
+  });
+
+  /* ==== 21b. CORPORATE FLYER (Settings → Extras) ============================
+     Flappy Bird rules: tap / click / Space flaps, gravity pulls you down,
+     and you fly through the gaps between towers rising from the carpet
+     (filing cabinets or stacked paper boxes) and ducts hanging from the
+     ceiling. One point per gap. Touching a tower, a duct or the carpet
+     ends the run. The flyer is the chosen player's board-card look with
+     paper wings. Each player's best goes on the shared team leaderboard
+     (state.flapScores); BEST on the carpet is this browser's own record.
+     World units: pixels on a 360 x 640 canvas (scaled to fit).          */
+
+  const FLAP = {
+    W: 360, H: 640,     // canvas size
+    CEIL: 30,           // ceiling strip height
+    FLOOR: 566,         // carpet line
+    X: 104,             // flyer's fixed screen x (centre)
+    S: 34, R: 13,       // flyer square size / hit radius
+    GRAV: 1550,         // px/s²
+    KICK: -450,         // flap speed (px/s, upward)
+    SPEED: 135,         // scroll speed (px/s)
+    PW: 64, LIP: 5,     // tower width, how far a tower's cap sticks out each side
+    GAP: 152,           // opening between top and bottom
+    SPACE: 210,         // distance between towers
+  };
+  const FLAP_MEDALS = [
+    [40, "PLATINUM STAPLER", "#d9f2ff"],
+    [30, "GOLD STAPLER", "#ffd24a"],
+    [20, "SILVER STAPLER", "#c9ced6"],
+    [10, "BRONZE STAPLER", "#cd7f32"],
+  ];
+  let flap = null; // the open game (null when closed)
+
+  /** Best score in this browser. */
+  const flapBest = () => {
+    try {
+      return +localStorage.getItem("xpq_flap_hi") || 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+
+  /* ---------- open / close ---------- */
+  function flapOpen() {
+    if (!state.players.length) return toast("Add a player first");
+    let pid = null;
+    try {
+      pid = localStorage.getItem("xpq_flap_pid");
+    } catch (e) {}
+    if (!state.players.some((p) => p.id === pid)) pid = state.players[0].id;
+    const cv = $("#flapCv"),
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = FLAP.W * dpr;
+    cv.height = FLAP.H * dpr;
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    flap = { ctx, raf: 0, last: 0, t: 0, attempts: 0, parts: [] };
+    $("#flapWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    flapPlayer(pid);
+    flapReset();
+    flapBoard();
+    $("#flap").hidden = false;
+    document.body.style.overflow = "hidden";
+    flap.raf = requestAnimationFrame(flapFrame);
+  }
+  function flapClose() {
+    if (!flap) return;
+    cancelAnimationFrame(flap.raf);
+    flap = null;
+    $("#flap").hidden = true;
+    document.body.style.overflow = "";
+  }
+  /** Choose who's flying. */
+  function flapPlayer(pid) {
+    const p = state.players.find((x) => x.id === pid) || state.players[0];
+    flap.pid = p.id;
+    flap.look = dashLook(p);
+    flap.bg = avBg(p);
+    try {
+      localStorage.setItem("xpq_flap_pid", p.id);
+    } catch (e) {}
+  }
+  /** Back to the "get ready" screen. */
+  function flapReset() {
+    Object.assign(flap, {
+      mode: "ready", y: FLAP.H * 0.42, vy: 0, rot: 0, x: 0, pipes: [], next: FLAP.W + 80, n: 0,
+      score: 0, deadFor: 0, newBest: false, wing: 0, flash: 0,
+    });
+  }
+
+  /* ---------- input ---------- */
+  function flapPress() {
+    const f = flap;
+    if (!f) return;
+    if (f.mode === "dead") {
+      if (f.deadFor > 0.6) flapReset();
+      return;
+    }
+    if (f.mode === "ready") {
+      f.mode = "play";
+      f.attempts++;
+    }
+    f.vy = FLAP.KICK;
+    f.wing = 1;
+  }
+
+  /* ---------- simulation ---------- */
+  /** Does a circle touch a rectangle? */
+  const flapHit = (cx, cy, r, x0, y0, x1, y1) => {
+    const nx = Math.max(x0, Math.min(cx, x1)),
+      ny = Math.max(y0, Math.min(cy, y1));
+    return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+  };
+  function flapStep(dt) {
+    const f = flap,
+      F = FLAP;
+    f.t += dt;
+    f.wing = Math.max(0, f.wing - dt * 3.5);
+    f.flash = Math.max(0, f.flash - dt * 3);
+    f.parts.forEach((q) => {
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += 900 * dt;
+      q.r += q.vr * dt;
+      q.life -= dt;
+    });
+    f.parts = f.parts.filter((q) => q.life > 0);
+
+    if (f.mode === "ready") {
+      f.x += F.SPEED * dt; // carpet keeps moving
+      f.y = F.H * 0.42 + Math.sin(f.t * 5) * 7;
+      f.rot = 0;
+      f.wing = 0.5 + Math.sin(f.t * 14) * 0.5;
+      return;
+    }
+    if (f.mode === "dead") {
+      f.deadFor += dt;
+      if (f.y < F.FLOOR - F.R) {
+        f.vy += F.GRAV * dt;
+        f.y = Math.min(F.FLOOR - F.R, f.y + f.vy * dt);
+      }
+      f.rot = Math.min(1.5, f.rot + dt * 6);
+      return;
+    }
+    // play
+    f.x += F.SPEED * dt;
+    f.vy = Math.min(900, f.vy + F.GRAV * dt);
+    f.y += f.vy * dt;
+    if (f.y < F.CEIL + F.R) {
+      f.y = F.CEIL + F.R; // bonk on the ceiling tiles
+      f.vy = 0;
+    }
+    f.rot = Math.max(-0.45, Math.min(1.4, f.vy / 620));
+    // new towers
+    while (f.next < f.x + F.W + F.PW) {
+      const lo = F.CEIL + 70 + F.GAP / 2,
+        hi = F.FLOOR - 70 - F.GAP / 2;
+      f.pipes.push({ x: f.next, gy: lo + Math.random() * (hi - lo), kind: Math.random() < 0.35 ? "boxes" : "cab", scored: false, i: f.n++ });
+      f.next += F.SPACE;
+    }
+    f.pipes = f.pipes.filter((p) => p.x - f.x + F.PW + F.LIP > -10);
+    // scoring + collisions
+    for (const p of f.pipes) {
+      const sx = p.x - f.x,
+        top = p.gy - F.GAP / 2,
+        bot = p.gy + F.GAP / 2;
+      if (!p.scored && sx + F.PW < F.X - F.R) {
+        p.scored = true;
+        f.score++;
+        sfx("xp");
+      }
+      const hit =
+        flapHit(F.X, f.y, F.R, sx, F.CEIL - 50, sx + F.PW, top - 16) || // duct
+        flapHit(F.X, f.y, F.R, sx - F.LIP, top - 16, sx + F.PW + F.LIP, top) || // duct vent
+        flapHit(F.X, f.y, F.R, sx - F.LIP, bot, sx + F.PW + F.LIP, bot + 14) || // tower top
+        flapHit(F.X, f.y, F.R, sx, bot + 14, sx + F.PW, F.FLOOR); // tower
+      if (hit) return flapDie();
+    }
+    if (f.y + F.R >= F.FLOOR) {
+      f.y = F.FLOOR - F.R;
+      flapDie();
+    }
+  }
+  function flapDie() {
+    const f = flap;
+    f.mode = "dead";
+    f.deadFor = 0;
+    f.flash = 1;
+    f.vy = Math.min(f.vy, -120);
+    for (let i = 0; i < 14; i++)
+      f.parts.push({ x: FLAP.X, y: f.y, vx: (Math.random() - 0.5) * 360, vy: -Math.random() * 420, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, life: 0.8 + Math.random() * 0.6 });
+    f.newBest = f.score > flapBest();
+    if (f.newBest)
+      try {
+        localStorage.setItem("xpq_flap_hi", f.score);
+      } catch (e) {}
+    sfx("oof");
+    flapRecord(f.score);
+  }
+  /** Put the score on the team leaderboard if it beats this player's best. */
+  function flapRecord(sc) {
+    const p = state.players.find((x) => x.id === flap.pid);
+    if (!p || sc <= 0) return;
+    const L = state.flapScores,
+      mine = L.find((e) => e.pid === p.id);
+    if (mine && mine.score >= sc) return;
+    if (mine) Object.assign(mine, { score: sc, ts: Date.now(), name: p.name });
+    else L.push({ id: uid(), pid: p.id, name: p.name, score: sc, ts: Date.now() });
+    flap.lbNew = p.id;
+    persist();
+    flapBoard();
+  }
+  /** The team leaderboard: each player's best, top 10. */
+  function flapBoard() {
+    const rows = state.flapScores
+      .slice()
+      .sort((a, b) => b.score - a.score || a.ts - b.ts)
+      .slice(0, 10);
+    const list = rows.length
+      ? rows
+          .map((e, i) => {
+            const p = state.players.find((x) => x.id === e.pid);
+            return `<div class="lbrow${flap && flap.lbNew === e.pid ? " new" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${esc(p ? p.name : e.name)}</span><span class="tdim lbdate">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="px lbscore">${e.score}</span></div>`;
+          })
+          .join("")
+      : '<p class="tdim">No scores yet. Be the first!</p>';
+    $("#flapLb").innerHTML = `<div class="row2" style="margin:14px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best run. Shared with the whole team.</p>`;
+  }
+
+  /* ---------- drawing ---------- */
+  /** The office: ceiling tiles and lights, windows onto the city, a row of cubicles, carpet. */
+  function flapScene(c, x) {
+    const { W, H, CEIL, FLOOR } = FLAP;
+    // wall
+    const wall = c.createLinearGradient(0, CEIL, 0, FLOOR);
+    wall.addColorStop(0, "#efe5d2");
+    wall.addColorStop(1, "#dccbad");
+    c.fillStyle = wall;
+    c.fillRect(0, CEIL, W, FLOOR - CEIL);
+    // windows (slow parallax)
+    const wx = x * 0.25,
+      WS = 190;
+    for (let k = Math.floor(wx / WS) - 1; k <= Math.floor((wx + W) / WS) + 1; k++) {
+      const X = k * WS - wx + 30,
+        Y = 120,
+        w = 120,
+        h = 170;
+      const sky = c.createLinearGradient(0, Y, 0, Y + h);
+      sky.addColorStop(0, "#8fc6f0");
+      sky.addColorStop(1, "#d6ecfa");
+      c.fillStyle = sky;
+      c.fillRect(X, Y, w, h);
+      // skyline
+      for (let b = 0; b < 6; b++) {
+        const bh = 40 + dHash(k * 7 + b, 3) * 90,
+          bw = 16 + dHash(k * 7 + b, 5) * 14;
+        c.fillStyle = b % 2 ? "#7b8fa8" : "#6a7d96";
+        c.fillRect(X + b * 21 - 4, Y + h - bh, bw, bh);
+        c.fillStyle = "#f6e7a8";
+        for (let r = Y + h - bh + 6; r < Y + h - 6; r += 10) if (dHash(k * 31 + b, r) > 0.55) c.fillRect(X + b * 21, r, 3, 4);
+      }
+      c.fillStyle = "#f8f8f8";
+      c.fillRect(X - 6, Y - 6, w + 12, 6);
+      c.fillRect(X - 6, Y + h, w + 12, 8);
+      c.fillRect(X - 6, Y, 6, h);
+      c.fillRect(X + w, Y, 6, h);
+      c.fillRect(X + w / 2 - 2, Y, 4, h);
+      // wall clock or poster between windows
+      if (dHash(k, 9) > 0.5) {
+        c.fillStyle = "#fff";
+        c.beginPath();
+        c.arc(X + w + 35, 90, 14, 0, 7);
+        c.fill();
+        c.strokeStyle = "#333";
+        c.lineWidth = 3;
+        c.stroke();
+        c.beginPath();
+        c.moveTo(X + w + 35, 90);
+        c.lineTo(X + w + 35, 81);
+        c.moveTo(X + w + 35, 90);
+        c.lineTo(X + w + 42, 92);
+        c.stroke();
+      } else {
+        c.fillStyle = ["#e5484d", "#3e8bff", "#2f9e6b", "#a855f7"][Math.floor(dHash(k, 4) * 4)];
+        c.fillRect(X + w + 22, 70, 28, 38);
+        c.fillStyle = "rgba(255,255,255,.75)";
+        c.fillRect(X + w + 26, 96, 20, 4);
+      }
+    }
+    // cubicle row (medium parallax)
+    const cx = x * 0.55,
+      CW = 96;
+    for (let k = Math.floor(cx / CW) - 1; k <= Math.floor((cx + W) / CW) + 1; k++) {
+      const X = k * CW - cx,
+        Y = 452;
+      // monitor peeking over the partition
+      if (dHash(k, 2) > 0.35) {
+        c.fillStyle = "#222831";
+        c.fillRect(X + 30, Y - 30, 36, 26);
+        c.fillStyle = dHash(k, 6) > 0.5 ? "#5ad1e6" : "#8fb3ff";
+        c.fillRect(X + 33, Y - 27, 30, 18);
+      }
+      c.fillStyle = "#7f8ea3";
+      c.fillRect(X, Y, CW - 4, FLOOR - Y);
+      c.fillStyle = "#93a2b6";
+      c.fillRect(X, Y, CW - 4, 7);
+      c.fillStyle = "#6d7b8f";
+      c.fillRect(X + CW - 8, Y, 4, FLOOR - Y);
+      for (let r = Y + 18; r < FLOOR; r += 14) {
+        c.fillStyle = "rgba(0,0,0,.06)";
+        c.fillRect(X + 4, r, CW - 12, 2);
+      }
+    }
+    // ceiling tiles + lights
+    c.fillStyle = "#d9dde2";
+    c.fillRect(0, 0, W, CEIL);
+    const lx = x * 0.55;
+    c.strokeStyle = "#b9bfc7";
+    c.lineWidth = 2;
+    for (let k = Math.floor(lx / 60) - 1; k <= Math.floor((lx + W) / 60) + 1; k++) {
+      const X = k * 60 - lx;
+      c.beginPath();
+      c.moveTo(X, 0);
+      c.lineTo(X, CEIL);
+      c.stroke();
+      if (k % 3 === 0) {
+        c.fillStyle = "#fffbe6";
+        c.fillRect(X + 6, 8, 48, 14);
+        c.fillStyle = "rgba(255,251,230,.25)";
+        c.fillRect(X - 4, CEIL, 68, 22);
+      }
+    }
+    c.fillStyle = "#a8aeb6";
+    c.fillRect(0, CEIL - 2, W, 2);
+    // carpet (moves with the towers)
+    c.fillStyle = "#4f5f7f";
+    c.fillRect(0, FLOOR, W, H - FLOOR);
+    c.fillStyle = "#5c6d8f";
+    for (let k = Math.floor(x / 24) - 1; k <= Math.floor((x + W) / 24) + 1; k++) {
+      const X = k * 24 - x;
+      c.beginPath();
+      c.moveTo(X, FLOOR + 8);
+      c.lineTo(X + 12, FLOOR + 8);
+      c.lineTo(X + 2, H);
+      c.lineTo(X - 10, H);
+      c.closePath();
+      c.fill();
+    }
+    c.fillStyle = "#3b2f2a";
+    c.fillRect(0, FLOOR, W, 6);
+  }
+  /** A tower rising from the carpet: filing cabinets or a stack of paper boxes. */
+  function flapTower(c, sx, top, kind) {
+    const { PW, LIP, FLOOR } = FLAP;
+    c.lineWidth = 2;
+    c.strokeStyle = "#1c1f26";
+    if (kind === "boxes") {
+      for (let y = FLOOR, k = 0; y > top + 14; y -= 40, k++) {
+        const h = Math.min(40, y - (top + 14));
+        c.fillStyle = k % 2 ? "#c08a52" : "#b07b46";
+        c.fillRect(sx, y - h, PW, h);
+        c.fillStyle = "#e3c08e";
+        c.fillRect(sx + PW / 2 - 5, y - h, 10, h);
+        if (h > 22) {
+          c.fillStyle = "#3b2f2a";
+          c.font = '7px "Press Start 2P", monospace';
+          c.textAlign = "left";
+          c.textBaseline = "alphabetic";
+          c.fillText("PAPER", sx + 4, y - 8);
+        }
+        c.strokeRect(sx + 1, y - h + 1, PW - 2, h - 2);
+      }
+      // top box lid
+      c.fillStyle = "#d39b62";
+      c.fillRect(sx - LIP, top, PW + LIP * 2, 14);
+      c.strokeRect(sx - LIP + 1, top + 1, PW + LIP * 2 - 2, 12);
+      return;
+    }
+    // filing cabinet body + drawers
+    c.fillStyle = "#8a93a3";
+    c.fillRect(sx, top + 14, PW, FLOOR - top - 14);
+    for (let y = FLOOR - 46; y > top + 14; y -= 46) {
+      const h = Math.min(40, y + 40 - (top + 16));
+      c.fillStyle = "#6f7888";
+      c.fillRect(sx + 6, y + 40 - h, PW - 12, h);
+      if (h > 18) {
+        c.fillStyle = "#dfe3ea";
+        c.fillRect(sx + PW / 2 - 9, y + 40 - h + 8, 18, 5);
+        c.fillStyle = "#f6f3e8";
+        c.fillRect(sx + PW / 2 - 7, y + 40 - h + 17, 14, 7);
+      }
+    }
+    c.fillStyle = "rgba(255,255,255,.18)";
+    c.fillRect(sx + 3, top + 14, 4, FLOOR - top - 14);
+    c.strokeRect(sx + 1, top + 15, PW - 2, FLOOR - top - 15);
+    // cabinet top
+    c.fillStyle = "#a9b1be";
+    c.fillRect(sx - LIP, top, PW + LIP * 2, 14);
+    c.strokeRect(sx - LIP + 1, top + 1, PW + LIP * 2 - 2, 12);
+  }
+  /** A duct hanging from the ceiling, with a vent grille at the end. */
+  function flapDuct(c, sx, bottom) {
+    const { PW, LIP, CEIL } = FLAP;
+    c.lineWidth = 2;
+    c.strokeStyle = "#1c1f26";
+    c.fillStyle = "#b9c1cd";
+    c.fillRect(sx, CEIL, PW, bottom - 16 - CEIL);
+    c.fillStyle = "rgba(255,255,255,.35)";
+    c.fillRect(sx + 6, CEIL, 6, bottom - 16 - CEIL);
+    c.fillStyle = "#98a1ae";
+    for (let y = CEIL + 40; y < bottom - 20; y += 48) c.fillRect(sx, y, PW, 5);
+    c.strokeRect(sx + 1, CEIL, PW - 2, bottom - 16 - CEIL);
+    // vent
+    c.fillStyle = "#d4d9e1";
+    c.fillRect(sx - LIP, bottom - 16, PW + LIP * 2, 16);
+    c.fillStyle = "#59616e";
+    for (let k = 0; k < 5; k++) c.fillRect(sx - LIP + 6 + k * ((PW + LIP * 2 - 12) / 5), bottom - 12, 7, 8);
+    c.strokeRect(sx - LIP + 1, bottom - 15, PW + LIP * 2 - 2, 14);
+  }
+  /** The flyer: the player's square with flapping paper wings. */
+  function flapFlyer(c) {
+    const f = flap,
+      { X, S } = FLAP;
+    c.save();
+    c.translate(X, f.y);
+    c.rotate(f.rot);
+    // back wing
+    const up = f.wing; // 1 = just flapped
+    const wingPath = (dy) => {
+      c.beginPath();
+      c.moveTo(-6, -2);
+      c.lineTo(-S / 2 - 16, -6 - up * 14 + dy);
+      c.lineTo(-S / 2 - 6, 8 - up * 4 + dy);
+      c.closePath();
+    };
+    c.fillStyle = "#e9edf4";
+    c.strokeStyle = "#1c1f26";
+    c.lineWidth = 2;
+    wingPath(-4);
+    c.fill();
+    c.stroke();
+    // body
+    if (f.bg !== "transparent") {
+      c.fillStyle = f.bg;
+      c.fillRect(-S / 2, -S / 2, S, S);
+    }
+    const L = f.look;
+    if (L.img && L.img.complete && L.img.naturalWidth) c.drawImage(L.img, -S / 2 + 2, -S / 2 + 2, S - 4, S - 4);
+    else if (L.emoji) {
+      c.font = `${S * 0.72}px serif`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(L.emoji, 0, 2);
+    }
+    c.strokeStyle = "#111";
+    c.lineWidth = 3;
+    c.strokeRect(-S / 2, -S / 2, S, S);
+    // front wing (lined paper)
+    c.fillStyle = "#ffffff";
+    c.strokeStyle = "#1c1f26";
+    c.lineWidth = 2;
+    wingPath(4);
+    c.fill();
+    c.stroke();
+    c.strokeStyle = "#8fb3ff";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(-S / 2 - 3, 2 - up * 3);
+    c.lineTo(-S / 2 - 12, -2 - up * 9);
+    c.stroke();
+    c.restore();
+  }
+  function flapDraw() {
+    const f = flap,
+      c = f.ctx,
+      { W, H, FLOOR, GAP } = FLAP,
+      gold = getComputedStyle(document.documentElement).getPropertyValue("--gold").trim() || "#ffd24a",
+      font = '"Press Start 2P", ui-monospace, monospace';
+    flapScene(c, f.x);
+    f.pipes.forEach((p) => {
+      const sx = p.x - f.x;
+      if (sx > W + 10 || sx + FLAP.PW < -10) return;
+      flapDuct(c, sx, p.gy - GAP / 2);
+      flapTower(c, sx, p.gy + GAP / 2, p.kind);
+    });
+    // flying paper when you crash
+    f.parts.forEach((q) => {
+      c.save();
+      c.translate(q.x, q.y);
+      c.rotate(q.r);
+      c.fillStyle = "#fff";
+      c.fillRect(-5, -6, 10, 12);
+      c.fillStyle = "#8fb3ff";
+      c.fillRect(-3, -3, 6, 1);
+      c.fillRect(-3, 0, 6, 1);
+      c.restore();
+    });
+    flapFlyer(c);
+    if (f.flash) {
+      c.fillStyle = `rgba(255,255,255,${f.flash * 0.6})`;
+      c.fillRect(0, 0, W, H);
+    }
+    // HUD
+    const big = (t, y, size, col) => {
+      c.font = `${size}px ${font}`;
+      c.lineJoin = "round";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.lineWidth = Math.max(4, size / 4);
+      c.strokeStyle = "#1c1f26";
+      c.strokeText(t, W / 2, y);
+      c.fillStyle = col || "#fff";
+      c.fillText(t, W / 2, y);
+    };
+    if (f.mode === "play") big(String(f.score), 78, 30);
+    c.font = `10px ${font}`;
+    c.textBaseline = "middle";
+    c.fillStyle = "#fff";
+    c.textAlign = "left";
+    c.fillText(`BEST ${Math.max(flapBest(), f.mode === "dead" ? f.score : 0)}`, 12, FLOOR + 40);
+    c.textAlign = "right";
+    if (f.attempts) c.fillText(`TRY ${f.attempts}`, W - 12, FLOOR + 40);
+    const panel = (lines, y0) => {
+      const h = lines.length * 26 + 26;
+      c.fillStyle = "rgba(14,16,24,.82)";
+      c.fillRect(30, y0, W - 60, h);
+      c.strokeStyle = gold;
+      c.lineWidth = 3;
+      c.strokeRect(30, y0, W - 60, h);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      lines.forEach(([t, col, size], i) => {
+        c.font = `${size || 10}px ${font}`;
+        c.fillStyle = col || "#fff";
+        c.fillText(t, W / 2, y0 + 26 + i * 26);
+      });
+    };
+    if (f.mode === "ready") {
+      big("CORPORATE", 120, 22, gold);
+      big("FLYER", 154, 22, gold);
+      panel([["TAP, CLICK OR SPACE"], ["TO FLAP"], ["FLY THROUGH THE GAPS", "#9fb0c8"]], 380);
+    } else if (f.mode === "dead") {
+      const m = FLAP_MEDALS.find((x) => f.score >= x[0]);
+      big("GAME OVER", 150, 20, gold);
+      panel(
+        [
+          [f.newBest ? "NEW BEST!" : `SCORE ${f.score}`, f.newBest ? gold : "#fff", 12],
+          [f.newBest ? `SCORE ${f.score}` : `BEST ${flapBest()}`],
+          [m ? `🏅 ${m[1]}` : "NO MEDAL (10+ FOR ONE)", m ? m[2] : "#9fb0c8", 9],
+          [f.deadFor > 0.6 ? "TAP TO TRY AGAIN" : "", "#fff", 9],
+        ],
+        200,
+      );
+    }
+  }
+  function flapFrame(ts) {
+    if (!flap) return;
+    const dt = Math.min(0.033, (ts - (flap.last || ts)) / 1000);
+    flap.last = ts;
+    flapStep(dt);
+    flapDraw();
+    flap.raf = requestAnimationFrame(flapFrame);
+  }
+
+  /* ---------- events ---------- */
+  $("#flapCv").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    flapPress();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!flap) return;
+    if (e.key === "Escape") return flapClose();
+    if (e.target && e.target.id === "flapWho") return;
+    if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      e.preventDefault();
+      if (!e.repeat) flapPress();
+    }
+  });
+  $("#flapWho").addEventListener("change", (e) => {
+    flapPlayer(e.target.value);
+    flapReset();
+    e.target.blur(); // so Space flaps instead of reopening the menu
+  });
+  $("#flapX").addEventListener("click", flapClose);
+  // Settings → Extras → CORPORATE FLYER button
+  $("#smod").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-flap]")) return;
+    $("#smod").classList.remove("open");
+    flapOpen();
   });
 
   /* ==== 22. STARTUP ====================================================== */
