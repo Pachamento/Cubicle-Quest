@@ -779,7 +779,8 @@ body.locked { overflow: hidden }
        trailFallen: [{ id, name, cause, day, ts, role, won }]     who quit on the trail
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
-                  bph (battles per person per hour, 0 = no limit) }
+                  bph (battles per person per hour, 0 = no limit),
+                  hz / hz2 (house rules 1 and 2 on/off, see section 18) }
      }
    Log text patterns are read by achievements, so keep them as-is:
      " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
@@ -1186,7 +1187,7 @@ body.locked { overflow: hidden }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5 };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, hz: true, hz2: true };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -4377,7 +4378,9 @@ body.locked { overflow: hidden }
   let adminOn = false,
     adminErr = "";
   try {
-    adminOn = sessionStorage.getItem("xpq_admin") === "1";
+    // the tab keeps the password's code (not the password); it must still match the check
+    const ac = sessionStorage.getItem("xpq_admin") || "";
+    adminOn = /^[0-9a-f]{64}$/.test(ac) && sha256("admin|" + ac).slice(0, 16) === ADMIN_CHECK;
   } catch (e) {}
   function adminTry() {
     const inp = $("#adminPw"),
@@ -4390,7 +4393,7 @@ body.locked { overflow: hidden }
       adminErr = "";
       openDet.add("s:admin");
       try {
-        sessionStorage.setItem("xpq_admin", "1");
+        sessionStorage.setItem("xpq_admin", passwordCode(pw));
       } catch (e) {}
     }
     drawSettings();
@@ -4436,6 +4439,8 @@ body.locked { overflow: hidden }
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
 <div class="px lab">BATTLE RULES</div>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
+<label class="chk"><input type="checkbox" data-sck="hz" ${s.hz !== false ? "checked" : ""}> ${esc(HOUSE_LABEL)}</label>
+<label class="chk"><input type="checkbox" data-sck="hz2" ${s.hz2 !== false ? "checked" : ""}> ${esc(HOUSE_LABEL2)}</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
@@ -4578,10 +4583,12 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   $("#smod").addEventListener("change", (e) => {
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
-      if (e.target.dataset.sck === "bxp" && !adminOn) return;
-      state.settings[e.target.dataset.sck] = e.target.checked;
+      const k = e.target.dataset.sck;
+      if ((k === "bxp" || k === "hz" || k === "hz2") && !adminOn) return; // admin-only switches
+      state.settings[k] = e.target.checked;
       persist();
       render();
+      if (k === "hz" || k === "hz2") toast(`✓ ${k === "hz" ? HOUSE_LABEL : HOUSE_LABEL2} ${e.target.checked ? "ON" : "OFF"}`);
     }
   });
 
@@ -4758,18 +4765,69 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (e.key === "Escape") e.stopPropagation(); // no sneaking out: click Okay
   });
 
+  /* House odds: a few players get a fixed win chance. Keys are hashed
+     name words (sha256("hz|" + word), first 16 hex digits) so the names
+     aren't readable here. Matching is any whole word of the player name,
+     ignoring case. Both fighters on the list (or neither) = normal fair roll. */
+  const HOUSE = { "43f83e84e8599c66": 0.1 };
+  // Admin switch labels (encoded like the names). settings.hz = house odds on/off;
+  // settings.hz2 = house players can't battle at all: BATTLE! opens the surprise instead.
+  const HOUSE_LABEL = atob("Sm9obnNvbiBjbGF1c2U="),
+    HOUSE_LABEL2 = atob("Sm9obnNvbiBjbGF1c2UgMg==");
+  function houseOdds(P) {
+    const words = String((P && P.name) || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+    for (const w of words) {
+      const k = sha256("hz|" + w).slice(0, 16);
+      if (HOUSE[k] != null) return HOUSE[k];
+    }
+    return null;
+  }
+  /** A uniform number in [0, 1) from the same crypto source as the dice. */
+  const rand01 = () => {
+    if (window.crypto && crypto.getRandomValues) {
+      const u = new Uint32Array(1);
+      crypto.getRandomValues(u);
+      return u[0] / 4294967296;
+    }
+    return Math.random();
+  };
   /**
    * Roll a whole battle up front: [[ra, rb], ...] where every pair but the
-   * last is a tie. Same fair d20 as always, decided before the dice spin.
+   * last is a tie, decided before the dice spin. Normally a fair d20 each.
+   * With house odds the winner is picked first, then the dice are drawn to
+   * match (ties still turn up 1 time in 20, faces look the same as usual).
    */
-  function rollBattle() {
-    const rolls = [];
-    for (;;) {
-      const ra = rnd(),
-        rb = rnd();
-      rolls.push([ra, rb]);
-      if (ra !== rb) return rolls;
+  function rollBattle(A, B) {
+    const rolls = [],
+      oa = houseOdds(A),
+      ob = houseOdds(B);
+    if (state.settings.hz === false || (oa == null) === (ob == null)) {
+      for (;;) {
+        const ra = rnd(),
+          rb = rnd();
+        rolls.push([ra, rb]);
+        if (ra !== rb) return rolls;
+      }
     }
+    const aWins = rand01() < (oa != null ? oa : 1 - ob);
+    while (rnd() === 1) {
+      const t = rnd();
+      rolls.push([t, t]);
+    }
+    let x, y;
+    do (x = rnd()), (y = rnd());
+    while (x === y);
+    const hi = Math.max(x, y),
+      lo = Math.min(x, y);
+    rolls.push(aWins ? [hi, lo] : [lo, hi]);
+    return rolls;
+  }
+  /** Opens the surprise in a new tab (must run straight from the click so pop-up blockers allow it). */
+  const SURPRISE = "aHR0cHM6Ly93d3cueW91dHViZS5jb20vd2F0Y2g/dj05TmNQdm1rNHZmbw==";
+  function surprise() {
+    try {
+      window.open(atob(SURPRISE), "_blank", "noopener");
+    } catch (e) {}
   }
   /**
    * Play a rolled battle on two dice elements: spin 1.7 s per roll, a tie
@@ -4808,13 +4866,18 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     const A = state.players.find((p) => p.id === bsel.a),
       B = state.players.find((p) => p.id === bsel.b);
     if (rolling || !A || !B || A === B) return;
+    if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise(); // no battle, just the surprise
     const over = overLimit(A, B);
-    if (over) return backToWork(over);
+    if (over) {
+      // a house-odds player who's out of battles gets a little something extra
+      if ([A, B].some((P) => houseOdds(P) != null && (battlesLeft(P.id) || { left: 1 }).left === 0)) surprise();
+      return backToWork(over);
+    }
     rolling = true;
     lastRes = null;
     $("#btnFight").disabled = true;
     $("#bres").textContent = "";
-    const rolls = rollBattle();
+    const rolls = rollBattle(A, B);
     playRolls($("#dA"), $("#dB"), rolls, (t) => ($("#bres").textContent = t), (ra, rb) => {
       const w = ra > rb ? A : B,
         l = ra > rb ? B : A;
