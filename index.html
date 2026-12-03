@@ -305,6 +305,7 @@ button.tiny { font-size: 9px }
 .logrow.sel, .prow.sel { background: rgba(229, 72, 77, .14) }
 .prow { display: grid; grid-template-columns: 26px 1fr auto 40px; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--hl) }
 .prow .pdel { padding: 2px 6px; font-size: 10px }
+.padm { margin-top: 16px; padding: 10px; border: 3px dashed var(--gold) }
 /* read-only quest log rows (board outside edit mode, and every profile) */
 .logrow.ro { grid-template-columns: 150px 1fr 64px; margin: 0; padding: 5px 0; border-bottom: 1px dashed var(--hl) }
 .logrow.ro .ltx { word-break: break-word; line-height: 1.25 }
@@ -344,9 +345,7 @@ button.tiny { font-size: 9px }
 .csw i.on { outline: 3px solid var(--gold); outline-offset: 1px }
 .csw input[type=color] { width: 40px; height: 30px; padding: 0 2px; cursor: pointer }
 .csw .lab { margin: 0 6px 0 0 }
-.showgrid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; align-items: center }
-.showgrid .lab { margin: 0 }
-.showgrid .pick { grid-column: auto }
+button.shw.on { background: var(--gold); color: var(--og) }
 /* Collapsible color pickers (<details>): the summary shows the current color */
 .cdet { border-top: 2px dashed var(--hl); padding: 4px 0 }
 .cdet > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; padding: 4px 0; user-select: none }
@@ -617,6 +616,16 @@ body.locked { overflow: hidden }
 .brcaret { flex: none; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 11px solid var(--gold); transition: transform .15s }
 .brpost.cl .brcaret { transform: rotate(-90deg) }
 .brtitle { flex: 1; min-width: 0; font-size: 11px; line-height: 1.5; word-break: break-word }
+.bremo { font-size: 20px; line-height: 1; vertical-align: -3px; margin-right: 6px }
+.brtrow { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px }
+.brtrow input { flex: 1; min-width: 0; margin: 0 }
+.brepick { flex: none; width: 46px; padding: 0; font-size: 22px; line-height: 1; border-style: dashed }
+.brepick.has { border-style: solid }
+.brepick .none { opacity: .4; filter: grayscale(1) }
+.bregrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; padding: 8px; margin: 0 0 8px; background: var(--hl); border: 2px solid var(--line) }
+.bregrid span { display: grid; place-items: center; height: 36px; font-size: 20px; cursor: pointer; border: 2px solid transparent }
+.bregrid span:hover, .bregrid span.on { border-color: var(--gold) }
+.bregrid span.nil { font-size: 9px; grid-column: span 2 }
 .brcounts { display: flex; gap: 10px; flex: none; color: var(--mute) }
 .brct { white-space: nowrap }
 .brpost > :not(.brhead) { margin-left: 12px; margin-right: 12px }
@@ -747,17 +756,8 @@ body.locked { overflow: hidden }
       <div class="logwrap" id="log"></div>
     </div>
 
-    <div class="box col">
-      <h2 class="px">💾 BACKUP</h2>
-      <div class="row2" style="justify-content:flex-start">
-        <button class="px" id="btnExp">EXPORT</button>
-        <button class="px ghost" id="btnImp">IMPORT</button>
-        <input type="file" id="impIn" accept=".json,application/json" hidden>
-      </div>
-      <div id="bmsg" class="sub" style="margin:8px 0 0">Export downloads cubiclequestexport.json and shows the same backup as text you can copy straight into your file. Import replaces all data with a backup.</div>
-      <div style="margin-top:8px"><button class="px" id="bcopy" hidden>COPY TEXT</button></div>
-      <textarea id="btxt" hidden readonly style="width:100%;height:140px;margin-top:8px;font:14px ui-monospace,monospace"></textarea>
-    </div>
+    <!-- BACKUP (export / import) lives in Settings → Admin settings; this picks the file for IMPORT -->
+    <input type="file" id="impIn" accept=".json,application/json" hidden>
   </section>
 
   <!-- ===== OTHER TABS (contents drawn by renderGuilds / renderRecap / renderBattle / renderGrave) ===== -->
@@ -873,7 +873,8 @@ body.locked { overflow: hidden }
                                         XP bar, d20 colors: '#rrggbb'),
                    title, motto, skills[],
                    look: {...}  character avatar (see CHAR_DEFAULT),
-                   show: { board, battle, profile, mini: 'pic' | 'char' } }],
+                   show: 'pic' | 'char' (icon/photo or character, everywhere;
+                         older saves have { board, battle, profile, mini }) }],
        log:     [{ id, ts, pid, text, pts }]    quest log = source of truth
        buffs:   [{ id, grp, pid ('ALL' or id), mult (2 | 0.5), start, end }]
        guilds:  [{ id, name, crest, sc, bc, tc, bs, desc, members[] }]
@@ -910,7 +911,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 n";
+  const APP_VERSION = "2026-12-03 q";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1396,6 +1397,11 @@ body.locked { overflow: hidden }
     o.flapScores = Array.isArray(o.flapScores) ? o.flapScores : [];
     ["posts", "comments"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
     delete o.likes; // the Breakroom used to have likes
+    delete o.votes; // ...and polls, briefly (2026-12-03 p); a poll becomes a plain post
+    o.posts.forEach((x) => {
+      delete x.poll;
+      delete x.closed;
+    });
     // every item needs an id (Firebase stores items by id); older saves lacked them here
     ["trailRuns", "trailFallen", "dashScores", "flapScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
     // Office Trail casualties used to be added as headstones; move them to the trail's own record
@@ -1476,14 +1482,17 @@ body.locked { overflow: hidden }
       : String(p.av || "").indexOf("px:") === 0 && SPR[p.av.slice(3)]
         ? spr(p.av.slice(3))
         : esc(p.av || "");
-  // Where an avatar can appear; the player chooses picture or character for each
-  const SHOW_WHERE = [["board", "BOARD"], ["battle", "BATTLE"], ["profile", "PROFILE"], ["mini", "LISTS"]];
-  /** 'char' if the player wants their character shown in this place, else 'pic'. */
-  const showMode = (p, where) => ((p.show || {})[where] === "char" ? "char" : "pic");
   /**
-   * What goes inside an avatar box. `where` is one of SHOW_WHERE's ids:
-   * 'board' (board cards), 'battle', 'profile' (big profile avatar),
-   * 'mini' (chips, log pills, guild members — the default).
+   * 'char' if the player shows their character, else 'pic' (photo or icon).
+   * One choice for everywhere: board (every view), battles, lists, games and
+   * the profile. Older saves chose per place ({ board, battle, ... }); any
+   * place set to the character counts as choosing the character.
+   */
+  const showMode = (p) =>
+    p.show === "char" || (p.show && typeof p.show === "object" && Object.values(p.show).indexOf("char") >= 0) ? "char" : "pic";
+  /**
+   * What goes inside an avatar box. `where` ('board', 'battle', 'profile',
+   * 'mini') is only a label now: the player's one choice applies everywhere.
    */
   const avHtml = (p, where = "mini") => (showMode(p, where) === "char" ? chHtml(p) : picHtml(p));
   /** Avatar background: the player's color, 'transparent', or their default board color. */
@@ -1501,8 +1510,8 @@ body.locked { overflow: hidden }
       ? `<span class="gi" title="${qa(g.name)}" style="--sc:${okc(g.sc, "#e5484d")}">${crestHtml(g.crest)}</span>`
       : "";
   };
-  /** Custom XP-bar color (appended to the .fill style). */
-  const xcs = (p) => (hexOk(p.xc) ? `;background:${p.xc}` : "");
+  /** Custom XP-bar color (appended to the .fill style). background-color only, so the segment lines stay. */
+  const xcs = (p) => (hexOk(p.xc) ? `;background-color:${p.xc}` : "");
   /** Style that recolors a d20 with the player's die color (text flips dark/light for contrast). */
   const dieSt = (p) => {
     if (!p || !hexOk(p.dc)) return "";
@@ -2687,18 +2696,17 @@ body.locked { overflow: hidden }
     if (fb) fbStatus();
     else setStatus(`${dbDoc ? "synced with team" : "offline"} · auto-saved ${hhmm(new Date())}`);
   }
-  // --- backup box: export (download + copyable text) and import (asks before replacing) ---
+  // --- BACKUP (Admin settings): export (download + copyable text) and import (asks before replacing) ---
+  let bkText = "", // last export, shown in a copyable box
+    bkMsg = ""; // message under the backup buttons
   /**
    * EXPORT: download cubiclequestexport.json and show the same text below the
    * buttons, so it can also be copied and pasted into an existing file.
    */
-  $("#btnExp").addEventListener("click", async () => {
+  async function backupExport() {
     const data = JSON.stringify(state, null, 1),
-      name = "cubiclequestexport.json",
-      t = $("#btxt");
-    t.value = data;
-    t.hidden = false;
-    $("#bcopy").hidden = false;
+      name = "cubiclequestexport.json";
+    bkText = data;
     let d = null,
       note;
     try {
@@ -2721,11 +2729,11 @@ body.locked { overflow: hidden }
       note = "Downloaded cubiclequestexport.json (check your Downloads folder).";
     }
     bmsg(`${note} The same backup is in the box below: press COPY TEXT, paste it into your cubiclequestexport.json and save to replace the old backup.`);
-  });
+  }
   // COPY TEXT: clipboard if allowed, otherwise select everything so Ctrl+C / ⌘C works
-  $("#bcopy").addEventListener("click", async () => {
-    const t = $("#btxt"),
-      b = $("#bcopy");
+  async function backupCopy(b) {
+    const t = $("#btxt");
+    if (!t) return;
     let ok = false;
     try {
       await navigator.clipboard.writeText(t.value);
@@ -2739,12 +2747,11 @@ body.locked { overflow: hidden }
       } catch (e) {}
     }
     b.textContent = ok ? "COPIED!" : "TEXT SELECTED: PRESS CTRL+C";
-    setTimeout(() => (b.textContent = "COPY TEXT"), 2500);
-  });
-  $("#btnImp").addEventListener("click", () => $("#impIn").click());
+    setTimeout(() => b.isConnected && (b.textContent = "COPY TEXT"), 2500);
+  }
   $("#impIn").addEventListener("change", (e) => {
     const f = e.target.files[0];
-    if (!f) return;
+    if (!f || !adminOn) return;
     const r = new FileReader();
     r.onload = () => {
       try {
@@ -2752,7 +2759,7 @@ body.locked { overflow: hidden }
         if (!o) throw 0;
         pending = o;
         bmsg(
-          `Backup has ${o.players.length} players and ${o.log.length} log entries. This replaces ALL current data. <button class="px" id="btnGo" style="margin-left:8px">REPLACE DATA</button>`,
+          `Backup has ${o.players.length} players and ${o.log.length} log entries. This replaces ALL current data. <button class="px tiny" id="btnGo" style="margin-left:8px">REPLACE DATA</button>`,
         );
       } catch (x) {
         pending = null;
@@ -2762,17 +2769,17 @@ body.locked { overflow: hidden }
     r.readAsText(f);
     e.target.value = "";
   });
-  $("#bmsg").addEventListener("click", (e) => {
-    if (e.target.id === "btnGo" && pending) {
-      state = pending;
-      pending = null;
-      prevLevels = null;
-      prevAch = null;
-      persist();
-      render();
-      bmsg("Backup restored.");
-    }
-  });
+  /** REPLACE DATA (after picking a valid backup file). */
+  function backupRestore() {
+    if (!pending || !adminOn) return;
+    state = pending;
+    pending = null;
+    prevLevels = null;
+    prevAch = null;
+    persist();
+    render();
+    bmsg("Backup restored.");
+  }
   // Autosave: every 3 minutes and whenever the tab is hidden
   setInterval(autosave, 180000);
   document.addEventListener("visibilitychange", () => {
@@ -3008,7 +3015,7 @@ body.locked { overflow: hidden }
     }
     if (!fbState()) fbPush(); // empty file: upload the moved-in data (or this browser's)
     if (moved) toast(`🔒 ${esc(fileName(SAVE.i).toUpperCase())} IS READY<br>Your team’s data now lives in this password-protected file.`);
-    else if (!remote) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Backup → Import.`);
+    else if (!remote) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Settings → Admin settings → Backup → Import.`);
     render();
   }
   /** Listen to the three collections; the first snapshot from each completes the load. */
@@ -4300,13 +4307,56 @@ body.locked { overflow: hidden }
   const curP = () => state.players.find((x) => x.id === openId);
   function openProfile(id) {
     openId = id;
+    profAdmin = false;
     LV.prof.sel.clear(); // ticks belong to one profile
     emojiOpen = false;
     pedit = false;
     drawProfile();
     $("#mod").classList.add("open");
   }
-  let pedit = false;
+  let pedit = false,
+    profAdmin = false; // this profile's ADMIN box unlocked (asks the admin password each time)
+  /** Bottom of the profile: 🔒 ADMIN, or (after the password) move to graveyard / delete. */
+  function profAdminHtml() {
+    if (!profAdmin)
+      return `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="padm" title="Move to the graveyard or delete (admin password)">🔒 ADMIN</button></div>`;
+    const last = state.players.length <= 1;
+    return `<div class="padm"><div class="row2" style="margin:0 0 8px"><span class="px lab" style="margin:0">🔓 ADMIN</span><button class="ghost px tiny" data-act="padmx">🔒 LOCK</button></div>
+<div class="row2" style="justify-content:flex-start;margin:0"><button class="ghost px tiny" data-act="grave"${last ? " disabled" : ""}>🪦 MOVE TO GRAVEYARD</button><button class="ghost px tiny" data-act="remove"${last ? " disabled" : ""}>🗑 DELETE PLAYER</button></div>
+<div class="sub" style="margin:8px 0 0">${last ? "The last player can’t be removed." : "Both take this player off the board and remove their quest log and battles. MOVE TO GRAVEYARD also adds a headstone with their dates and level."}</div></div>`;
+  }
+  /** Take a player off the board, with their log lines, buffs, guild spots and battles. */
+  function removePlayer(rid) {
+    state.players = state.players.filter((x) => x.id !== rid);
+    state.log = state.log.filter((x) => x.pid !== rid);
+    state.buffs = state.buffs.filter((x) => x.pid !== rid);
+    state.guilds.forEach((g) => (g.members = g.members.filter((m) => m !== rid)));
+    state.battles = state.battles.filter((b) => b.a !== rid && b.b !== rid);
+    $("#mod").classList.remove("open");
+    openId = null;
+    profAdmin = false;
+    prevLevels = null;
+    prevAch = null;
+    persist();
+    render();
+  }
+  /** A headstone for a player: first quest to today, with their level and XP (and motto). */
+  function graveFrom(p) {
+    const first = state.log.filter((e) => e.pid === p.id).reduce((m, e) => Math.min(m, e.ts), Date.now()),
+      d0 = new Date(first),
+      d1 = new Date(),
+      tot = totals()[p.id] || 0,
+      lv = calc(tot).lvl;
+    state.grave.push({
+      id: uid(),
+      name: String(p.name || "?").slice(0, 30),
+      sm: d0.getMonth() + 1,
+      sy: d0.getFullYear(),
+      em: d1.getMonth() + 1,
+      ey: d1.getFullYear(),
+      text: (`Reached LV ${lv} with ${tot} XP.` + (p.motto ? ` “${p.motto}”` : "")).slice(0, 200),
+    });
+  }
   /** The icon picker grid. */
   const emojiGrid = (p) =>
     `<div class="eg">${AVATARS.map((e) => `<span data-e="${e}" class="${p.av === e && !p.pic ? "on" : ""}">${e.indexOf("px:") === 0 ? spr(e.slice(3)) : e}</span>`).join("")}</div>`;
@@ -4394,7 +4444,13 @@ body.locked { overflow: hidden }
     // Left column: avatar box (+ picture tools while editing)
     const left = `<div><div class="av big"${bgStyle(p)}>${avHtml(p, "profile")}</div>${
       ed
-        ? `<button class="ghost px sm" data-act="upload">UPLOAD PIC</button><button class="ghost px sm" data-act="emoji">PICK ICON</button><input type="file" accept="image/*" id="picIn" hidden>`
+        ? `<button class="ghost px sm" data-act="upload">UPLOAD PIC</button><button class="ghost px sm" data-act="emoji">PICK ICON</button><input type="file" accept="image/*" id="picIn" hidden>
+<div class="px lab" style="margin:12px 0 0;text-align:center">SHOW</div>${[
+            ["pic", p.pic ? "PHOTO" : "ICON", p.pic ? "Show your uploaded photo everywhere" : "Show your icon everywhere"],
+            ["char", "AVATAR", "Show your avatar (built below) everywhere"],
+          ]
+            .map(([v, n, tip]) => `<button class="ghost px sm shw${showMode(p) === v ? " on" : ""}" data-sv="${v}" title="${tip}" aria-pressed="${showMode(p) === v}">${n}</button>`)
+            .join("")}`
         : ""
     }</div>`;
     // Middle column: name, title, motto, skills
@@ -4431,7 +4487,7 @@ body.locked { overflow: hidden }
       <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 QUEST LOG (${ents.length})</h2>
       <div id="pLogTools">${logToolsHtml("prof", pRows, false)}</div>
       <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
-      ${ed ? `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="remove">REMOVE PLAYER</button></div>` : ""}`;
+      ${profAdminHtml()}`;
   }
 
   // Is the profile's AVATAR section collapsed? (per browser; click its heading to toggle)
@@ -4453,19 +4509,11 @@ body.locked { overflow: hidden }
     const L = lookOf(p),
       prev = `<div class="charprev" style="background:${avBg(p)}">${chHtml(p)}</div>`,
       head = '<h2 class="px" style="margin:0 0 8px" title="Show or hide">🧍 AVATAR</h2>';
-    if (!ed) {
-      const where = SHOW_WHERE.filter(([k]) => showMode(p, k) === "char").map(([, n]) => n.charAt(0) + n.slice(1).toLowerCase());
-      const note = where.length
-        ? `Shown instead of the picture on: ${where.join(", ")}.`
-        : "Not shown anywhere yet. Press ✎ EDIT to build this character and choose where it appears.";
-      return wrap(`${head}<div class="charbox">${prev}<div class="sub" style="margin:0">${note}</div></div>`);
-    }
-    const showRows = SHOW_WHERE.map(
-      ([k, n]) =>
-        `<span class="px lab">${n}</span><div class="pick">${[["pic", "PICTURE"], ["char", "AVATAR"]]
-          .map(([v, label]) => `<span class="chip px${showMode(p, k) === v ? " on" : ""}" data-sv="${k}" data-v="${v}" style="font-size:9px;padding:5px 8px">${label}</span>`)
-          .join("")}</div>`,
-    ).join("");
+    const note =
+      showMode(p) === "char"
+        ? "Shown everywhere: the board, battles, lists, games and this profile."
+        : `Not shown: your ${p.pic ? "photo" : "icon"} is used everywhere. ${ed ? "Pick AVATAR under the picture at the top" : "Press ✎ EDIT and pick AVATAR under the picture"} to use this instead.`;
+    if (!ed) return wrap(`${head}<div class="charbox">${prev}<div class="sub" style="margin:0">${note}</div></div>`);
     const parts = CHAR_UI_ORDER.map((key) => {
       const part = CHAR_PART[key];
       const chips = Object.keys(part.opts)
@@ -4475,9 +4523,7 @@ body.locked { overflow: hidden }
         ${colorGroup("c:" + key, part.colorLabel || "COLOR", "look:" + key + "Color", L[key + "Color"], CHAR_COLORS)}</div>`;
     }).join("");
     return wrap(`${head}<div class="charbox">${prev}<div>
-      <div class="px lab" style="margin-top:0">SHOW THE PICTURE OR THE AVATAR</div>
-      <div class="showgrid">${showRows}</div>
-      <div class="sub" style="margin:6px 0 10px">Picture is your uploaded photo, or your icon if you haven’t uploaded one.</div>
+      <div class="sub" style="margin:0 0 10px">${note}</div>
       <div class="row2" style="justify-content:flex-start"><button class="ghost px tiny" data-act="crand">🎲 RANDOMIZE</button><button class="ghost px tiny" data-act="creset">RESET LOOK</button></div>
       <div class="cpart">${colorGroup("c:skin", "SKIN", "look:skin", L.skin, SKIN_TONES)}</div>
       ${parts}
@@ -4535,32 +4581,32 @@ body.locked { overflow: hidden }
       render();
       drawProfile();
     }
-    if (t.dataset.act === "remove") {
+    // ADMIN box (admin password): move to graveyard / delete, each with a second tap
+    if (t.dataset.act === "padm") return askAdmin("Removing a player", () => ((profAdmin = true), drawProfile()));
+    if (t.dataset.act === "padmx") return (profAdmin = false), drawProfile();
+    if ((t.dataset.act === "remove" || t.dataset.act === "grave") && profAdmin) {
       if (state.players.length <= 1) return;
       if (t.dataset.sure !== "1") {
+        const was = t.textContent;
         t.dataset.sure = "1";
-        t.textContent = "TAP AGAIN: DELETES THEIR LOG";
+        t.textContent = t.dataset.act === "grave" ? "TAP AGAIN: TO THE GRAVEYARD" : "TAP AGAIN: DELETES THEIR LOG";
         setTimeout(() => {
+          if (!t.isConnected) return;
           t.dataset.sure = "";
-          t.textContent = "REMOVE PLAYER";
+          t.textContent = was;
         }, 3500);
         return;
       }
-      const rid = p.id;
-      state.players = state.players.filter((x) => x.id !== rid);
-      state.log = state.log.filter((x) => x.pid !== rid);
-      state.buffs = state.buffs.filter((x) => x.pid !== rid);
-      state.guilds.forEach((g) => (g.members = g.members.filter((m) => m !== rid)));
-      state.battles = state.battles.filter((b) => b.a !== rid && b.b !== rid);
-      $("#mod").classList.remove("open");
-      openId = null;
-      prevLevels = null;
-      prevAch = null;
-      persist();
-      render();
+      const name = p.name;
+      if (t.dataset.act === "grave") {
+        graveFrom(p);
+        sfx("down");
+      }
+      removePlayer(p.id);
+      toast(t.dataset.act === "grave" ? `🪦 ${esc(name)} was moved to the graveyard` : `🗑 ${esc(name)} was deleted`);
     }
   });
-  // Avatar builder + color clicks: picture/avatar per place, style chips, color swatches, randomize, reset
+  // Avatar builder + color clicks: icon/avatar choice, style chips, color swatches, randomize, reset
   $("#mod").addEventListener("click", (e) => {
     const p = curP(),
       t = e.target;
@@ -4568,7 +4614,7 @@ body.locked { overflow: hidden }
     const sv = t.closest("[data-sv]"),
       cp = t.closest("[data-cp]");
     if (sv) {
-      p.show = Object.assign({}, p.show || {}, { [sv.dataset.sv]: sv.dataset.v });
+      p.show = sv.dataset.sv === "char" ? "char" : "pic"; // one choice for everywhere
       persist();
       render();
       drawProfile();
@@ -4757,6 +4803,10 @@ ${state.players
 <input id="annTitle" maxlength="80" placeholder="Header" value="${qa(annDraft.t)}" autocomplete="off" style="width:100%;margin:6px 0">
 <textarea id="annBody" maxlength="1000" rows="3" placeholder="Announcement text" style="width:100%;resize:vertical">${esc(annDraft.b)}</textarea>
 <div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px tiny" data-annpost="1">📢 POST ANNOUNCEMENT</button><span class="sub" style="margin:0">Shows in the Breakroom for everyone.</span></div></details>
+<details class="cdet" data-dk="s:backup"${openDet.has("s:backup") ? " open" : ""}><summary><span class="px lab">💾 BACKUP (EXPORT / IMPORT)</span></summary>
+<div class="row2" style="justify-content:flex-start;margin:6px 0 0"><button class="px tiny" data-bexp="1">EXPORT</button><button class="ghost px tiny" data-bimp="1">IMPORT</button></div>
+<div class="sub" id="bmsg" style="margin:8px 0 6px">${bkMsg || "Export downloads cubiclequestexport.json and shows the same backup as text you can copy straight into your file. Import replaces all data with a backup."}</div>
+${bkText ? `<div><button class="px tiny" data-bcopy="1">COPY TEXT</button></div><textarea id="btxt" readonly style="width:100%;height:140px;margin:8px 0 6px;font:14px ui-monospace,monospace">${esc(bkText)}</textarea>` : ""}</details>
 <div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>`
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
 <div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
@@ -4770,7 +4820,11 @@ ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
 ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
 <div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
   }
-  const bmsg = (h) => ($("#bmsg").innerHTML = h);
+  /** Message under the BACKUP buttons in Admin settings. */
+  const bmsg = (h) => {
+    bkMsg = h;
+    if ($("#smod").classList.contains("open")) drawSettings();
+  };
   /** The daily cap resets at midnight where the admin is (saved for the whole team). */
   function setCapTz() {
     try {
@@ -4808,9 +4862,15 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       sfx("level", true);
     }
     if (t.dataset.admingo) return adminTry();
+    if (adminOn && t.dataset.bexp) return backupExport();
+    if (adminOn && t.dataset.bimp) return $("#impIn").click();
+    if (t.dataset.bcopy) return backupCopy(t);
+    if (t.id === "btnGo") return backupRestore();
     if (t.dataset.adminlock) {
       adminOn = false;
       fileRenaming = false;
+      bkText = bkMsg = "";
+      pending = null;
       try {
         sessionStorage.removeItem("xpq_admin");
       } catch (x) {}
@@ -7803,6 +7863,20 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   if (!BR_SORTS.some((x) => x[0] === brSort)) brSort = "new";
 
   const brMe = () => state.players.find((p) => p.id === brPid);
+  // Emoji a post can show left of its title (post.e). Only these are accepted.
+  const BR_EMOJI = ["💬", "❓", "💡", "📣", "🎉", "🥳", "🎂", "🍕", "🌮", "🍩", "☕", "🍪", "🏆", "🔥", "⭐", "🚀",
+    "✅", "⚠️", "📌", "📅", "📊", "💼", "💻", "🖨️", "📎", "📝", "🐛", "🛠️", "🎮", "🎵", "🏈", "⚽",
+    "😂", "😎", "🤔", "😴", "😱", "🙌", "🙏", "❤️", "👀", "💯", "🌞", "🌧️", "🎄", "🦃", "🐶", "🐱"];
+  const brEmoOk = (v) => (BR_EMOJI.indexOf(v) >= 0 ? v : "");
+  let brEmo = "", // emoji picked in the composer
+    brEmoOpen = false, // composer's emoji grid showing?
+    brEdEmo = null; // post whose edit-mode emoji grid is showing
+  /** The emoji button left of a title box. */
+  const brEmoBtn = (v, attr) =>
+    `<button type="button" class="ghost brepick${v ? " has" : ""}" ${attr} title="${v ? "Change the emoji" : "Add an emoji"}" aria-label="${v ? "Change the emoji" : "Add an emoji"}">${v ? esc(v) : '<span class="none">🙂</span>'}</button>`;
+  /** Emoji choices (data-k = attribute that carries the pick). */
+  const brEmoGrid = (cur, k) =>
+    `<div class="bregrid">${BR_EMOJI.map((x) => `<span ${k}="${x}"${x === cur ? ' class="on"' : ""}>${x}</span>`).join("")}<span ${k}="" class="nil px">NONE</span></div>`;
   const brComments = (id) => state.comments.filter((c) => c.post === id).sort((a, b) => a.ts - b.ts);
   /** "just now", "5m", "3h", "2d", then a date. */
   function brAgo(ts) {
@@ -7827,7 +7901,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (!$("#brPost")) {
       $("#brTop").innerHTML = `<div class="box col cl" id="brCompose"><h2 class="px" style="margin:0">✏️ CREATE A POST</h2>
 <div class="row2" style="justify-content:flex-start;margin:10px 0 8px"><label class="px lab" style="margin:0" for="brWho">POSTING AS</label><select id="brWho"></select></div>
-<input id="brTitle" maxlength="80" placeholder="Header" autocomplete="off" style="width:100%;margin-bottom:8px">
+<div class="brtrow"><span id="brEmoBtnW"></span><input id="brTitle" maxlength="80" placeholder="Header" autocomplete="off"></div>
+<div id="brEmoGrid"></div>
 <textarea id="brBody" maxlength="1000" rows="3" placeholder="What's on your mind?" style="width:100%;resize:vertical"></textarea>
 <div class="row2" style="margin:6px 0 0"><span class="sub" style="margin:0"><span id="brCount">0</span>/1000</span><span><span id="brMsg" class="px" role="alert" style="font-size:9px;color:#e5484d;margin-right:8px"></span><button class="px" id="brPost">POST</button></span></div></div>
 <div class="pick brsort" id="brSortBar"></div>`;
@@ -7836,6 +7911,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     const opts = state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
     if ($("#brWho").innerHTML !== opts) $("#brWho").innerHTML = opts;
     $("#brPost").disabled = !state.players.length;
+    brEmoDraw();
     $("#brSortBar").innerHTML = BR_SORTS.map(([k, n]) => `<span class="chip${brSort === k ? " on" : ""}" data-brsort="${k}">${n}</span>`).join("");
 
     // feed (keep the focused box and its cursor through the redraw)
@@ -7863,17 +7939,23 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     }
     brBadge();
   }
+  /** The composer's emoji button and (when open) its grid. */
+  function brEmoDraw() {
+    $("#brEmoBtnW").innerHTML = brEmoBtn(brEmo, 'id="brEmoBtn"');
+    $("#brEmoGrid").innerHTML = brEmoOpen ? brEmoGrid(brEmo, "data-bremo") : "";
+  }
   function brPostHtml(x) {
     const cs = brComments(x.id),
       col = brCol.has(x.id),
       ed = brEdit === x.id;
     const counts = `<span class="brct">💬 ${cs.length}</span>`;
     let h = `<div class="box brpost${x.ann ? " ann" : ""}${col ? " cl" : ""}" data-post="${x.id}">
-<div class="brhead" data-brtoggle="1" title="${col ? "Show post" : "Collapse to the header"}"><span class="brcaret" aria-hidden="true"></span><span class="px brtitle">${x.ann ? "📢 " : ""}${esc(x.title)}</span><span class="brcounts">${counts}</span></div>`;
+<div class="brhead" data-brtoggle="1" title="${col ? "Show post" : "Collapse to the header"}"><span class="brcaret" aria-hidden="true"></span><span class="px brtitle">${x.ann ? "📢 " : ""}${brEmoOk(x.e) ? `<span class="bremo" aria-hidden="true">${esc(x.e)}</span>` : ""}${esc(x.title)}</span><span class="brcounts">${counts}</span></div>`;
     if (col) return h + "</div>";
     h += `<div class="brmeta">${brWho(x)} · <span class="sub">${brAgo(x.ts)}${x.edited ? " · edited" : ""}</span></div>`;
+    const ee = brDrafts["ee-" + x.id] ?? brEmoOk(x.e);
     if (ed)
-      h += `<input data-brd="et-${x.id}" maxlength="80" value="${qa(brDrafts["et-" + x.id] ?? x.title)}" style="width:100%;margin:8px 0">
+      h += `<div class="brtrow" style="margin-top:8px">${brEmoBtn(ee, `data-bredemo="${x.id}"`)}<input data-brd="et-${x.id}" maxlength="80" value="${qa(brDrafts["et-" + x.id] ?? x.title)}"></div>${brEdEmo === x.id ? brEmoGrid(ee, "data-bree") : ""}
 <textarea data-brd="eb-${x.id}" maxlength="1000" rows="4" style="width:100%;resize:vertical">${esc(brDrafts["eb-" + x.id] ?? x.body)}</textarea>
 <div class="row2" style="margin:6px 0 0;justify-content:flex-start"><button class="px tiny" data-bredsave="${x.id}">SAVE</button><button class="ghost px tiny" data-bredcancel="1">CANCEL</button></div>`;
     else h += x.body ? `<div class="brbody">${esc(x.body)}</div>` : "";
@@ -7904,15 +7986,17 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
     if (brKnown && SAVE)
       state.posts
         .filter((x) => !brKnown.has(x.id) && x.pid !== brPid && Date.now() - x.ts < 120000)
-        .forEach((x) => toast(`${x.ann ? "📢 ANNOUNCEMENT" : "☕ NEW BREAKROOM POST"}<br>${esc(x.title)}`));
+        .forEach((x) => toast(`${x.ann ? "📢 ANNOUNCEMENT" : "☕ NEW BREAKROOM POST"}<br>${brEmoOk(x.e) ? esc(x.e) + " " : ""}${esc(x.title)}`));
     brKnown = ids;
     brBadge();
   }
 
   /* ---------- actions ---------- */
-  function brNew(title, body, ann) {
-    const p = brMe();
-    state.posts.push({ id: uid(), pid: ann ? null : p.id, name: ann ? "Announcement" : p.name, title, body, ts: Date.now(), ann: !!ann });
+  function brNew(title, body, ann, emo) {
+    const p = brMe(),
+      x = { id: uid(), pid: ann ? null : p.id, name: ann ? "Announcement" : p.name, title, body, ts: Date.now(), ann: !!ann };
+    if (brEmoOk(emo)) x.e = emo;
+    state.posts.push(x);
     brKnown && brKnown.add(state.posts[state.posts.length - 1].id);
     persist();
     render();
@@ -7942,9 +8026,23 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
       $("#brTitle").value = "";
       $("#brBody").value = "";
       $("#brCount").textContent = "0";
-      brNew(title, body, false);
+      brNew(title, body, false, brEmo);
+      brEmo = "";
+      brEmoOpen = false;
+      brEmoDraw();
       sfx("xp");
       return;
+    }
+    if (t.closest("#brEmoBtn")) {
+      brEmoOpen = !brEmoOpen;
+      return brEmoDraw();
+    }
+    const em = t.closest("[data-bremo]");
+    if (em) {
+      brEmo = brEmoOk(em.dataset.bremo);
+      brEmoOpen = false;
+      brEmoDraw();
+      return $("#brTitle").focus();
     }
     const s = t.closest("[data-brsort]");
     if (s) {
@@ -8005,12 +8103,23 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
     }
     if ((el = q("data-bredit"))) {
       brEdit = el.dataset.bredit;
+      brEdEmo = null;
       return renderBR();
     }
     if (q("data-bredcancel")) {
       delete brDrafts["et-" + brEdit];
       delete brDrafts["eb-" + brEdit];
-      brEdit = null;
+      delete brDrafts["ee-" + brEdit];
+      brEdit = brEdEmo = null;
+      return renderBR();
+    }
+    if ((el = q("data-bredemo"))) {
+      brEdEmo = brEdEmo === el.dataset.bredemo ? null : el.dataset.bredemo;
+      return renderBR();
+    }
+    if ((el = q("data-bree")) && brEdEmo) {
+      brDrafts["ee-" + brEdEmo] = brEmoOk(el.dataset.bree);
+      brEdEmo = null;
       return renderBR();
     }
     if ((el = q("data-bredsave"))) {
@@ -8019,10 +8128,14 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
       const title = (brDrafts["et-" + x.id] ?? x.title).trim(),
         body = (brDrafts["eb-" + x.id] ?? x.body).trim();
       if (!title) return;
+      const emo = brEmoOk(brDrafts["ee-" + x.id] ?? x.e);
       Object.assign(x, { title: title.slice(0, 80), body: body.slice(0, 1000), edited: Date.now() });
+      if (emo) x.e = emo;
+      else delete x.e;
       delete brDrafts["et-" + x.id];
       delete brDrafts["eb-" + x.id];
-      brEdit = null;
+      delete brDrafts["ee-" + x.id];
+      brEdit = brEdEmo = null;
       persist();
       render();
       return;
