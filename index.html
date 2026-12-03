@@ -586,6 +586,60 @@ body.locked { overflow: hidden }
 #flap .dbox { max-width: 560px }
 #flapCv { display: block; margin: 0 auto; width: min(100%, calc(68vh * 9 / 16), 420px); aspect-ratio: 9 / 16; border: 3px solid #2c3a2c; touch-action: none; cursor: pointer }
 
+/* ---------- 15d2. KEYBOARD WARRIORS (full-screen typing game) -------- */
+#kw {
+  position: fixed; inset: 0; z-index: 45; overflow-y: auto;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px 40px;
+  background: #06080b; color: #e8f0e2; font-family: var(--f2); font-size: 20px;
+}
+#kw[hidden] { display: none }
+#kwX { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 44px; height: 44px; padding: 0; font-size: 16px; z-index: 46 }
+#kw .dbox { max-width: 780px }
+.kwwrap { position: relative; margin-top: 12px }
+#kwIn { position: absolute; left: 8px; top: 8px; width: 2px; height: 2px; padding: 0; border: 0; opacity: 0; pointer-events: none; font-size: 16px } /* 16px: no zoom-on-focus on iPhone */
+.kwhud { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 11px; color: var(--gold); margin: 4px 0 10px }
+.kwinbox { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 22px }
+.kwinbox span { opacity: .3 }
+.kwinbox span.sent, .kwinbox span.cur { opacity: 1 }
+.kwinbox span.cur { animation: tbump .6s steps(2) infinite }
+.kwsent { font-family: var(--f1); font-size: 10px; color: #8fd18a; margin-left: 8px; opacity: 0 !important }
+.kwsent.go { animation: kwsent .9s ease-out }
+@keyframes kwsent { 0% { opacity: 1; transform: translateX(0) } 100% { opacity: 0; transform: translateX(40px) } }
+.kwmail { position: relative; background: #f4f1e8; color: #1d1d24; border: 3px solid #2c3a2c; border-radius: 4px; box-shadow: 6px 6px 0 #000; cursor: text; overflow: hidden }
+.kwmail.shake { animation: gshake .3s }
+.kwhead { background: #dfe6f2; border-bottom: 2px solid #b8c2d4; padding: 8px 14px; line-height: 1.35; font-size: 18px; color: #1d1d24; word-break: break-word }
+.kwhead b { display: inline-block; min-width: 5.6em; white-space: nowrap; color: #56637e; font-weight: normal }
+.kwgo { font-size: 13px; padding: 12px 24px }
+@media (max-width: 640px) {
+  #kwLb .lbrow { grid-template-columns: 2em 26px minmax(0, 1fr) 4em }
+  #kwLb .lbdate { display: none }
+  .kwhead { font-size: 16px }
+}
+.kwtxt { padding: 14px 16px 18px; font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace; font-size: clamp(16px, 2.5vw, 21px); line-height: 1.65 }
+.kwtxt p { margin: 0 0 10px }
+.kwbody { white-space: pre-wrap; word-break: break-word; min-height: 5em }
+.kwdone { color: #1f7a4d }
+.kwrest { color: #8a8a96 }
+.kwcur { background: #ffd24a; color: #1d1d24; border-radius: 2px; box-shadow: 0 2px 0 #1d1d24; animation: kwblink 1s steps(2) infinite }
+.kwbad { background: #e5484d; color: #fff; border-radius: 2px; padding: 0 1px }
+@keyframes kwblink { 50% { box-shadow: 0 2px 0 transparent } }
+.kwdiff { font-family: var(--f1); font-size: 10px; color: #56637e; margin: 4px 0 0 !important }
+.kwcount { text-align: center; font-size: clamp(48px, 12vw, 80px); padding: 48px 0; color: #1d1d24 }
+.kwpause { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: rgba(6, 8, 11, .82); color: var(--gold); font-family: var(--f1); font-size: 12px; line-height: 2; cursor: pointer }
+.kwpause[hidden] { display: none }
+.kwpause span { color: #93a08c; font-size: 9px }
+.kwhint { min-height: 1.4em; margin: 10px 2px 0; color: #ff8a7a; font-size: 18px }
+.kwhint.flash { animation: kwflash .4s }
+@keyframes kwflash { 50% { color: #fff } }
+.kwres { text-align: center; padding: 10px 0 }
+.kwbig { color: var(--gold); font-size: clamp(20px, 5.5vw, 34px); line-height: 1.4; margin: 6px 0; text-shadow: 3px 3px 0 #000 }
+.kwrank { color: #8fd18a; font-size: 11px; margin: 0 0 14px }
+.kwstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0 0 14px }
+.kwstats > div { border: 3px solid #2c3a2c; padding: 8px 6px; color: #93a08c; font-size: 16px }
+.kwstats b { display: block; color: var(--gold); font-weight: normal; font-size: 15px; margin-top: 6px }
+.kwstats .kwscore { border-color: var(--gold) }
+@media (prefers-reduced-motion: reduce) { .kwcur, .kwinbox span.cur, .kwmail.shake, .kwsent.go { animation: none } }
+
 /* ---------- 15e. GAMES MENU & LEADERBOARD TAB ----------------------- */
 .gm { display: grid; gap: 10px; margin-top: 10px }
 .gcard { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 12px; border: 3px solid var(--line); border-radius: var(--r); background: var(--bg) }
@@ -821,6 +875,13 @@ body.locked { overflow: hidden }
   </div>
 </div>
 <div id="trail" hidden><button class="px" id="trailX" title="Exit Office Trail" aria-label="Exit Office Trail">✕</button><div class="tbox" id="trailBox"></div></div>
+<div id="kw" hidden><button class="px" id="kwX" title="Exit Keyboard Warriors" aria-label="Exit Keyboard Warriors">✕</button>
+  <div class="dbox">
+    <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">KEYBOARD WARRIORS</span><span><label class="tdim">Typist <select id="kwWho"></select></label> <label class="tdim">Difficulty <select id="kwDiff"></select></label></span></div>
+    <div class="kwwrap"><div id="kwStage"></div><input id="kwIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" aria-label="Type here"></div>
+    <div id="kwLb"></div>
+  </div>
+</div>
 
 <script>
 /* =======================================================================
@@ -893,6 +954,7 @@ body.locked { overflow: hidden }
        posts:       [{ id, pid, name, title, body, ts, ann, edited }]  Breakroom posts (ann = admin announcement)
        comments:    [{ id, post, pid, name, body, ts }]   one level of comments
        flapScores:  [{ id, pid, name, score, ts, diff }]  Corporate Flyer best per player per difficulty
+       typeScores:  [{ id, pid, name, score, diff, ts, wpm, acc, secs }]  Keyboard Warriors best per player per difficulty
                     (no diff = normal: scores from before difficulties existed)
      }
    Log text patterns are read by achievements, so keep them as-is:
@@ -911,7 +973,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 q";
+  const APP_VERSION = "2026-12-03 r";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1334,6 +1396,7 @@ body.locked { overflow: hidden }
     trailFallen: [],
     dashScores: [],
     flapScores: [],
+    typeScores: [],
     posts: [],
     comments: [],
     settings: { ...DEFAULT_SETTINGS },
@@ -1395,6 +1458,7 @@ body.locked { overflow: hidden }
     o.trailFallen = Array.isArray(o.trailFallen) ? o.trailFallen : [];
     o.dashScores = Array.isArray(o.dashScores) ? o.dashScores : [];
     o.flapScores = Array.isArray(o.flapScores) ? o.flapScores : [];
+    o.typeScores = Array.isArray(o.typeScores) ? o.typeScores.filter((x) => x && x.pid) : [];
     ["posts", "comments"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
     delete o.likes; // the Breakroom used to have likes
     delete o.votes; // ...and polls, briefly (2026-12-03 p); a poll becomes a plain post
@@ -1403,7 +1467,7 @@ body.locked { overflow: hidden }
       delete x.closed;
     });
     // every item needs an id (Firebase stores items by id); older saves lacked them here
-    ["trailRuns", "trailFallen", "dashScores", "flapScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
+    ["trailRuns", "trailFallen", "dashScores", "flapScores", "typeScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
     // Office Trail casualties used to be added as headstones; move them to the trail's own record
     const trailRe = /^Quit on the Office Trail on day (\d+)\. Cause: (.+)\.$/;
     o.grave = o.grave.filter((g) => {
@@ -2796,7 +2860,7 @@ body.locked { overflow: hidden }
        data/players       { items: { <id>: player + _i (board order) } }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
-       data/buffs, data/dashScores, data/flapScores, data/trailRuns, data/trailFallen
+       data/buffs, data/dashScores, data/flapScores, data/typeScores, data/trailRuns, data/trailFallen
        data/posts-<YYYY-MM>, data/comments-<YYYY-MM>   (Breakroom; split by month)
                           { items: { <id>: item } }
        log/<YYYY-MM>      { items: { <id>: quest-log entry } }  one doc per month
@@ -2870,7 +2934,7 @@ body.locked { overflow: hidden }
       put = (p, k, v) => ((L[p] = L[p] || {})[k] = fbClean(v));
     ["title", "sub", "fri", "settings"].forEach((k) => put("data/meta", k, s[k]));
     ["players", "guilds", "grave"].forEach((c) => s[c].forEach((x, i) => put("data/" + c, x.id, Object.assign({}, x, { _i: i }))));
-    ["buffs", "dashScores", "flapScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
+    ["buffs", "dashScores", "flapScores", "typeScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
     s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts), x.id, x));
     s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts), x.id, x));
@@ -2906,6 +2970,7 @@ body.locked { overflow: hidden }
       buffs: items("data/buffs"),
       dashScores: items("data/dashScores"),
       flapScores: items("data/flapScores"),
+      typeScores: items("data/typeScores"),
       trailRuns: byTime(items("data/trailRuns")),
       trailFallen: byTime(items("data/trailFallen")),
       log: byTime(all("log/")),
@@ -3439,6 +3504,7 @@ body.locked { overflow: hidden }
     renderTab();
     if (dash) dashBoard(); // Cubicle Dash open: show teammates' new scores as they arrive
     if (flap) flapBoard(); // same for Corporate Flyer
+    if (kw) kwBoard(); // and Keyboard Warriors
     brWatch(); // Breakroom: tab badge + pop-up for new posts
 
     // Level-up toasts
@@ -7702,6 +7768,419 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     flapOpen();
   });
 
+  /* ==== 21b2. KEYBOARD WARRIORS (typing game) ============================
+     Type 5 office emails as fast as you can. A wrong key turns that spot
+     red and blocks you until you press Backspace. The clock starts on GO
+     and stops when the 5th email is sent.
+       WPM      = (correct characters / 5) / minutes
+       accuracy = correct keys / (correct keys + wrong keys)
+       score    = WPM × accuracy² × 10   (mistakes cost more than slow typing)
+     Scores only count at 80%+ accuracy and up to 220 WPM. Pasting is
+     blocked and holding a key down doesn't repeat. Each player's best per
+     difficulty goes on the team leaderboard (state.typeScores).
+     Keys arrive through a hidden input that always holds one placeholder
+     character (KW_PH), so phone keyboards work too: on some phones,
+     Backspace in an empty box sends nothing at all.                      */
+  // [subject, body] per difficulty; plain ASCII so every keyboard can type it
+  const KW_EMAILS = {
+    easy: [
+      ["lunch", "hi team, the pizza is here. come to the break room before it gets cold. thanks."],
+      ["quick question", "do you have a minute to chat today? i have a few notes on the slides for friday."],
+      ["printer", "the printer on the third floor is jammed again. please do not print anything big."],
+      ["meeting moved", "our weekly sync moved to after lunch. same room, same snacks, see you there."],
+      ["coffee", "the coffee machine is fixed. you can all stop sighing at your desks now."],
+      ["cake", "there is cake in the kitchen for pat. please sign the card on the front desk."],
+      ["out today", "i am out of the office today. i will reply to your email when i get back."],
+      ["thank you", "thank you for the help with the report. it looks great and the boss is happy."],
+      ["parking", "please do not park in the visitor spots. they are for guests and clients only."],
+      ["fridge", "the fridge will be cleaned on friday. take your lunch home or it goes in the bin."],
+      ["wifi", "the wifi is down for a bit. it should be back soon, so sit tight and stay calm."],
+      ["welcome", "please welcome sam to the team. say hi and show them where the good snacks are."],
+    ],
+    normal: [
+      ["Circling back", "Hi all, just circling back on this. Did anyone get a chance to look at the draft? I'd love to wrap it up by Friday."],
+      ["Per my last email", "Hi Jordan, per my last email, the deadline is still Thursday. Let me know if anything changes on your end. Thanks!"],
+      ["Let's take this offline", "Great points in the meeting today! Let's take this offline and set up a quick call tomorrow morning."],
+      ["Sorry for the delay", "Sorry for the delayed response. My inbox has been wild this week. I'll send the numbers over this afternoon."],
+      ["Please stop replying all", "Please stop replying all to this thread. If you want the free donuts, they're on the table by the elevators."],
+      ["Out of office", "I'm out of the office until Monday with limited access to email. For anything urgent, please contact Taylor."],
+      ["Quick sync?", "Do you have ten minutes for a quick sync? I want to make sure we're on the same page before the client call."],
+      ["Kitchen etiquette", "Friendly reminder: please rinse your mug before leaving it in the sink. The sink is not a dishwasher!"],
+      ["Team lunch", "We're doing a team lunch on Wednesday to celebrate the launch. Reply with your order by noon tomorrow."],
+      ["Password reset", "IT here. Your password expires soon, so please reset it before Friday. Never share it with anyone, even us."],
+      ["Thank you, team", "Huge thanks to everyone who stayed late for the launch. It went smoothly, and the client loved the demo!"],
+      ["Timesheets", "Just a friendly reminder that timesheets are due today. Please submit yours before you head home tonight."],
+    ],
+    hard: [
+      ["URGENT: Q3 numbers", "Hi team, I need the Q3 numbers ASAP! Revenue was up 12% (from $4.1M to $4.6M), but costs rose 8%. Please send your updates by 3:30 PM so I can finalize the deck."],
+      ["Room booking", "Conference Room B is booked from 9:00-11:30 on 12/14 for the All-Hands. Dial-in: 555-0142, PIN #8812. Snacks arrive at 8:45, so please don't touch the bagels early!"],
+      ["Expense reports", "Reminder: expense reports for November are due by 12/5. Receipts over $25 need a photo. Use code EXP-2026 and email them to finance@office.com (NOT to me)."],
+      ["Server maintenance", "FYI: the servers go down Saturday from 10 PM to 2 AM for maintenance. Save your work by 9:45 PM! Questions? Open a ticket at help desk #4 or call x2210."],
+      ["Budget update", "Quick update: we're at 87% of the Q4 budget with 3 weeks left. Travel is frozen until 1/1, and any purchase over $500 needs sign-off from Dana & Lee."],
+      ["Holiday party!", "The holiday party is on Friday, 12/18 at 6:30 PM in the lobby! RSVP by 12/11. Ugly sweaters are ENCOURAGED. Plus-ones are $15 each (cash or card)."],
+      ["Action items", "Action items from today: (1) Sam updates the roadmap, (2) Kim books the venue, (3) everyone reviews v2.3 of the spec by EOD Tuesday. Thanks, all!"],
+      ["Fire drill", "Heads up: there's a fire drill at 10:15 AM on Thursday. Exit via Stairwell C, NOT the elevators. Meet at the north lot by sign #7 and wait for the all-clear."],
+      ["Client visit", "The ACME Corp team (4 people) visits Monday at 1:00 PM. Please wear business casual, clean your desks, and keep the 2nd-floor kitchen stocked. Thanks!"],
+      ["Supplies", "We're down to 3 boxes of paper and 0 staplers (again?!). I've ordered 20 reams at $4.99 each. If you took the red stapler, please return it to desk 14-B."],
+    ],
+    insane: [
+      ["RE: RE: FW: Synergy", "Per the 11/30 sync (see deck v4.2_FINAL_final2.pptx), we need to leverage Q1 synergies @ scale: +18% YoY, CAC < $42, NPS >= 61. Loop in Ops & Legal; circle back EOD w/ KPIs, ETAs + blockers."],
+      ["Migration plan", "Phase 1 (12/7-12/11): migrate 2,340 records from DB-03 -> DB-07; run checksum #A9f3; roll back if errors > 0.5%. Phase 2: re-index [users_v2] & purge *.tmp files. Ping @dev-ops if anything breaks!!"],
+      ["Policy 7.3(b)", "Per policy 7.3(b)/rev.2, all vendor invoices >= $10,000 need 2 approvals (VP + CFO) and a PO# like PO-2026-00417. Non-compliant invoices will be REJECTED; no exceptions (yes, that means you, Gary)."],
+      ["Quarterly OKRs", "OKR #3: cut the ticket backlog by 35% (from 1,280 to ~830) by 3/31. Owners: J. Ruiz & M. Chen. Track daily @ dashboards/okr-3; flag risks w/ [RED], [AMBER] or [GREEN]. Status mtg: Tues 8:05 AM (sharp!)."],
+      ["Wi-Fi & VPN", "New Wi-Fi: SSID 'Corp_5G' / pass Tr!ckyP@ss#2026. VPN: connect to vpn2.corp.net:443 (NOT :8443), then run 'sync --all --force'. Still stuck? Restart, clear cache (Ctrl+Shift+Del) & email it-help@corp.net."],
+      ["Reforecast v3", "Reforecast v3: Q2 opex $1.27M (-4.5%), capex $380K (+12%), headcount 46 -> 49 (3 reqs @ ~$95K/ea). Variance > 2% needs a memo by 5/15 (cc: FP&A, HR). Questions? Thread in #finance-ops, not DMs."],
+      ["v5.0.1 hotfix", "v5.0.1 hotfix: fixed null ptr in auth/session.ts (L212); bumped deps (lodash@4.17.21, axios@1.6.8); cut p95 latency 340ms -> 210ms. Deploy window: Sat 01:00-03:30 UTC. Rollback: ./ship.sh --undo --env=prod"],
+      ["Offsite logistics", "Offsite (4/22-4/24): flights land @ 10:40 & 2:15 (gate B12); shuttle #3 departs 11:30 SHARP. Bring laptop, charger & ID; dress code = 'smart casual' (no flip-flops!!). Dietary needs? Email events@corp.co by 4/1."],
+    ],
+  };
+  const KW_DIFF = {
+    easy: { n: "EASY", d: "short emails, all lowercase" },
+    normal: { n: "NORMAL", d: "everyday office emails" },
+    hard: { n: "HARD", d: "numbers, symbols and CAPS" },
+    insane: { n: "INSANE", d: "corporate jargon overload" },
+  };
+  const KW_RANKS = [[100, "LEGENDARY TYPIST"], [80, "EMAIL NINJA"], [60, "KEYBOARD WARRIOR"], [40, "INBOX WRANGLER"], [20, "STEADY CLERK"], [0, "HUNT & PECK INTERN"]];
+  const KW_TO = ["Whole Team", "The Boss", "IT Help Desk", "Accounting", "Marketing", "HR", "Facilities"];
+  const KW_N = 5, // emails per round
+    KW_MIN_ACC = 0.8, // scores below this accuracy aren't saved
+    KW_MAX_WPM = 220, // nor above this speed
+    KW_PH = "_"; // placeholder kept in the hidden input
+  let kw = null; // the open game (null when closed)
+  const kwDiffOf = (e) => (KW_DIFF[e.diff] ? e.diff : "normal");
+  /** Phones' "smart" punctuation counts as the plain keys. */
+  const kwFix = (c) => ("‘’".includes(c) ? "'" : "“”".includes(c) ? '"' : c === " " ? " " : "–—".includes(c) ? "-" : c);
+  /** "1:07.3" */
+  const kwTime = (ms) => {
+    const s = Math.max(0, ms) / 1000;
+    return Math.floor(s / 60) + ":" + (s % 60).toFixed(1).padStart(4, "0");
+  };
+  /** Live or final numbers: { ms, wpm, acc, score }. */
+  function kwStats() {
+    const ms = kw.t0 ? Math.max(1, (kw.t1 || performance.now()) - kw.t0) : 1,
+      wpm = kw.correct / 5 / (ms / 60000),
+      keys = kw.correct + kw.mistakes,
+      acc = keys ? kw.correct / keys : 1;
+    return { ms, wpm, acc, score: Math.round(wpm * acc * acc * 10) };
+  }
+
+  /* ---------- open / close ---------- */
+  function kwOpen() {
+    if (!state.players.length) return toast("Add a player first");
+    let pid = lbGet("xpq_kw_pid", ""),
+      diff = lbGet("xpq_kw_diff", "normal");
+    if (!state.players.some((p) => p.id === pid)) pid = state.players[0].id;
+    if (!KW_DIFF[diff]) diff = "normal";
+    kw = { pid, diff, phase: "ready" };
+    $("#kwWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#kwDiff").innerHTML = Object.keys(KW_DIFF).map((k) => `<option value="${k}"${k === diff ? " selected" : ""}>${KW_DIFF[k].n}</option>`).join("");
+    $("#kw").hidden = false;
+    document.body.style.overflow = "hidden";
+    kwDraw();
+    kwBoard();
+  }
+  function kwStop() {
+    if (!kw) return;
+    clearInterval(kw.tick);
+    clearTimeout(kw.cd);
+  }
+  function kwClose() {
+    if (!kw) return;
+    kwStop();
+    kw = null;
+    $("#kwIn").blur();
+    $("#kw").hidden = true;
+    document.body.style.overflow = "";
+  }
+  /** Back to the start screen (new typist or difficulty). */
+  function kwReady() {
+    kwStop();
+    Object.assign(kw, { phase: "ready", t0: 0, t1: 0 });
+    kwDraw();
+    kwBoard();
+  }
+
+  /* ---------- a round ---------- */
+  function kwStart() {
+    if (!kw) return;
+    kwStop();
+    const pool = KW_EMAILS[kw.diff].slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const me = state.players.find((p) => p.id === kw.pid),
+      others = state.players.filter((p) => p !== me).map((p) => p.name),
+      to = KW_TO.concat(others);
+    Object.assign(kw, {
+      phase: "count",
+      emails: pool.slice(0, KW_N).map(([subj, body]) => ({ subj, body, to: to[Math.floor(Math.random() * to.length)] })),
+      from: me ? me.name : "You",
+      i: 0, pos: 0, err: null, correct: 0, mistakes: 0, t0: 0, t1: 0, n: 3, lbNew: null,
+    });
+    kwFocus(); // now, while it's still a tap/click: phones only open the keyboard then
+    kwDraw();
+    const step = () => {
+      if (!kw || kw.phase !== "count") return;
+      kw.n--;
+      if (kw.n > 0) {
+        kwDraw();
+        kw.cd = setTimeout(step, 650);
+        return;
+      }
+      kw.phase = "play";
+      kw.t0 = performance.now();
+      kwDraw();
+      kwFocus();
+      kw.tick = setInterval(kwHud, 100);
+    };
+    kw.cd = setTimeout(step, 650);
+  }
+  /** One typed character. */
+  function kwKey(ch) {
+    if (!kw || kw.phase !== "play") return;
+    const m = kw.emails[kw.i];
+    if (kw.err) return kwNudge(); // blocked until Backspace
+    if (ch === m.body[kw.pos]) {
+      kw.pos++;
+      kw.correct++;
+      if (kw.pos >= m.body.length) return kwSent();
+    } else {
+      kw.err = ch;
+      kw.mistakes++;
+      kwShake();
+    }
+    kwBody();
+    kwHud();
+  }
+  function kwBack() {
+    if (!kw || kw.phase !== "play" || !kw.err) return;
+    kw.err = null;
+    kwBody();
+    kwHud();
+  }
+  /** Email finished: whoosh, next one (or the results). */
+  function kwSent() {
+    kw.i++;
+    kw.pos = 0;
+    kw.err = null;
+    if (kw.i >= KW_N) return kwFinish();
+    sfx("xp");
+    kwDraw();
+    const s = $("#kwSent");
+    if (s) {
+      s.classList.remove("go");
+      void s.offsetWidth;
+      s.classList.add("go");
+    }
+  }
+  function kwFinish() {
+    kw.t1 = performance.now();
+    kw.phase = "done";
+    kw.doneAt = Date.now();
+    kwStop();
+    const st = kwStats();
+    kw.res = { st, saved: kwRecord(st) };
+    sfx("level");
+    kwDraw();
+  }
+  /** Put the result on the team leaderboard if it counts and beats this player's best. */
+  function kwRecord(st) {
+    const p = state.players.find((x) => x.id === kw.pid);
+    if (!p) return "none";
+    if (st.acc < KW_MIN_ACC) return "acc";
+    if (st.wpm > KW_MAX_WPM) return "fast";
+    const d = kw.diff,
+      L = state.typeScores,
+      mine = L.find((e) => e.pid === p.id && kwDiffOf(e) === d);
+    if (mine && mine.score >= st.score) return "low";
+    const rec = { name: p.name, score: st.score, diff: d, ts: Date.now(), wpm: Math.round(st.wpm), acc: Math.round(st.acc * 100), secs: Math.round(st.ms / 100) / 10 };
+    if (mine) Object.assign(mine, rec);
+    else L.push(Object.assign({ id: uid(), pid: p.id }, rec));
+    kw.lbNew = p.id;
+    persist();
+    kwBoard();
+    return mine ? "best" : "first";
+  }
+
+  /* ---------- drawing ---------- */
+  function kwFocus() {
+    const el = $("#kwIn");
+    el.value = KW_PH;
+    el.focus({ preventScroll: true });
+    try {
+      el.setSelectionRange(KW_PH.length, KW_PH.length);
+    } catch (e) {}
+  }
+  function kwShake() {
+    const m = $("#kwMail");
+    if (!m) return;
+    m.classList.remove("shake");
+    void m.offsetWidth;
+    m.classList.add("shake");
+  }
+  /** Typing while blocked: point at Backspace. */
+  function kwNudge() {
+    kwShake();
+    const h = $("#kwHint");
+    if (h) {
+      h.classList.remove("flash");
+      void h.offsetWidth;
+      h.classList.add("flash");
+    }
+  }
+  /** The email text: done (green), the spot to type (or the red typo), the rest (grey). */
+  function kwBody() {
+    const el = $("#kwBody");
+    if (!el) return;
+    const t = kw.emails[kw.i].body,
+      p = kw.pos,
+      c = t[p] || "";
+    el.innerHTML = `<span class="kwdone">${esc(t.slice(0, p))}</span><span class="${kw.err ? "kwbad" : "kwcur"}">${esc(c)}</span><span class="kwrest">${esc(t.slice(p + 1))}</span>`;
+    const h = $("#kwHint");
+    if (h) h.innerHTML = kw.err ? `Typo! You typed “${esc(kw.err === " " ? "space" : kw.err)}”. Press <b>Backspace</b> to fix it.` : "&nbsp;";
+  }
+  /** Clock, WPM, accuracy and the inbox. */
+  function kwHud() {
+    const el = $("#kwHud");
+    if (!el || !kw || kw.phase !== "play") return;
+    const st = kwStats(),
+      early = st.ms < 2000;
+    el.innerHTML = `<span>EMAIL ${kw.i + 1}/${KW_N}</span><span>⏱ ${kwTime(st.ms)}</span><span>${early ? "--" : Math.round(st.wpm)} WPM</span><span>${Math.round(st.acc * 100)}% ACC</span>`;
+  }
+  const kwInbox = () =>
+    `<div class="kwinbox" aria-label="Inbox">${Array.from({ length: KW_N }, (_, i) => `<span class="${i < kw.i ? "sent" : i === kw.i ? "cur" : ""}">${i < kw.i ? "✅" : "✉️"}</span>`).join("")}<span class="kwsent" id="kwSent">SENT ✓</span></div>`;
+  function kwDraw() {
+    const S = $("#kwStage"),
+      D = KW_DIFF[kw.diff];
+    if (kw.phase === "ready") {
+      S.innerHTML = `<div class="kwmail kwintro"><div class="kwhead"><b>From:</b> The Boss<br><b>Subject:</b> 📥 ${KW_N} emails need answers. NOW.</div>
+<div class="kwtxt"><p>Type each email exactly as written. A wrong key turns <span class="kwbad">red</span> and stops you until you press <b>Backspace</b>.</p>
+<p>The clock starts on GO and stops when email ${KW_N} is sent. <b>Score = WPM × accuracy² × 10</b>, so typos cost more than going slow. Scores need ${KW_MIN_ACC * 100}% accuracy to count.</p>
+<p class="kwdiff">${D.n}: ${D.d}</p></div></div>
+<div style="text-align:center;margin:16px 0 4px"><button class="px kwgo" data-kwgo="1">▶ START</button><div class="tdim" style="margin-top:6px">or press Enter</div></div>`;
+      return;
+    }
+    if (kw.phase === "count") {
+      S.innerHTML = `<div class="kwmail"><div class="kwcount px">${kw.n}</div></div><p class="tdim" style="text-align:center">Get your fingers on the home row…</p>`;
+      return;
+    }
+    if (kw.phase === "play") {
+      const m = kw.emails[kw.i];
+      S.innerHTML = `<div class="kwhud px" id="kwHud"></div>${kwInbox()}
+<div class="kwmail" id="kwMail" data-kwfocus="1"><div class="kwhead"><b>From:</b> ${esc(kw.from)}<br><b>To:</b> ${esc(m.to)}<br><b>Subject:</b> ${esc(m.subj)}</div><div class="kwtxt kwbody" id="kwBody"></div>
+<div class="kwpause" id="kwPause" hidden>⌨️ Click here to keep typing<br><span>(the clock is still running)</span></div></div>
+<div class="kwhint" id="kwHint">&nbsp;</div>`;
+      kwBody();
+      kwHud();
+      $("#kwPause").hidden = document.activeElement === $("#kwIn");
+      return;
+    }
+    // done
+    const { st, saved } = kw.res,
+      rank = KW_RANKS.find((r) => st.wpm >= r[0])[1],
+      mine = state.typeScores.find((e) => e.pid === kw.pid && kwDiffOf(e) === kw.diff);
+    const msg = {
+      first: "🏆 Saved to the team leaderboard!",
+      best: "🏆 NEW PERSONAL BEST! Saved to the team leaderboard.",
+      low: `Your best at ${D.n} is still ${mine ? mine.score : "?"}. So close!`,
+      acc: `Under ${KW_MIN_ACC * 100}% accuracy, so this one isn’t saved. Slow down a little!`,
+      fast: `Over ${KW_MAX_WPM} WPM isn’t humanly possible, so this one isn’t saved.`,
+      none: "",
+    }[saved];
+    S.innerHTML = `<div class="kwres"><div class="kwbig px">📭 INBOX ZERO!</div><div class="px kwrank">${rank}</div>
+<div class="kwstats"><div>TIME<b class="px">${kwTime(st.ms)}</b></div><div>WPM<b class="px">${Math.round(st.wpm)}</b></div><div>ACCURACY<b class="px">${Math.round(st.acc * 100)}%</b></div><div>TYPOS<b class="px">${kw.mistakes}</b></div><div class="kwscore">SCORE<b class="px">${st.score}</b></div></div>
+<p>${msg}</p><button class="px kwgo" data-kwgo="1">▶ PLAY AGAIN</button><div class="tdim" style="margin-top:6px">or press Enter</div></div>`;
+  }
+  /** The team leaderboard at the current difficulty: each player's best, top 10. */
+  function kwBoard() {
+    const d = kw ? kw.diff : "normal";
+    const rows = state.typeScores
+      .filter((e) => kwDiffOf(e) === d)
+      .sort((a, b) => b.score - a.score || a.ts - b.ts)
+      .slice(0, 10);
+    const list = rows.length
+      ? rows
+          .map((e, i) => {
+            const p = state.players.find((x) => x.id === e.pid);
+            return `<div class="lbrow${kw && kw.lbNew === e.pid ? " new" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${esc(p ? p.name : e.name)}<span class="lbteam">${e.wpm} WPM · ${e.acc}% · ${kwTime((e.secs || 0) * 1000)}</span></span><span class="tdim lbdate">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="px lbscore">${e.score}</span></div>`;
+          })
+          .join("")
+      : '<p class="tdim">No scores yet. Be the first!</p>';
+    $("#kwLb").innerHTML = `<div class="row2" style="margin:18px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD · ${KW_DIFF[d].n}</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best round at this difficulty. Shared with the whole team. Every game’s board is on the LEADERBOARD tab.</p>`;
+  }
+
+  /* ---------- events ---------- */
+  const kwIn = $("#kwIn");
+  kwIn.addEventListener("keydown", (e) => {
+    if (!kw) return;
+    if (e.repeat && (e.key.length === 1 || e.key === "Backspace")) return e.preventDefault(); // no auto-repeat
+    if ((e.ctrlKey || e.metaKey) && (e.key === "v" || e.key === "V")) {
+      e.preventDefault();
+      return kwNudge();
+    }
+    if (e.key === "Enter" || e.key === "Tab") e.preventDefault();
+  });
+  kwIn.addEventListener("beforeinput", (e) => {
+    if (/^insertFrom/.test(e.inputType || "")) e.preventDefault(); // paste, drop, yank
+  });
+  kwIn.addEventListener("paste", (e) => e.preventDefault());
+  kwIn.addEventListener("drop", (e) => e.preventDefault());
+  kwIn.addEventListener("input", () => {
+    const v = kwIn.value;
+    if (v.length < KW_PH.length) kwBack();
+    else {
+      const at = v.indexOf(KW_PH),
+        add = at >= 0 ? v.slice(0, at) + v.slice(at + KW_PH.length) : v;
+      for (const ch of add) kwKey(kwFix(ch));
+    }
+    kwIn.value = KW_PH;
+    try {
+      kwIn.setSelectionRange(KW_PH.length, KW_PH.length);
+    } catch (x) {}
+  });
+  kwIn.addEventListener("blur", () => {
+    const p = $("#kwPause");
+    if (p && kw && kw.phase === "play") p.hidden = false;
+  });
+  kwIn.addEventListener("focus", () => {
+    const p = $("#kwPause");
+    if (p) p.hidden = true;
+  });
+  $("#kwStage").addEventListener("click", (e) => {
+    if (!kw) return;
+    if (e.target.closest("[data-kwgo]")) return kwStart();
+    if (kw.phase === "play" || kw.phase === "count") kwFocus();
+  });
+  $("#kwWho").addEventListener("change", (e) => {
+    kw.pid = e.target.value;
+    lbSet("xpq_kw_pid", kw.pid);
+    e.target.blur();
+    kwReady();
+  });
+  $("#kwDiff").addEventListener("change", (e) => {
+    kw.diff = KW_DIFF[e.target.value] ? e.target.value : "normal";
+    lbSet("xpq_kw_diff", kw.diff);
+    e.target.blur();
+    kwReady();
+  });
+  $("#kwX").addEventListener("click", kwClose);
+  document.addEventListener("keydown", (e) => {
+    if (!kw) return;
+    if (e.key === "Escape") return kwClose();
+    const ready = kw.phase === "ready" || (kw.phase === "done" && Date.now() - kw.doneAt > 1200); // a beat so a last keystroke doesn't skip the results
+    if (e.key === "Enter" && ready && e.target.tagName !== "SELECT" && e.target.tagName !== "BUTTON") {
+      e.preventDefault();
+      kwStart();
+    }
+  });
+  // Games menu → KEYBOARD WARRIORS
+  $("#gmod").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-kw]")) return;
+    $("#gmod").classList.remove("open");
+    kwOpen();
+  });
+
   /* ==== 21c. GAMES MENU & LEADERBOARD TAB ==================================
      The gamepad button (top right) opens the Games menu. The LEADERBOARD
      tab shows every game's team board: one collapsible box per game, each
@@ -7713,12 +8192,14 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     { k: "trail", e: "🪑", n: "OFFICE TRAIL", d: "Lead your team to the Corner Office before the quarterly review.", open: () => trailOpen() },
     { k: "dash", e: "🏃", n: "CUBICLE DASH", d: "Jump boxes and filing cabinets, dodge the pushpins.", open: () => dashOpen() },
     { k: "flap", e: "🪽", n: "CORPORATE FLYER", d: "Flap through the gaps between filing cabinets and ceiling ducts.", open: () => flapOpen() },
+    { k: "kw", e: "⌨️", n: "KEYBOARD WARRIORS", d: "Type 5 office emails as fast as you can. Typos stop you until you fix them.", open: () => kwOpen() },
   ];
   /** Each box's filter choices: [key, label, tag color]. Office Trail goes by role. */
   const LB_FILTERS = {
     trail: () => [["vp", "VICE PRESIDENT", "easy"], ["mgr", "MIDDLE MANAGER", "normal"], ["intern", "INTERN", "hard"]],
     dash: () => Object.keys(DASH_DIFF).map((k) => [k, DASH_DIFF[k].n, k]),
     flap: () => Object.keys(FLAP_DIFF).map((k) => [k, FLAP_DIFF[k].n, k]),
+    kw: () => Object.keys(KW_DIFF).map((k) => [k, KW_DIFF[k].n, k]),
   };
   const lbGet = (k, d) => {
     try {
@@ -7753,6 +8234,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
         .map((r) => ({ pids: r.pids || [], name: (r.team || []).join(", ") || "?", score: r.score, diff: TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr", ts: r.ts, sub: `Day ${r.day}` }));
     if (k === "dash") rows = (state.dashScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: DASH_DIFF[e.diff] ? e.diff : "normal", ts: e.ts, sub: "" }));
     if (k === "flap") rows = (state.flapScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: flapDiffOf(e), ts: e.ts, sub: "" }));
+    if (k === "kw") rows = (state.typeScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: kwDiffOf(e), ts: e.ts, sub: `${e.wpm} WPM · ${e.acc}%` }));
     return rows.sort((a, b) => b.score - a.score || a.ts - b.ts);
   }
   /** Colored tag naming a row's difficulty (or role, for Office Trail). */
