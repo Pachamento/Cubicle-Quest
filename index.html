@@ -35,6 +35,7 @@
    15c. Cubicle Dash mini-game
    15d. Corporate Flyer mini-game
    15e. Games menu & Leaderboard tab
+   15f. Breakroom (message board)
    15. Responsive & reduced motion
    ===================================================================== */
 
@@ -232,7 +233,11 @@ button.tiny { font-size: 9px }
 #board.tiles .card { grid-template-columns: 1fr; margin: 0; padding: 10px; text-align: center; border-left: 3px solid var(--line); border-top: 10px solid var(--c) }
 #board.tiles .who { flex-direction: column; gap: 6px }
 #board.tiles .av { width: 56px; height: 56px; font-size: 36px }
-#board.tiles .tot, #board.tiles .streak, #board.tiles .medals, #board.tiles .num span:last-child { display: none }
+#board.tiles .tot, #board.tiles .medals, #board.tiles .num span:last-child { display: none }
+#board.tiles .streak { justify-content: center; margin-top: 2px }
+.streak.sm { gap: 4px; align-items: baseline }
+.streak.sm .fl { font-size: 22px; line-height: 1 }
+.streak.sm .snum { color: #ff6a1f; font-size: 13px; line-height: 1; text-shadow: 1px 1px 0 #5a1500; position: relative; top: 3px } /* emoji sit a little below the baseline */
 #board.tiles .num { justify-content: center }
 /* LIST (compact) view */
 #board.compact .card { padding: 6px 10px; margin-bottom: 8px }
@@ -241,7 +246,8 @@ button.tiny { font-size: 9px }
 #board.compact .av { width: 36px; height: 36px; font-size: 22px }
 #board.compact .who > div:last-child { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
 #board.compact .lvl { margin-top: 0 }
-#board.compact .streak, #board.compact .medals, #board.compact .num span:last-child { display: none }
+#board.compact .medals, #board.compact .num span:last-child { display: none }
+#board.compact .streak { margin-top: 0 }
 
 /* ---------- 7. QUEST LOG, BUFFS, STREAKS ---------------------------- */
 .logwrap { max-height: 460px; overflow-y: auto }
@@ -348,7 +354,7 @@ button.tiny { font-size: 9px }
 
 /* ---------- 10. GUILDS ---------------------------------------------- */
 .gd { display: grid; grid-template-columns: 130px 1fr; gap: 16px }
-.gd input[data-gf] { width: 100% }
+.gd input.gname-in { flex: 1; min-width: 0; font-size: 12px; padding: 8px 10px }
 /* Banner = outer trim color with an inset inner panel (.bi) in the banner color.
    --bp holds the clip-path for the chosen banner style. */
 .banner {
@@ -590,6 +596,34 @@ body.locked { overflow: hidden }
   .gcard button { grid-column: 1 / -1 }
 }
 
+/* ---------- 15f. BREAKROOM -------------------------------------------- */
+.brsort { margin: 0 0 12px }
+.brpost { padding: 0; overflow: hidden }
+.brpost.ann { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), var(--sh) }
+.brhead { display: flex; align-items: center; gap: 10px; padding: 12px; cursor: pointer; user-select: none }
+.brcaret { flex: none; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 11px solid var(--gold); transition: transform .15s }
+.brpost.cl .brcaret { transform: rotate(-90deg) }
+.brtitle { flex: 1; min-width: 0; font-size: 11px; line-height: 1.5; word-break: break-word }
+.brcounts { display: flex; gap: 10px; flex: none; color: var(--mute) }
+.brct { white-space: nowrap }
+.brpost > :not(.brhead) { margin-left: 12px; margin-right: 12px }
+.brmeta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .9em }
+.brmeta .sub { margin: 0 }
+.brann { font-size: 9px; color: var(--gold) }
+.brbody { white-space: pre-wrap; word-break: break-word; margin: 8px 0; line-height: 1.25 }
+.bracts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 }
+.bracts button.on { background: var(--gold); color: var(--og) }
+.brlikers { font-size: .8em; margin: 0 0 6px }
+.brcomments { border-top: 2px dashed var(--hl); padding: 6px 0 12px; margin-top: 6px }
+.brc { border-left: 3px solid var(--hl); padding: 2px 0 2px 10px; margin: 8px 0 }
+.brc .brbody { margin: 4px 0 }
+.brreply { display: flex; gap: 6px; margin-top: 8px }
+.brreply input { flex: 1; min-width: 0 }
+.brreply select { max-width: 38%; flex: none }
+.linkbtn { background: none; border: 0; box-shadow: none; padding: 0; color: var(--mute); font-family: var(--f2); font-size: .85em; cursor: pointer }
+.linkbtn:hover { color: var(--gold) }
+.linkbtn:active { transform: none; box-shadow: none }
+
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
   .bub.d { display: none }
@@ -631,10 +665,10 @@ body.locked { overflow: hidden }
 <body>
 <div class="wrap">
 
-  <!-- ===== HEADER: title + subheading (editable via the pencil buttons) ===== -->
+  <!-- ===== HEADER: title + subheading (changed in Settings → Admin Settings) ===== -->
   <div class="hdr">
-    <h1 class="px">⚔ <span id="title" contenteditable="false" spellcheck="false">CUBICLE QUEST</span> ⚔<button class="pen" data-pen="title" aria-label="Edit title" title="Edit title"></button></h1>
-    <p class="sub"><span id="subtitle" contenteditable="false" spellcheck="false">Team XP tracker</span><button class="pen" data-pen="subtitle" aria-label="Edit subheading" title="Edit subheading"></button> · <span id="status">loading…</span></p>
+    <h1 class="px">⚔ <span id="title">CUBICLE QUEST</span> ⚔</h1>
+    <p class="sub"><span id="subtitle">Team XP tracker</span> · <span id="status">loading…</span></p>
   </div>
 
   <!-- ===== CORNER BUTTONS (fixed top-right; icons are drawn by drawIcons()) ===== -->
@@ -655,14 +689,15 @@ body.locked { overflow: hidden }
     <button class="ghost px tb" data-t="battle">BATTLE</button>
     <button class="ghost px tb" data-t="grave">GRAVEYARD</button>
     <button class="ghost px tb" data-t="lb">LEADERBOARD</button>
+    <button class="ghost px tb" data-t="br">BREAKROOM</button>
   </div>
 
   <!-- ===== BOARD TAB ===== -->
   <section id="t-board">
     <div class="viewbar">
       <span class="px" style="font-size:9px;color:var(--mute)">VIEW</span>
-      <button class="ghost px vb" data-v="cards">CARDS</button>
       <button class="ghost px vb" data-v="tiles">TILES</button>
+      <button class="ghost px vb" data-v="cards">CARDS</button>
       <button class="ghost px vb" data-v="compact">LIST</button>
     </div>
     <div id="board"></div>  <!-- player cards, drawn by render() -->
@@ -740,6 +775,7 @@ body.locked { overflow: hidden }
   </section>
 
   <section id="t-lb" hidden><div id="lbs"></div></section>
+  <section id="t-br" hidden><div id="brTop"></div><div id="brFeed"></div></section>
 </div>
 
 <!-- ===== MODALS & OVERLAYS ===== -->
@@ -836,6 +872,9 @@ body.locked { overflow: hidden }
                   bph (battles per person per hour, 0 = no limit),
                   hz / hz2 (house rules 1 and 2 on/off, see section 18),
                   bpause (battles paused: the Battle tab only shows a "work time" box) }
+       posts:       [{ id, pid, name, title, body, ts, ann, edited }]  Breakroom posts (ann = admin announcement)
+       comments:    [{ id, post, pid, name, body, ts }]   one level of comments
+       likes:       [{ id: "L<target>_<pid>", t, pid, ts }]  likes on posts and comments
        flapScores:  [{ id, pid, name, score, ts, diff }]  Corporate Flyer best per player per difficulty
                     (no diff = normal: scores from before difficulties existed)
      }
@@ -843,7 +882,7 @@ body.locked { overflow: hidden }
      " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
 
    PER-BROWSER PREFERENCES (localStorage, not shared)
-     xpq (state backup), xpq_view, xpq_mute, xpq_vol, xpq_pack,
+     xpq (state backup), xpq_view2 (board view), xpq_mute, xpq_vol, xpq_pack,
      xpq_mvol, xpq_mstyle, xpq_avhide (avatar section collapsed),
      xpq_trail_hi (Office Trail top score), xpq_dash_hi_<difficulty> /
      xpq_dash_pid / xpq_dash_diff (Cubicle Dash bests / runner / difficulty),
@@ -855,7 +894,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 h";
+  const APP_VERSION = "2026-12-03 l";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1278,6 +1317,9 @@ body.locked { overflow: hidden }
     trailFallen: [],
     dashScores: [],
     flapScores: [],
+    posts: [],
+    comments: [],
+    likes: [],
     settings: { ...DEFAULT_SETTINGS },
   };
   /* Runtime-only variables (never saved):
@@ -1301,10 +1343,11 @@ body.locked { overflow: hidden }
     range = "all",
     pending = null,
     muted = false,
-    view = "cards";
+    view = "tiles";
   // Per-browser preferences
   try {
-    view = localStorage.getItem("xpq_view") || "cards";
+    view = localStorage.getItem("xpq_view2") || "tiles"; // xpq_view2: Tiles became the default on Dec 3 2026
+    if (!["tiles", "cards", "compact"].includes(view)) view = "tiles";
     muted = localStorage.getItem("xpq_mute") === "1";
   } catch (e) {}
 
@@ -1336,6 +1379,7 @@ body.locked { overflow: hidden }
     o.trailFallen = Array.isArray(o.trailFallen) ? o.trailFallen : [];
     o.dashScores = Array.isArray(o.dashScores) ? o.dashScores : [];
     o.flapScores = Array.isArray(o.flapScores) ? o.flapScores : [];
+    ["posts", "comments", "likes"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
     // every item needs an id (Firebase stores items by id); older saves lacked them here
     ["trailRuns", "trailFallen", "dashScores", "flapScores"].forEach((k) => o[k].forEach((x) => x.id || (x.id = uid())));
     // Office Trail casualties used to be added as headstones; move them to the trail's own record
@@ -1826,9 +1870,8 @@ body.locked { overflow: hidden }
     party: ["PARTY", "triangle", 1, 0.6, 0.15, 0.35],
     battle: ["BATTLE", "sawtooth", 0.5, 0.7, 0.07, 0.15],
     mellow: ["MELLOW", "sine", 0.5, 1.4, 0.15, 0.12],
-    orchestral: ["ORCHESTRAL", "sawtooth", 1, 1.2, 0.05, 0.1],
     videogame: ["VIDEO GAME", "square", 1, 0.6, 0.045, 0.2],
-    chip8: ["8-BIT", "square", 2, 0.35, 0.05, 0],
+    elevator: ["ELEVATOR", "sine", 1, 1.1, 0.12, 0.3],
     chip16: ["16-BIT", "sawtooth", 1, 0.5, 0.06, 0.25],
   });
   delete PACKS.glass; // retired style (anyone who had it falls back to SOFT BELL below)
@@ -2154,28 +2197,6 @@ body.locked { overflow: hidden }
         if ((e === 2 || e === 7) && Math.random() < 0.6) mnote("sine", mf(mwalk()), t, 0.03, bt * 1.6, 0.045);
       },
     },
-    orchestral: {
-      n: "ORCHESTRAL", bpm: 80, lp: 2400,
-      C: [[48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 53, 57, 60]], // C G Am F
-      M: [[72, -1, 71, -1, 67, -1, -1, -1], [67, -1, 69, 71, 74, -1, -1, -1], [72, -1, 74, -1, 76, -1, 72, -1], [69, -1, 67, -1, 65, -1, -1, -1]],
-      t(s, t, bt) {
-        const bar = Math.floor(s / 8) % 4, e = s % 8, C = this.C[bar], m = this.M[bar][e];
-        if (!e) {
-          // string section (two slightly detuned saws) + timpani
-          C.forEach((n) => {
-            mnote("sawtooth", mf(n), t, bt * 1.5, bt * 4, 0.011);
-            mnote("sawtooth", mf(n) * 1.004, t, bt * 1.6, bt * 4, 0.009);
-          });
-          mnote("sine", mf(C[0] - 12), t, 0.01, bt * 1.2, 0.14);
-        }
-        if (e % 2 === 0) mnote("triangle", mf(C[1 + ((e / 2) % 3)] + 12), t, 0.005, bt * 0.35, 0.035); // pizzicato
-        if (m > 0) {
-          mnote("triangle", mf(m), t, 0.08, bt * 1.8, 0.05); // horn line
-          mnote("sine", mf(m - 12), t, 0.1, bt * 1.8, 0.03);
-        }
-        if (bar === 3 && e >= 6) mnz(t, 0.03, 0.12, 900, "bandpass"); // timpani roll into the loop
-      },
-    },
     videogame: {
       n: "VIDEO GAME", bpm: 112, lp: 4200,
       C: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], // C G Am F
@@ -2192,21 +2213,6 @@ body.locked { overflow: hidden }
           mnote("square", mf(m), t, 0.01, bt * 0.8, 0.02); // heroic lead, doubled an octave up
           mnote("triangle", mf(m + 12), t, 0.01, bt * 0.6, 0.02);
         }
-      },
-    },
-    chip8: {
-      n: "8-BIT", bpm: 138, lp: 7000,
-      C: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], // Am F C G
-      B: [45, 41, 48, 43],
-      M: [[81, -1, 79, 76, -1, 74, 76, -1], [72, -1, 74, -1, 76, 79, -1, -1], [76, -1, 79, 81, -1, 84, 81, -1], [79, -1, 76, -1, 74, -1, 72, -1]],
-      t(s, t, bt) {
-        const bar = Math.floor(s / 8) % 4, e = s % 8, C = this.C[bar], m = this.M[bar][e];
-        [0, 1].forEach((h) => mnote("square", mf(C[(e * 2 + h) % 3] + 12), t + (h * bt) / 4, 0.002, bt / 4.5, 0.011)); // 16th arpeggio
-        mnote("triangle", mf(this.B[bar] + (e % 2 ? 12 : 0)), t, 0.002, bt * 0.45, 0.12); // triangle bass
-        if (e === 0 || e === 3 || e === 4) mkick(t, 0.14);
-        if (e === 2 || e === 6) mnz(t, 0.06, 0.07, 3000);
-        else mnz(t, 0.022, 0.02, 9000);
-        if (m > 0) mnote("square", mf(m), t, 0.002, bt * 0.45, 0.019);
       },
     },
     chip16: {
@@ -2229,15 +2235,56 @@ body.locked { overflow: hidden }
       },
     },
   });
+
+
+  /* ELEVATOR: lobby bossa nova. I–vi–ii–V in C (Cmaj7 Am7 Dm7 G7), electric
+     piano comping on the off-beats, a root–fifth bass, rim clicks and soft
+     brushes, and a vibraphone tune that never goes anywhere. Plays on the
+     Breakroom tab. */
+  Object.assign(MSTY, {
+    elevator: {
+      n: "ELEVATOR", bpm: 98, lp: 3200,
+      C: [[60, 64, 67, 71], [57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65]], // Cmaj7 Am7 Dm7 G7
+      B: [48, 45, 50, 43],
+      M: [
+        [76, -1, 74, 72, -1, 71, 72, -1],
+        [69, -1, 72, -1, 76, -1, 74, -1],
+        [77, -1, 76, 74, -1, 72, 74, -1],
+        [71, -1, 67, -1, 71, 74, 77, -1],
+      ],
+      t(s, t, bt) {
+        const bar = Math.floor(s / 8) % 4, e = s % 8, m = this.M[bar][e];
+        // electric piano: sine + a quiet bell overtone, bossa rhythm (1, and-of-2, 3-and)
+        const ep = (len) => this.C[bar].forEach((n) => {
+          mnote("sine", mf(n), t, 0.008, len, 0.022);
+          mnote("triangle", mf(n) * 2, t, 0.004, len * 0.4, 0.004);
+        });
+        if (e === 0) ep(bt * 1.4);
+        if (e === 3 || e === 5) ep(bt * 0.55);
+        // bass: root on 1 and 3, fifth on the and-of-2 and the and-of-4
+        if (e === 0 || e === 4) mnote("triangle", mf(this.B[bar]), t, 0.01, bt * 0.9, 0.13);
+        if (e === 3 || e === 7) mnote("triangle", mf(this.B[bar] + 7), t, 0.01, bt * 0.45, 0.1);
+        // soft kick, rim clicks, brushes
+        if (e === 0 || e === 5) mkick(t, 0.07);
+        if (e === 3 || e === 6) mnz(t, 0.035, 0.03, 2400, "bandpass");
+        mnz(t, e % 2 ? 0.012 : 0.018, 0.09, 5500);
+        // vibraphone tune (two slightly detuned sines for shimmer)
+        if (m > 0) {
+          mnote("sine", mf(m), t, 0.004, bt * 1.3, 0.045);
+          mnote("sine", mf(m) * 1.004, t, 0.004, bt * 1.1, 0.02);
+        }
+      },
+    },
+  });
   if (!MSTY[mStyle]) mStyle = "calm";
   let mCur = mStyle;
   /**
    * Pick what should be playing right now and switch if it changed:
-   * BATTLE while the Battle tab is open, PARTY on Friday, otherwise the
+   * BATTLE while the Battle tab is open, ELEVATOR in the Breakroom, PARTY on Friday, otherwise the
    * style chosen in Settings (which is never overwritten by these).
    */
   const musicPick = () => {
-    const w = tab === "battle" && !state.settings.bpause ? "battle" : friOn() ? "party" : mStyle;
+    const w = tab === "battle" && !state.settings.bpause ? "battle" : tab === "br" ? "elevator" : friOn() ? "party" : mStyle;
     if (w !== mCur) {
       mCur = w;
       musicStyle();
@@ -2460,10 +2507,14 @@ body.locked { overflow: hidden }
     );
   /** Flame + streak count (big = profile version with pips and a note). */
   function streakHtml(pid, big) {
-    const s = stats(pid).cur,
+    const st = stats(pid),
+      s = st.cur,
+      best = big ? `<div class="streak off px" style="margin-top:4px">🏆 LONGEST STREAK ${st.max}</div>` : "",
       note =
         '<div class="sub" style="margin:2px 0 0;font-size:.85em">Consecutive XP gains in one day. Resets on any XP loss or at midnight.</div>';
-    if (!s) return big ? '<div class="streak off px">💨 STREAK 0</div>' + note : "";
+    if (!s) return big ? '<div class="streak off px">💨 STREAK 0</div>' + best + note : "";
+    // board views: just the animated flame and the count
+    if (!big) return `<div class="streak sm${s >= 10 ? " hot" : ""}" title="Streak ${s}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span><span class="px snum">${s}</span></div>`;
     let h = `<div class="streak px${s >= 10 ? " hot" : ""}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span>STREAK ${s}`;
     if (big) {
       h += ' <span class="pips">';
@@ -2471,7 +2522,7 @@ body.locked { overflow: hidden }
         h += `<i class="${i <= s ? "on " : ""}${[1, 3, 5, 10].indexOf(i) >= 0 ? "m" : ""}"></i>`;
       h += "</span>";
     }
-    return h + "</div>" + (big ? note : "");
+    return h + "</div>" + best + (big ? note : "");
   }
 
   /* ==== 11. TOASTS (pop-up messages, shown one at a time) ================= */
@@ -2723,6 +2774,7 @@ body.locked { overflow: hidden }
        data/guilds        { items: { <id>: guild  + _i } }
        data/grave         { items: { <id>: headstone + _i } }
        data/buffs, data/dashScores, data/flapScores, data/trailRuns, data/trailFallen
+       data/likes, data/posts-<YYYY-MM>, data/comments-<YYYY-MM>   (Breakroom; split by month)
                           { items: { <id>: item } }
        log/<YYYY-MM>      { items: { <id>: quest-log entry } }  one doc per month
        battles/<YYYY-MM>  { items: { <id>: battle } }
@@ -2797,6 +2849,9 @@ body.locked { overflow: hidden }
     ["players", "guilds", "grave"].forEach((c) => s[c].forEach((x, i) => put("data/" + c, x.id, Object.assign({}, x, { _i: i }))));
     ["buffs", "dashScores", "flapScores", "trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => put("data/" + c, x.id, x)));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts), e.id, e));
+    s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts), x.id, x));
+    s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts), x.id, x));
+    s.likes.forEach((x) => put("data/likes", x.id, x));
     s.battles.forEach((b) => put("battles/" + fbMonth(b.ts), b.id, b));
     return L;
   }
@@ -2832,6 +2887,9 @@ body.locked { overflow: hidden }
       trailRuns: byTime(items("data/trailRuns")),
       trailFallen: byTime(items("data/trailFallen")),
       log: byTime(all("log/")),
+      posts: byTime(all("data/posts-")),
+      comments: byTime(all("data/comments-")),
+      likes: items("data/likes"),
       battles: byTime(all("battles/")),
     });
   }
@@ -3272,8 +3330,8 @@ body.locked { overflow: hidden }
     const T = state.title || "CUBICLE QUEST",
       te = $("#title"),
       se = $("#subtitle");
-    if (document.activeElement !== te) te.textContent = T;
-    if (document.activeElement !== se) se.textContent = state.sub || "Team XP tracker";
+    te.textContent = T;
+    se.textContent = state.sub || "Team XP tracker";
     document.title = T;
     friRender();
 
@@ -3295,6 +3353,7 @@ body.locked { overflow: hidden }
     renderTab();
     if (dash) dashBoard(); // Cubicle Dash open: show teammates' new scores as they arrive
     if (flap) flapBoard(); // same for Corporate Flyer
+    brWatch(); // Breakroom: tab badge + pop-up for new posts
 
     // Level-up toasts
     const lv = {};
@@ -3330,6 +3389,7 @@ body.locked { overflow: hidden }
     if (tab === "battle") renderBattle();
     if (tab === "grave") renderGrave();
     if (tab === "lb") renderLB();
+    if (tab === "br") renderBR();
   }
   /**
    * Switch tabs. The graveyard tab turns the rain on, and its "add a
@@ -3341,7 +3401,8 @@ body.locked { overflow: hidden }
       $("#graveForm").closest(".col").classList.add("cl");
     }
     tab = t;
-    musicPick(); // Battle tab plays battle music; leaving restores the previous style
+    musicPick(); // Battle tab plays battle music, Breakroom plays elevator music; leaving restores the previous style
+    if (t === "br" && $("#brCompose")) $("#brCompose").classList.add("cl"); // "Create a post" starts closed
     $$(".tb").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
     $$("section[id^=t-]").forEach((s) => (s.hidden = s.id !== "t-" + t));
     rainSet(t === "grave");
@@ -3528,7 +3589,7 @@ body.locked { overflow: hidden }
     if (b) {
       view = b.dataset.v;
       try {
-        localStorage.setItem("xpq_view", view);
+        localStorage.setItem("xpq_view2", view);
       } catch (x) {}
       render();
     }
@@ -3745,49 +3806,6 @@ body.locked { overflow: hidden }
     const x = e.target.closest("[data-prof]");
     if (x) openProfile(x.dataset.prof);
   });
-  // Header title/subtitle: pencil makes them editable; Enter or blur saves
-  $("#subtitle").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      e.target.blur();
-    }
-  });
-  $(".hdr").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-pen]");
-    if (!b) return;
-    const el = $("#" + b.dataset.pen);
-    el.contentEditable = "true";
-    el.focus();
-    const r = document.createRange();
-    r.selectNodeContents(el);
-    const s = getSelection();
-    s.removeAllRanges();
-    s.addRange(r);
-  });
-  $("#subtitle").addEventListener("blur", (e) => {
-    e.target.contentEditable = "false";
-    const v = e.target.textContent.trim().slice(0, 80);
-    if (v !== (state.sub || "Team XP tracker")) {
-      state.sub = v;
-      persist();
-    }
-    render();
-  });
-  $("#title").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      e.target.blur();
-    }
-  });
-  $("#title").addEventListener("blur", (e) => {
-    e.target.contentEditable = "false";
-    const v = e.target.textContent.trim().slice(0, 40);
-    if (v && v !== (state.title || "CUBICLE QUEST")) {
-      state.title = v;
-      persist();
-    }
-    render();
-  });
   // Corner buttons
   $("#btnFri").addEventListener("click", () => {
     const on = !friOn();
@@ -3842,13 +3860,12 @@ body.locked { overflow: hidden }
       const ed = !!gedit[g.id],
         mem = state.players.filter((p) => g.members.indexOf(p.id) >= 0);
       h += `<div class="box gd" data-g="${g.id}"><div><div class="banner" style="--bc:${okc(g.bc, "#3e8bff")};--tc:${okc(g.tc, okc(g.bc, "#3e8bff"))};--bp:${BP[g.bs] || BP.pennant}"><div class="bi"></div><div class="shield" style="--sc:${okc(g.sc, "#e5484d")}">${crestHtml(g.crest)}</div><span class="px">${esc(g.name)}</span></div></div><div>
- <div class="row2"><h2 class="px" style="margin:0">${esc(g.name)}</h2><button class="ghost px" style="font-size:9px" data-gedit="1">${ed ? "DONE" : "✎ EDIT"}</button></div>
+ <div class="row2">${ed ? `<input data-gf="name" class="px gname-in" maxlength="24" placeholder="Guild name" value="${qa(g.name)}" aria-label="Guild name">` : `<h2 class="px" style="margin:0">${esc(g.name)}</h2>`}<button class="ghost px" style="font-size:9px" data-gedit="1">${ed ? "DONE" : "✎ EDIT"}</button></div>
  <div class="px lab">MISSION</div>${ed ? `<textarea data-gd="1" rows="3" maxlength="400" placeholder="What is this guild about?" style="width:100%;resize:vertical">${esc(g.desc || "")}</textarea>` : `<div style="white-space:pre-wrap;margin-bottom:4px">${g.desc ? esc(g.desc) : '<span class="sub">No mission written yet. Press Edit to add one.</span>'}</div>`}
  <div class="px lab">MEMBERS</div>${mem.length ? `<div class="pick">${mem.map((p) => `<span class="chip">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : '<div class="sub" style="margin:0">No members yet.</div>'}
  ${
    ed
-     ? `<div class="px lab">NAME</div><input data-gf="name" maxlength="24" placeholder="Guild name" value="${qa(g.name)}">
- <div class="px lab">COAT OF ARMS</div><div class="eg2">${CRESTS2.map((c) => `<span data-gc="${c}" class="${c === g.crest ? "on" : ""}">${crestHtml(c)}</span>`).join("")}</div>
+     ? `<div class="px lab">COAT OF ARMS</div><div class="eg2">${CRESTS2.map((c) => `<span data-gc="${c}" class="${c === g.crest ? "on" : ""}">${crestHtml(c)}</span>`).join("")}</div>
  <div class="px lab">COLORS</div>${gsw("sc", g, "SHIELD")}${gsw("bc", g, "BANNER")}${gsw("tc", g, "BANNER TRIM")}<div style="border-top:2px dashed var(--hl)"></div><div class="px lab">BANNER STYLE</div><div class="pick">${Object.keys(
    BP,
  )
@@ -3914,6 +3931,14 @@ body.locked { overflow: hidden }
       persist();
       render();
     }
+  });
+  $("#guilds").addEventListener("input", (e) => {
+    if (!e.target.dataset.gf) return;
+    const bn = e.target.closest("[data-g]").querySelector(".banner > span.px");
+    if (bn) bn.textContent = e.target.value;
+  });
+  $("#guilds").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.dataset.gf) e.target.blur();
   });
   // Guild free color pickers, and remembering which color pickers are open
   $("#guilds").addEventListener("change", (e) => {
@@ -4209,7 +4234,6 @@ body.locked { overflow: hidden }
       ${charSec(p, ed)}
       <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
       <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 TASK LOG (${ents.length})</h2>
-      <div class="sub" style="margin:0 0 6px">Tick lines (or SELECT ALL with a filter, e.g. ⚔ BATTLES + TODAY) and delete them together. Deleting a battle line also takes that battle off both fighters’ W/L. Edit wording in the main Quest Log.</div>
       <div id="pLogTools">${logToolsHtml("prof", pRows)}</div>
       <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
       ${ed ? `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="remove">REMOVE PLAYER</button></div>` : ""}`;
@@ -4496,7 +4520,7 @@ body.locked { overflow: hidden }
     const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
 <details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE: ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
       .map((k) => `<span class="chip${mStyle === k ? " on" : ""}" data-ms="${k}">${MSTY[k].n}</span>`)
-      .join("")}</div><div class="sub" style="margin:0 0 6px">The Battle tab plays BATTLE and Friday mode plays PARTY while they’re on, then your choice comes back.</div></details>
+      .join("")}</div><div class="sub" style="margin:0 0 6px">The Battle tab plays BATTLE, the Breakroom plays ELEVATOR and Friday mode plays PARTY while they’re on, then your choice comes back.</div></details>
 <div class="px lab">CHIME VOLUME (SOUND EFFECTS): <span id="volv">${vol}</span> / 10 (0 = SILENT)</div><input type="range" min="0" max="10" step="1" id="volr" value="${vol}">
 <details class="cdet" data-dk="s:chime"${openDet.has("s:chime") ? " open" : ""}><summary><span class="px lab">CHIME STYLE: ${PACKS[pack][0]}</span></summary><div class="pick" style="margin:6px 0">${CHIME_ORDER
       .map((k) => `<span class="chip${pack === k ? " on" : ""}" data-pk="${k}">${PACKS[k][0]}</span>`)
@@ -4514,6 +4538,8 @@ body.locked { overflow: hidden }
       : "";
     const admin = adminOn
       ? `${saveBox}
+<div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE QUEST")}" style="width:100%">
+<div class="px lab">SUBHEADING ${savedTag("sub")}</div><input data-tset="sub" maxlength="80" value="${qa(state.sub || "Team XP tracker")}" style="width:100%">
 <div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
@@ -4526,13 +4552,18 @@ body.locked { overflow: hidden }
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
 </details>
-<div class="px lab">RETALLY WINS &amp; LOSSES</div>
+<details class="cdet" data-dk="s:retally"${openDet.has("s:retally") ? " open" : ""}><summary><span class="px lab">🔄 RETALLY WINS &amp; LOSSES${orphAll ? ` · ${orphAll} TO REMOVE` : ""}</span></summary>
 ${state.players
       .map((P) => [P, orphanBattles(P.id).length, bstats(P.id)])
       .map(([P, n, b]) => `<div class="brow"><span>${miniHtml(P)} ${esc(P.name)} · ${b.w} W · ${b.l} L${n ? ` · <b style="color:#e5484d">${n} to remove</b>` : ""}</span><button class="ghost px tiny" data-retallyone="${P.id}"${n ? "" : " disabled"}>🔄 RETALLY</button></div>`)
       .join("")}
 <div class="row2" style="justify-content:flex-start;margin-top:6px"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
 <div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} (Battles fought while “Battles give XP” was off never had log lines, so retally would remove them too.)</div>
+</details>
+<details class="cdet" data-dk="s:ann"${openDet.has("s:ann") ? " open" : ""}><summary><span class="px lab">📢 MAKE AN ANNOUNCEMENT</span></summary>
+<input id="annTitle" maxlength="80" placeholder="Header" value="${qa(annDraft.t)}" autocomplete="off" style="width:100%;margin:6px 0">
+<textarea id="annBody" maxlength="1000" rows="3" placeholder="Announcement text" style="width:100%;resize:vertical">${esc(annDraft.b)}</textarea>
+<div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px tiny" data-annpost="1">📢 POST ANNOUNCEMENT</button><span class="sub" style="margin:0">Shows in the Breakroom for everyone.</span></div></details>
 <div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>`
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
 <div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
@@ -4620,6 +4651,25 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   );
   $("#smod").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.id === "adminPw") adminTry();
+    if (e.key === "Enter" && e.target.dataset.tset) e.target.blur();
+  });
+  // Admin: page title and subheading (shown at the top of the page for everyone)
+  $("#smod").addEventListener("change", (e) => {
+    const k = e.target.dataset.tset;
+    if (!k || !adminOn) return;
+    const v = e.target.value.trim().slice(0, k === "title" ? 40 : 80);
+    if (k === "title") state.title = v || "CUBICLE QUEST";
+    else state.sub = v;
+    savedKey = k;
+    clearTimeout(savedT);
+    savedT = setTimeout(() => {
+      savedKey = null;
+      if ($("#smod").classList.contains("open")) drawSettings();
+    }, 4000);
+    persist();
+    render();
+    drawSettings();
+    toast(k === "title" ? "✓ Title saved" : "✓ Subheading saved");
   });
   $("#smod").addEventListener("change", (e) => {
     const t = e.target,
@@ -7458,6 +7508,325 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && $("#gmod").classList.contains("open")) $("#gmod").classList.remove("open");
+  });
+
+  /* ==== 21d. BREAKROOM (message board) ======================================
+     Posts with a header and a body, likes, and one level of comments.
+     Pick who you're posting as (remembered per browser, like everything
+     else there are no logins). Admin posts announcements from Admin
+     Settings; they carry a 📢. Each post collapses to its header, which
+     always shows 👍 likes and 💬 comments.
+       state.posts:    [{ id, pid, name, title, body, ts, ann, edited }]
+       state.comments: [{ id, post, pid, name, body, ts }]
+       state.likes:    [{ id: "L<target>_<pid>", t: target id, pid, ts }]
+     Likes and comments are separate items so two people liking or
+     commenting at the same moment never overwrite each other.
+     Per browser: xpq_br_pid (posting as), xpq_br_sort, xpq_br_col
+     (collapsed posts), xpq_br_seen (newest post seen, for the tab badge). */
+  const BR_SORTS = [["new", "NEWEST"], ["old", "OLDEST"], ["liked", "MOST LIKED"]];
+  let brPid = lbGet("xpq_br_pid", ""),
+    brSort = lbGet("xpq_br_sort", "new"),
+    brCol = new Set(),
+    brSeen = +lbGet("xpq_br_seen", "0") || 0,
+    brEdit = null, // post being edited
+    brDel = null, // post or comment waiting for a second tap to delete
+    brKnown = null; // post ids already seen this session (for "new post" toasts)
+  const brLikersOpen = new Set(); // posts showing their "who liked" list
+  const brDrafts = {}; // unsent comment / edit text, kept across redraws
+  try {
+    brCol = new Set(JSON.parse(lbGet("xpq_br_col", "[]")));
+  } catch (e) {}
+  if (!BR_SORTS.some((x) => x[0] === brSort)) brSort = "new";
+
+  const brMe = () => state.players.find((p) => p.id === brPid);
+  const brLikes = (id) => state.likes.filter((l) => l.t === id);
+  const brLiked = (id) => !!brPid && state.likes.some((l) => l.t === id && l.pid === brPid);
+  const brComments = (id) => state.comments.filter((c) => c.post === id).sort((a, b) => a.ts - b.ts);
+  /** "just now", "5m", "3h", "2d", then a date. */
+  function brAgo(ts) {
+    const s = (Date.now() - ts) / 1000;
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + "m ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h ago";
+    if (s < 7 * 86400) return Math.floor(s / 86400) + "d ago";
+    return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+  /** Who wrote it: current avatar and name if the player still exists. */
+  function brWho(x) {
+    if (x.ann) return '<span class="brann px">📢 ANNOUNCEMENT</span>';
+    const p = state.players.find((q) => q.id === x.pid);
+    return `${p ? miniHtml(p) : '<span class="mini"></span>'} <b>${esc(p ? p.name : x.name || "?")}</b>`;
+  }
+  const brMine = (x) => adminOn || (!!brPid && x.pid === brPid);
+
+  /* ---------- the tab ---------- */
+  function renderBR() {
+    // composer: drawn once, then only the "post as" list is refreshed (so typing survives redraws)
+    if (!$("#brPost")) {
+      $("#brTop").innerHTML = `<div class="box col cl" id="brCompose"><h2 class="px" style="margin:0">✏️ CREATE A POST</h2>
+<div class="row2" style="justify-content:flex-start;margin:10px 0 8px"><label class="px lab" style="margin:0" for="brWho">POSTING AS</label><select id="brWho"></select></div>
+<input id="brTitle" maxlength="80" placeholder="Header" autocomplete="off" style="width:100%;margin-bottom:8px">
+<textarea id="brBody" maxlength="1000" rows="3" placeholder="What's on your mind?" style="width:100%;resize:vertical"></textarea>
+<div class="row2" style="margin:6px 0 0"><span class="sub" style="margin:0"><span id="brCount">0</span>/1000</span><span><span id="brMsg" class="px" role="alert" style="font-size:9px;color:#e5484d;margin-right:8px"></span><button class="px" id="brPost">POST</button></span></div></div>
+<div class="pick brsort" id="brSortBar"></div>`;
+    }
+    if (!state.players.some((p) => p.id === brPid)) brPid = state.players[0] ? state.players[0].id : "";
+    const opts = state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    if ($("#brWho").innerHTML !== opts) $("#brWho").innerHTML = opts;
+    $("#brPost").disabled = !state.players.length;
+    $("#brSortBar").innerHTML = BR_SORTS.map(([k, n]) => `<span class="chip${brSort === k ? " on" : ""}" data-brsort="${k}">${n}</span>`).join("");
+
+    // feed (keep the focused box and its cursor through the redraw)
+    const fe = document.activeElement,
+      fk = fe && fe.dataset && fe.dataset.brd,
+      fs = fk ? [fe.selectionStart, fe.selectionEnd] : null;
+    const nl = (id) => brLikes(id).length;
+    const posts = state.posts.slice().sort((a, b) => (brSort === "old" ? a.ts - b.ts : brSort === "liked" ? nl(b.id) - nl(a.id) || b.ts - a.ts : b.ts - a.ts));
+    $("#brFeed").innerHTML = posts.length
+      ? posts.map(brPostHtml).join("")
+      : '<div class="box sub">No posts yet. Say hello!</div>';
+    if (fk) {
+      const el = $(`[data-brd="${fk}"]`);
+      if (el) {
+        el.focus();
+        try {
+          el.setSelectionRange(fs[0], fs[1]);
+        } catch (e) {}
+      }
+    }
+    // everything currently here counts as seen
+    const newest = state.posts.reduce((m, x) => Math.max(m, x.ts), 0);
+    if (newest > brSeen) {
+      brSeen = newest;
+      lbSet("xpq_br_seen", brSeen);
+    }
+    brBadge();
+  }
+  function brPostHtml(x) {
+    const nL = brLikes(x.id).length,
+      cs = brComments(x.id),
+      col = brCol.has(x.id),
+      ed = brEdit === x.id;
+    const counts = `<span class="brct">👍 ${nL}</span><span class="brct">💬 ${cs.length}</span>`;
+    let h = `<div class="box brpost${x.ann ? " ann" : ""}${col ? " cl" : ""}" data-post="${x.id}">
+<div class="brhead" data-brtoggle="1" title="${col ? "Show post" : "Collapse to the header"}"><span class="brcaret" aria-hidden="true"></span><span class="px brtitle">${x.ann ? "📢 " : ""}${esc(x.title)}</span><span class="brcounts">${counts}</span></div>`;
+    if (col) return h + "</div>";
+    h += `<div class="brmeta">${brWho(x)} · <span class="sub">${brAgo(x.ts)}${x.edited ? " · edited" : ""}</span></div>`;
+    if (ed)
+      h += `<input data-brd="et-${x.id}" maxlength="80" value="${qa(brDrafts["et-" + x.id] ?? x.title)}" style="width:100%;margin:8px 0">
+<textarea data-brd="eb-${x.id}" maxlength="1000" rows="4" style="width:100%;resize:vertical">${esc(brDrafts["eb-" + x.id] ?? x.body)}</textarea>
+<div class="row2" style="margin:6px 0 0;justify-content:flex-start"><button class="px tiny" data-bredsave="${x.id}">SAVE</button><button class="ghost px tiny" data-bredcancel="1">CANCEL</button></div>`;
+    else h += x.body ? `<div class="brbody">${esc(x.body)}</div>` : "";
+    const mine = brMine(x);
+    h += `<div class="bracts"><button class="ghost px tiny${brLiked(x.id) ? " on" : ""}" data-brlike="${x.id}"${brPid ? "" : " disabled"}>👍 ${brLiked(x.id) ? "LIKED" : "LIKE"}</button>
+${mine && !ed ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
+${mine ? `<button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? "TAP AGAIN TO DELETE" : "🗑 DELETE"}</button>` : ""}</div>`;
+    const likers = brLikes(x.id)
+      .map((l) => (state.players.find((p) => p.id === l.pid) || {}).name)
+      .filter(Boolean);
+    if (likers.length) {
+      const open = brLikersOpen.has(x.id);
+      h += `<div class="brlikers"><button class="linkbtn" data-brwholiked="${x.id}" aria-expanded="${open}">${open ? "▾ Hide who liked" : `▸ Show who liked (${likers.length})`}</button>${open ? `<div class="sub" style="margin:2px 0 0">${esc(likers.join(", "))}</div>` : ""}</div>`;
+    }
+    // comments (one level)
+    h += `<div class="brcomments">${cs
+      .map((c) => {
+        const n = brLikes(c.id).length;
+        return `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${esc(c.body)}</div>
+<div class="bracts"><button class="ghost px tiny${brLiked(c.id) ? " on" : ""}" data-brlike="${c.id}"${brPid ? "" : " disabled"}>👍 ${n || ""}</button>${brMine(c) ? `<button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button>` : ""}</div></div>`;
+      })
+      .join("")}
+<div class="brreply">${state.players.length ? `<select data-brwho="1" aria-label="Comment as" title="Comment as">${state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}<input data-brd="c-${x.id}" maxlength="300" placeholder="${brPid ? "Write a comment" : "Add a player to comment"}" value="${qa(brDrafts["c-" + x.id] || "")}" autocomplete="off"><button class="px tiny" data-brcomment="${x.id}"${brPid ? "" : " disabled"}>💬 COMMENT</button></div></div>`;
+    return h + "</div>";
+  }
+  /** "BREAKROOM (3)" when there are posts newer than the last one seen in this browser. */
+  function brBadge() {
+    const b = $('.tb[data-t="br"]');
+    if (!b) return;
+    const n = tab === "br" ? 0 : state.posts.filter((x) => x.ts > brSeen && x.pid !== brPid).length;
+    b.textContent = n ? `BREAKROOM (${n})` : "BREAKROOM";
+  }
+  /** After every render: badge, plus a pop-up when someone else posts while you're here. */
+  function brWatch() {
+    const ids = new Set(state.posts.map((x) => x.id));
+    if (brKnown && SAVE)
+      state.posts
+        .filter((x) => !brKnown.has(x.id) && x.pid !== brPid && Date.now() - x.ts < 120000)
+        .forEach((x) => toast(`${x.ann ? "📢 ANNOUNCEMENT" : "☕ NEW BREAKROOM POST"}<br>${esc(x.title)}`));
+    brKnown = ids;
+    brBadge();
+  }
+
+  /* ---------- actions ---------- */
+  function brNew(title, body, ann) {
+    const p = brMe();
+    state.posts.push({ id: uid(), pid: ann ? null : p.id, name: ann ? "Announcement" : p.name, title, body, ts: Date.now(), ann: !!ann });
+    brKnown && brKnown.add(state.posts[state.posts.length - 1].id);
+    persist();
+    render();
+  }
+  function brToggleLike(id) {
+    if (!brPid) return;
+    const lid = "L" + id + "_" + brPid,
+      i = state.likes.findIndex((l) => l.id === lid);
+    if (i >= 0) state.likes.splice(i, 1);
+    else state.likes.push({ id: lid, t: id, pid: brPid, ts: Date.now() });
+    persist();
+    render();
+  }
+  function brRemove(id) {
+    const post = state.posts.find((x) => x.id === id);
+    if (post) {
+      const cids = new Set(brComments(id).map((c) => c.id));
+      state.posts = state.posts.filter((x) => x.id !== id);
+      state.comments = state.comments.filter((c) => c.post !== id);
+      state.likes = state.likes.filter((l) => l.t !== id && !cids.has(l.t));
+    } else {
+      state.comments = state.comments.filter((c) => c.id !== id);
+      state.likes = state.likes.filter((l) => l.t !== id);
+    }
+    brDel = null;
+    persist();
+    render();
+  }
+
+  $("#brTop").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.id === "brPost") {
+      const title = $("#brTitle").value.trim(),
+        body = $("#brBody").value.trim();
+      if (!brMe()) return ($("#brMsg").textContent = "ADD A PLAYER FIRST");
+      if (!title) {
+        $("#brMsg").textContent = "ADD A HEADER";
+        return $("#brTitle").focus();
+      }
+      $("#brMsg").textContent = "";
+      $("#brTitle").value = "";
+      $("#brBody").value = "";
+      $("#brCount").textContent = "0";
+      brNew(title, body, false);
+      sfx("xp");
+      return;
+    }
+    const s = t.closest("[data-brsort]");
+    if (s) {
+      brSort = s.dataset.brsort;
+      lbSet("xpq_br_sort", brSort);
+      renderBR();
+    }
+  });
+  $("#brTop").addEventListener("input", (e) => {
+    if (e.target.id === "brBody") $("#brCount").textContent = e.target.value.length;
+    if (e.target.id === "brTitle" || e.target.id === "brBody") $("#brMsg").textContent = "";
+  });
+  $("#brTop").addEventListener("change", (e) => {
+    if (e.target.id !== "brWho") return;
+    brPid = e.target.value;
+    lbSet("xpq_br_pid", brPid);
+    renderBR();
+  });
+  $("#brFeed").addEventListener("input", (e) => {
+    if (e.target.dataset.brd) brDrafts[e.target.dataset.brd] = e.target.value;
+  });
+  // "Comment as" (it's the same identity as "Posting as", so likes and edits follow it too)
+  $("#brFeed").addEventListener("change", (e) => {
+    if (!e.target.dataset.brwho) return;
+    brPid = e.target.value;
+    lbSet("xpq_br_pid", brPid);
+    renderBR();
+  });
+  $("#brFeed").addEventListener("keydown", (e) => {
+    const k = e.target.dataset.brd;
+    if (e.key === "Enter" && k && k.indexOf("c-") === 0) {
+      e.preventDefault();
+      const b = e.target.parentElement.querySelector("[data-brcomment]");
+      if (b) b.click();
+    }
+  });
+  $("#brFeed").addEventListener("click", (e) => {
+    const t = e.target,
+      q = (a) => t.closest(`[${a}]`);
+    let el;
+    if ((el = q("data-brtoggle"))) {
+      const id = el.closest("[data-post]").dataset.post;
+      brCol.has(id) ? brCol.delete(id) : brCol.add(id);
+      lbSet("xpq_br_col", JSON.stringify([...brCol]));
+      return renderBR();
+    }
+    if ((el = q("data-brlike"))) return brToggleLike(el.dataset.brlike);
+    if ((el = q("data-brwholiked"))) {
+      const id = el.dataset.brwholiked;
+      brLikersOpen.has(id) ? brLikersOpen.delete(id) : brLikersOpen.add(id);
+      return renderBR();
+    }
+    if ((el = q("data-brcomment"))) {
+      const id = el.dataset.brcomment,
+        key = "c-" + id,
+        v = (brDrafts[key] || "").trim(),
+        p = brMe();
+      if (!v || !p) return;
+      state.comments.push({ id: uid(), post: id, pid: p.id, name: p.name, body: v.slice(0, 300), ts: Date.now() });
+      delete brDrafts[key];
+      persist();
+      render();
+      return;
+    }
+    if ((el = q("data-bredit"))) {
+      brEdit = el.dataset.bredit;
+      return renderBR();
+    }
+    if (q("data-bredcancel")) {
+      delete brDrafts["et-" + brEdit];
+      delete brDrafts["eb-" + brEdit];
+      brEdit = null;
+      return renderBR();
+    }
+    if ((el = q("data-bredsave"))) {
+      const x = state.posts.find((y) => y.id === el.dataset.bredsave);
+      if (!x) return;
+      const title = (brDrafts["et-" + x.id] ?? x.title).trim(),
+        body = (brDrafts["eb-" + x.id] ?? x.body).trim();
+      if (!title) return;
+      Object.assign(x, { title: title.slice(0, 80), body: body.slice(0, 1000), edited: Date.now() });
+      delete brDrafts["et-" + x.id];
+      delete brDrafts["eb-" + x.id];
+      brEdit = null;
+      persist();
+      render();
+      return;
+    }
+    if ((el = q("data-brdel"))) {
+      const id = el.dataset.brdel;
+      if (brDel !== id) {
+        brDel = id;
+        renderBR();
+        setTimeout(() => {
+          if (brDel === id) {
+            brDel = null;
+            if (tab === "br") renderBR();
+          }
+        }, 3000);
+        return;
+      }
+      brRemove(id);
+    }
+  });
+
+  /* ---------- admin: announcements (Settings → Admin Settings, at the bottom) ---------- */
+  const annDraft = { t: "", b: "" };
+  $("#smod").addEventListener("input", (e) => {
+    if (e.target.id === "annTitle") annDraft.t = e.target.value;
+    if (e.target.id === "annBody") annDraft.b = e.target.value;
+  });
+  $("#smod").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-annpost]") || !adminOn) return;
+    const title = annDraft.t.trim(),
+      body = annDraft.b.trim();
+    if (!title) return toast("Add a header for the announcement");
+    brNew(title.slice(0, 80), body.slice(0, 1000), true);
+    annDraft.t = annDraft.b = "";
+    drawSettings();
+    toast("📢 Announcement posted in the Breakroom");
   });
 
   /* ==== 22. STARTUP ====================================================== */
