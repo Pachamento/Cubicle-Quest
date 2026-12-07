@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <!--
   CUBICLE QUEST · team XP tracker
@@ -996,7 +997,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 f";
+  const APP_VERSION = "2026-12-07 g";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3725,7 +3726,7 @@ body.locked { overflow: hidden }
                         the sign-in layout (the old data is left untouched)
        NEW SAVE FILE    owner admins
      Reopening the page goes straight back into the last file opened.     */
-  let acView = "busy", // email | signin | create | verify | files | join | upgrade | newfile | busy
+  let acView = "busy", // email | signin | create | verify | link | files | join | upgrade | newfile | busy
     acBack = "signin", // where an error on the busy screen returns to
     acErr = "",
     acNote = "",
@@ -3760,6 +3761,7 @@ body.locked { overflow: hidden }
     if (/operation-not-allowed/.test(c)) return "EMAIL SIGN-IN IS OFF IN FIREBASE (AUTHENTICATION > SIGN-IN METHOD > EMAIL/PASSWORD)";
     if (/user-disabled/.test(c)) return "THIS ACCOUNT HAS BEEN TURNED OFF";
     if (/missing-email|requires-recent-login/.test(c)) return "PLEASE SIGN IN AGAIN";
+    if (/expired-action-code|invalid-action-code/.test(c)) return "THIS LINK HAS EXPIRED OR WAS ALREADY USED";
     if (/permission-denied/.test(c)) return "NOT ALLOWED (ARE THE NEW SECURITY RULES PUBLISHED?)";
     return esc(String((e && e.message) || e || "SOMETHING WENT WRONG").slice(0, 160)).toUpperCase();
   }
@@ -3797,6 +3799,7 @@ body.locked { overflow: hidden }
       h = `<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam). This screen carries on by itself once you have, or press CONTINUE.</div>
 <button class="px acgo" data-ac="verified" style="width:100%">CONTINUE</button>${err}${note}
 <div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">USE A DIFFERENT EMAIL</button></div>`;
+    else if (acView === "link") h = acLinkHtml() + err;
     else if (acView === "files") h = who + acFilesHtml() + err + note;
     else if (acView === "join") h = who + acJoinHtml() + err;
     else if (acView === "upgrade") h = who + acUpHtml() + err;
@@ -3877,12 +3880,20 @@ body.locked { overflow: hidden }
     $("#gate").hidden = false;
     acBusy("LOADING…");
     fbInit()
-      .then(() =>
+      .then(() => {
+        if (acLink) acLinkShow();
         acAuth().onAuthStateChanged((u) => {
           if (SAVE) {
             if (!u) location.reload(); // signed out in another tab
             return;
           }
+          if (!acLink) acAuthNext(u); // an email link is handled first
+        });
+      })
+      .catch((e) => acBusy("COULDN’T REACH FIREBASE<br>" + acErrText(e)));
+  }
+  /** Who's signed in decides the screen: email step, check-your-email, or the save files. */
+  function acAuthNext(u) {
           acErr = "";
           if (u && (u.isAnonymous || !u.email)) return acAuth().signOut(); // left over from the old version's automatic sign-in: not an account
           if (!u) {
@@ -3903,9 +3914,99 @@ body.locked { overflow: hidden }
             return acPollStart();
           }
           acSignedIn(u);
-        }),
-      )
-      .catch((e) => acBusy("COULDN’T REACH FIREBASE<br>" + acErrText(e)));
+  }
+
+  /* ---- links in Firebase's emails, opened on this page ----------------------
+     Firebase console > Authentication > Templates > Customize action URL set
+     to this site's address makes the verify and reset-password links open
+     here (…/?mode=verifyEmail&oobCode=…). Nothing is used up until the person
+     presses the button: work email systems open every link to scan it, and
+     on Firebase's own page that used the one-time link before the person got
+     there ("expired or already used").                                    */
+  let acLink = null; // { mode, code, email, step }
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("mode") && q.get("oobCode")) acLink = { mode: q.get("mode"), code: q.get("oobCode") };
+  } catch (e) {}
+  /** Finished with the link: take it out of the address bar and carry on as usual. */
+  function acLinkDone(note) {
+    acLink = null;
+    try {
+      history.replaceState(null, "", location.pathname + location.hash);
+    } catch (e) {}
+    acErr = "";
+    acView = "busy";
+    acAuthNext(acAuth().currentUser);
+    if (note && (acView === "email" || acView === "signin" || acView === "verify")) {
+      acNote = note;
+      acDraw();
+    }
+  }
+  async function acLinkShow() {
+    acView = "link";
+    if (acLink.mode === "resetPassword")
+      try {
+        acLink.email = await acAuth().verifyPasswordResetCode(acLink.code); // only checks the link; doesn't use it up
+      } catch (e) {
+        acLink.bad = true;
+      }
+    acDraw();
+  }
+  function acLinkHtml() {
+    const L = acLink,
+      done = (t) => `<div class="px lab" style="text-align:center;margin:0 0 12px">${t}</div>`;
+    if (L.bad)
+      return `${done("⚠ THIS LINK DIDN’T WORK")}<div class="sub" style="text-align:center;margin:0 0 12px">It has expired or was already used. Sign in and ask for a new one: RESEND EMAIL on the Check your email screen, or FORGOT PASSWORD.</div>
+<button class="px acgo" data-ac="linkskip" style="width:100%">GO TO SIGN IN</button>`;
+    if (L.mode === "verifyEmail")
+      return `${done("✉ VERIFY YOUR EMAIL")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to finish setting up your Cubicle Quest account.</div>
+<button class="px acgo" data-ac="linkgo" style="width:100%">VERIFY MY EMAIL</button>`;
+    if (L.mode === "resetPassword")
+      return `${done("🔑 CHOOSE A NEW PASSWORD")}<div class="acwho"><span>${esc(L.email || "")}</span></div>
+<label class="px lab" for="acPw">NEW PASSWORD (AT LEAST 8 CHARACTERS)</label><input id="acPw" type="password" autocomplete="new-password" style="width:100%;margin:0 0 10px">
+<label class="px lab" for="acPw2">NEW PASSWORD AGAIN</label><input id="acPw2" type="password" autocomplete="new-password" style="width:100%;margin:0 0 10px">
+<button class="px acgo" data-ac="linkgo" style="width:100%">SAVE NEW PASSWORD</button>`;
+    return `${done("✉ CONFIRM")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to confirm the change to your account.</div><button class="px acgo" data-ac="linkgo" style="width:100%">CONFIRM</button>`;
+  }
+  /** The button on a link screen: only now is the one-time link used. */
+  async function acLinkGo() {
+    const L = acLink,
+      A = acAuth();
+    try {
+      if (L.mode === "resetPassword") {
+        const pw = ($("#acPw") || {}).value || "",
+          pw2 = ($("#acPw2") || {}).value || "";
+        acErr = pw.length < 8 ? "USE AT LEAST 8 CHARACTERS" : pw !== pw2 ? "THE TWO PASSWORDS DON’T MATCH" : "";
+        if (acErr) return acDraw();
+        acBusy("SAVING…");
+        await A.confirmPasswordReset(L.code, pw);
+        if (L.email) {
+          acEmailV = L.email;
+          acKeep.acEmail = L.email;
+        }
+        acKeep.acPw = acKeep.acPw2 = "";
+        acLinkDone("✓ Password changed. Sign in with your new password.");
+        if (acView === "email") {
+          acView = "signin";
+          acDraw();
+        }
+        return;
+      }
+      acBusy("VERIFYING…");
+      await A.applyActionCode(L.code);
+      const u = A.currentUser;
+      if (u) {
+        // signed in on this browser too: carry straight on
+        await u.reload();
+        if (A.currentUser.emailVerified) await A.currentUser.getIdToken(true);
+      }
+      acLinkDone(L.mode === "verifyEmail" ? "✓ Email verified. Sign in to carry on (the tab you signed up in carries on by itself)." : "✓ Done. Sign in to carry on.");
+    } catch (e) {
+      if (/expired-action-code|invalid-action-code/.test(String((e && e.code) || ""))) L.bad = true;
+      else acErr = acErrText(e);
+      acView = "link";
+      acDraw();
+    }
   }
   /** On the verify screen: notice the clicked link without a button press. */
   function acPollStart() {
@@ -4297,6 +4398,8 @@ body.locked { overflow: hidden }
         return acSignedIn(u);
       }
       if (a === "signout") return acSignOut();
+      if (a === "linkgo") return acLinkGo();
+      if (a === "linkskip") return acLinkDone();
       if (a === "code") return acCodeLookup(acCode(val("acCode")));
       if (a === "newchar") {
         acJoin.newChar = true;
@@ -10256,3 +10359,5 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
 </script>
 </body>
 </html>
+
+</body></html>
