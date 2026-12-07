@@ -150,6 +150,8 @@ button.ico[data-badge]::after { content: attr(data-badge); position: absolute; t
 .acroster .chip, .acicons span { cursor: pointer }
 .acicons { margin: 0 0 10px }
 #gate .sub { font-size: .8em; line-height: 1.5 }
+.acwho { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 10px; border: 3px solid var(--line); background: var(--bg); word-break: break-all }
+.acrem { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .9em }
 button.ico.on { background: var(--gold); color: var(--og) }
 button.ico.txt { width: auto; padding: 0 12px; font-size: 9px; line-height: 1.3; white-space: nowrap } /* FRIDAY MODE */
 #title, #subtitle { outline: none; border-bottom: 2px dashed transparent }
@@ -994,7 +996,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 e";
+  const APP_VERSION = "2026-12-07 f";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3723,7 +3725,7 @@ body.locked { overflow: hidden }
                         the sign-in layout (the old data is left untouched)
        NEW SAVE FILE    owner admins
      Reopening the page goes straight back into the last file opened.     */
-  let acView = "busy", // signin | create | forgot | verify | files | join | upgrade | newfile | busy
+  let acView = "busy", // email | signin | create | verify | files | join | upgrade | newfile | busy
     acBack = "signin", // where an error on the busy screen returns to
     acErr = "",
     acNote = "",
@@ -3732,6 +3734,15 @@ body.locked { overflow: hidden }
     acUp = null, // upgrade screen: { pick, again, msg, done, fid, fname }
     acWatch = []; // listeners on this account's pending requests
   const acKeep = {}; // typed values, kept across redraws
+  // Sign in is two steps: email (with "remember my email"), then password.
+  let acEmailV = "", // the email being signed in with
+    acRemember = true, // keep it on this device for next time
+    acIn = false, // signed in and past the verify screen (runs once)
+    acPoll = 0; // checks for a clicked verification link
+  try {
+    acEmailV = localStorage.getItem("xpq_email") || "";
+    acRemember = localStorage.getItem("xpq_email_rem") !== "0";
+  } catch (e) {}
   const acAuth = () => firebase.auth(),
     acDb = () => firebase.firestore();
   /** A join code as typed → stored form (upper case, no spaces). */
@@ -3746,6 +3757,9 @@ body.locked { overflow: hidden }
     if (/weak-password/.test(c)) return "USE AT LEAST 8 CHARACTERS";
     if (/too-many-requests/.test(c)) return "TOO MANY TRIES: WAIT A FEW MINUTES";
     if (/network/.test(c)) return "NO CONNECTION: CHECK THE INTERNET";
+    if (/operation-not-allowed/.test(c)) return "EMAIL SIGN-IN IS OFF IN FIREBASE (AUTHENTICATION > SIGN-IN METHOD > EMAIL/PASSWORD)";
+    if (/user-disabled/.test(c)) return "THIS ACCOUNT HAS BEEN TURNED OFF";
+    if (/missing-email|requires-recent-login/.test(c)) return "PLEASE SIGN IN AGAIN";
     if (/permission-denied/.test(c)) return "NOT ALLOWED (ARE THE NEW SECURITY RULES PUBLISHED?)";
     return esc(String((e && e.message) || e || "SOMETHING WENT WRONG").slice(0, 160)).toUpperCase();
   }
@@ -3758,37 +3772,40 @@ body.locked { overflow: hidden }
   }
   /** Draw the current sign-in screen. */
   function acDraw() {
-    $$("#gate input").forEach((i) => i.id && i.type !== "file" && (acKeep[i.id] = i.value));
+    $$("#gate input").forEach((i) => i.id && i.type !== "file" && i.type !== "checkbox" && (acKeep[i.id] = i.value));
     const u = ACC && window.firebase && firebase.apps.length ? acAuth().currentUser : null,
       who = u ? `<div class="sub" style="text-align:center;margin:0 0 12px">Signed in as <b>${esc(u.email || "")}</b></div>` : "",
       err = `<div class="px gerr" role="alert">${acErr}</div>`,
       note = acNote ? `<div class="sub" style="margin:8px 0 0">${acNote}</div>` : "",
       field = (id, label, type, extra) => `<label class="px lab" for="${id}">${label}</label><input id="${id}" type="${type}" ${extra || ""} style="width:100%;margin:0 0 10px">`,
-      back = (to, label) => `<div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:${to}">${label || "BACK"}</button></div>`;
+      back = (to, label) => `<div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:${to}">${label || "BACK"}</button></div>`,
+      mail = `<div class="acwho"><span>${esc(acEmailV)}</span><button class="ghost px tiny" data-ac="v:email">CHANGE</button></div>`;
     let h = "";
     if (acView === "busy") h = `<div class="px lab" style="text-align:center;line-height:1.8">${acNote || "LOADING…"}</div>`;
+    else if (acView === "email")
+      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">SIGN IN OR CREATE AN ACCOUNT</div>${field("acEmail", "EMAIL", "email", 'autocomplete="email" spellcheck="false"')}
+<label class="chk acrem"><input type="checkbox" id="acRem"${acRemember ? " checked" : ""}> Remember my email on this device</label>
+<button class="px acgo" data-ac="email" style="width:100%">CONTINUE</button>${err}${note}`;
     else if (acView === "signin")
-      h = `${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}${field("acPw", "PASSWORD", "password", 'autocomplete="current-password"')}
+      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">SIGN IN</div>${mail}${field("acPw", "PASSWORD", "password", 'autocomplete="current-password"')}
 <button class="px acgo" data-ac="signin" style="width:100%">SIGN IN</button>${err}
-<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="v:create">CREATE ACCOUNT</button><button class="ghost px tiny" data-ac="v:forgot">FORGOT PASSWORD?</button></div>${note}`;
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="forgot">FORGOT PASSWORD?</button><button class="ghost px tiny" data-ac="v:create">NEW HERE? CREATE ACCOUNT</button></div>${note}`;
     else if (acView === "create")
-      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">CREATE AN ACCOUNT</div>${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}${field("acPw", "PASSWORD (AT LEAST 8 CHARACTERS)", "password", 'autocomplete="new-password"')}${field("acPw2", "PASSWORD AGAIN", "password", 'autocomplete="new-password"')}
-<button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>${err}${back("signin", "BACK TO SIGN IN")}`;
-    else if (acView === "forgot")
-      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">RESET YOUR PASSWORD</div>${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}
-<button class="px acgo" data-ac="forgot" style="width:100%">SEND RESET LINK</button>${err}${note}${back("signin", "BACK TO SIGN IN")}`;
+      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">CREATE YOUR ACCOUNT</div>${mail}${field("acPw", "CHOOSE A PASSWORD (AT LEAST 8 CHARACTERS)", "password", 'autocomplete="new-password"')}${field("acPw2", "PASSWORD AGAIN", "password", 'autocomplete="new-password"')}
+<button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>${err}${back("signin", "I ALREADY HAVE AN ACCOUNT")}`;
     else if (acView === "verify")
-      h = `${who}<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam), then press CONTINUE.</div>
+      h = `<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam). This screen carries on by itself once you have, or press CONTINUE.</div>
 <button class="px acgo" data-ac="verified" style="width:100%">CONTINUE</button>${err}${note}
-<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">SIGN OUT</button></div>`;
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">USE A DIFFERENT EMAIL</button></div>`;
     else if (acView === "files") h = who + acFilesHtml() + err + note;
     else if (acView === "join") h = who + acJoinHtml() + err;
     else if (acView === "upgrade") h = who + acUpHtml() + err;
     else if (acView === "newfile") h = who + acNewHtml() + err;
     $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE QUEST ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION}</div></div>`;
     $$("#gate input").forEach((i) => i.id in acKeep && (i.value = acKeep[i.id]));
-    const f = $$("#gate input").find((i) => !i.value);
+    const f = $$("#gate input").find((i) => !i.value && i.type !== "checkbox");
     if (f) f.focus();
+    else if ($("#gate .acgo")) $("#gate .acgo").focus();
   }
   function acFilesHtml() {
     const rows = acFiles
@@ -3867,8 +3884,10 @@ body.locked { overflow: hidden }
             return;
           }
           acErr = "";
+          if (u && (u.isAnonymous || !u.email)) return acAuth().signOut(); // left over from the old version's automatic sign-in: not an account
           if (!u) {
-            acView = "signin";
+            acView = "email";
+            if (!acKeep.acEmail) acKeep.acEmail = acEmailV;
             let m = "";
             try {
               m = sessionStorage.getItem("xpq_acmsg") || "";
@@ -3880,14 +3899,35 @@ body.locked { overflow: hidden }
           if (!u.emailVerified) {
             acView = "verify";
             acNote = "";
-            return acDraw();
+            acDraw();
+            return acPollStart();
           }
           acSignedIn(u);
         }),
       )
       .catch((e) => acBusy("COULDN’T REACH FIREBASE<br>" + acErrText(e)));
   }
+  /** On the verify screen: notice the clicked link without a button press. */
+  function acPollStart() {
+    clearInterval(acPoll);
+    acPoll = setInterval(async () => {
+      if (acView !== "verify" || SAVE || acIn) return clearInterval(acPoll);
+      try {
+        const u = acAuth().currentUser;
+        if (!u) return clearInterval(acPoll);
+        await u.reload();
+        if (acAuth().currentUser.emailVerified && acView === "verify" && !acIn) {
+          clearInterval(acPoll);
+          await acAuth().currentUser.getIdToken(true); // the security rules read "verified" from a fresh token
+          acSignedIn(acAuth().currentUser);
+        }
+      } catch (e) {}
+    }, 4000);
+  }
   async function acSignedIn(u) {
+    if (acIn) return;
+    acIn = true;
+    clearInterval(acPoll);
     me.uid = u.uid;
     me.email = String(u.email || "").toLowerCase();
     me.boss = BOSS_HASH.indexOf(sha256("cq-boss|" + me.email).slice(0, 16)) >= 0;
@@ -4193,41 +4233,56 @@ body.locked { overflow: hidden }
         }
         return acDraw();
       }
+      if (a === "email") {
+        const em = val("acEmail");
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
+          acErr = em ? "THAT EMAIL DOESN’T LOOK RIGHT" : "TYPE YOUR EMAIL";
+          return acDraw();
+        }
+        acEmailV = em;
+        acRemember = !!($("#acRem") && $("#acRem").checked);
+        try {
+          localStorage.setItem("xpq_email_rem", acRemember ? "1" : "0");
+          if (acRemember) localStorage.setItem("xpq_email", em);
+          else localStorage.removeItem("xpq_email");
+        } catch (e) {}
+        acKeep.acPw = acKeep.acPw2 = "";
+        acNote = "";
+        acView = "signin";
+        return acDraw();
+      }
       if (a === "signin") {
-        const em = val("acEmail"),
-          pw = ($("#acPw") || {}).value || "";
-        if (!em || !pw) {
-          acErr = "TYPE YOUR EMAIL AND PASSWORD";
+        const pw = ($("#acPw") || {}).value || "";
+        if (!pw) {
+          acErr = "TYPE YOUR PASSWORD";
           return acDraw();
         }
         acBusy("SIGNING IN…");
-        await acAuth().signInWithEmailAndPassword(em, pw);
+        await acAuth().signInWithEmailAndPassword(acEmailV, pw);
         return; // onAuthStateChanged carries on
       }
       if (a === "create") {
-        const em = val("acEmail"),
-          pw = ($("#acPw") || {}).value || "",
+        const pw = ($("#acPw") || {}).value || "",
           pw2 = ($("#acPw2") || {}).value || "";
-        acErr = !em ? "TYPE YOUR EMAIL" : pw.length < 8 ? "USE AT LEAST 8 CHARACTERS" : pw !== pw2 ? "THE TWO PASSWORDS DON’T MATCH" : "";
+        acErr = pw.length < 8 ? "USE AT LEAST 8 CHARACTERS" : pw !== pw2 ? "THE TWO PASSWORDS DON’T MATCH" : "";
         if (acErr) return acDraw();
         acBusy("CREATING YOUR ACCOUNT…");
-        const cred = await acAuth().createUserWithEmailAndPassword(em, pw);
+        const cred = await acAuth().createUserWithEmailAndPassword(acEmailV, pw);
         await cred.user.sendEmailVerification();
         acView = "verify";
-        return acDraw();
+        acNote = "";
+        acDraw();
+        return acPollStart();
       }
       if (a === "forgot") {
-        const em = val("acEmail");
-        if (!em) {
-          acErr = "TYPE YOUR EMAIL";
-          return acDraw();
-        }
-        await acAuth().sendPasswordResetEmail(em);
-        acNote = "If that email has an account, a reset link is on its way (check spam).";
+        await acAuth().sendPasswordResetEmail(acEmailV);
+        acNote = `If ${esc(acEmailV)} has an account, a reset link is on its way (check spam).`;
         return acDraw();
       }
       if (a === "resend") {
-        await acAuth().currentUser.sendEmailVerification();
+        const u = acAuth().currentUser;
+        if (!u || !u.email) return acSignOut();
+        await u.sendEmailVerification();
         acNote = "Sent again. It can take a minute to arrive.";
         return acDraw();
       }
