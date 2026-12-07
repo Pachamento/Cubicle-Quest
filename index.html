@@ -142,6 +142,14 @@ h2 { font-size: 12px; margin: 0 0 10px; line-height: 1.5; font-family: var(--f1)
 }
 button.ico { width: 40px; height: 40px; padding: 6px; background: var(--panel); color: var(--ink); box-shadow: var(--sh) }
 button.ico svg { width: 100%; height: 100% }
+button.ico { position: relative }
+button.ico[data-badge]::after { content: attr(data-badge); position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e5484d; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center }
+.youtag { display: inline-block; margin-left: 6px; padding: 2px 4px; font-size: 7px; line-height: 1.2; background: var(--gold); color: var(--og); vertical-align: middle }
+.lfrom { display: block; margin-top: 2px; font-size: .8em; color: var(--mute) }
+.acfile { cursor: default; border: 3px solid var(--line); background: var(--bg) }
+.acroster .chip, .acicons span { cursor: pointer }
+.acicons { margin: 0 0 10px }
+#gate .sub { font-size: .8em; line-height: 1.5 }
 button.ico.on { background: var(--gold); color: var(--og) }
 button.ico.txt { width: auto; padding: 0 12px; font-size: 9px; line-height: 1.3; white-space: nowrap } /* FRIDAY MODE */
 #title, #subtitle { outline: none; border-bottom: 2px dashed transparent }
@@ -251,6 +259,7 @@ button.tiny { font-size: 9px }
 
 /* ---------- 7. QUEST LOG, BUFFS, STREAKS ---------------------------- */
 .logwrap { max-height: 460px; overflow-y: auto }
+.logmore { text-align: center; padding: 10px 0 4px }
 .logrow { display: grid; grid-template-columns: 150px 1fr 90px 64px; gap: 6px; margin-bottom: 6px; align-items: center }
 .logrow .dt { color: var(--mute); font-size: .8em }
 .pill { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 2px 8px 2px 3px; border: 2px solid var(--line); color: #1a1530; white-space: nowrap; margin-top: 2px }
@@ -428,6 +437,15 @@ button.shw.on { background: var(--gold); color: var(--og) }
 @keyframes dspin { 0% { transform: rotate(0) scale(1) } 50% { transform: rotate(180deg) scale(1.12) } 100% { transform: rotate(360deg) scale(1) } }
 .d20.win { transform: scale(1.18); filter: drop-shadow(0 0 10px var(--gold)) }
 .d20.lose { opacity: .5 }
+/* double down: fighter 1's smaller die (d10 kite, d8 diamond, d6 square) with its name inside */
+.d20.ddie { position: relative; background-image: none }
+.d20.ddie::after { content: attr(data-d); position: absolute; left: 0; right: 0; top: 72%; text-align: center; font-size: 10px; font-weight: normal; opacity: .75 }
+.d20.dd10 { clip-path: polygon(50% 2%, 96% 40%, 50% 98%, 4% 40%) }
+.d20.dd8 { clip-path: polygon(50% 4%, 96% 50%, 50% 96%, 4% 50%) }
+.d20.dd6 { clip-path: inset(10% 4% round 12%) }
+.ddrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; justify-content: center; margin: 4px 0 0 }
+.ddrow .pick { margin: 0; justify-content: center }
+.ddtag { font-size: .85em; color: var(--gold); white-space: nowrap }
 #bres { text-align: center; min-height: 20px; font-size: 13px; color: var(--gold); line-height: 1.6 }
 /* Winner's motto speech bubble: .d = desktop (beside avatar), .m = mobile (under die) */
 .bub {
@@ -750,7 +768,7 @@ body.locked { overflow: hidden }
 
   <!-- ===== CORNER BUTTONS (fixed top-right; icons are drawn by drawIcons()) ===== -->
   <div class="tools">
-    <button class="ico txt px" id="btnFri" title="Double XP for everyone until midnight">FRIDAY MODE</button>
+    <button class="ico txt px" id="btnFri" title="Double XP for everyone until midnight (on by itself every Friday)">FRIDAY MODE</button>
     <button class="ico" id="btnMute" title="Sound on/off" aria-label="Sound on/off"></button>
     <button class="ico" id="btnGames" title="Games" aria-label="Games"></button>
     <button class="ico" id="btnSet" title="Settings" aria-label="Settings"></button>
@@ -785,10 +803,10 @@ body.locked { overflow: hidden }
       <form id="addForm">
         <div class="pick" id="target"></div>
         <input name="text" placeholder="Quest / task completed" required maxlength="120" autocomplete="off">
-        <input name="pts" type="number" step="1" placeholder="XP" required>
+        <input name="pts" type="number" step="1" placeholder="XP ±100" required aria-describedby="xpCapNote">
         <button class="px">GRANT</button>
       </form>
-      <div class="sub" style="margin:8px 0 0">“Whole team” gives each person the full XP amount, logged as one line per person.</div>
+      <div class="sub" id="xpCapNote" style="margin:8px 0 0">Give +/- 100 XP per person.<br>Pick several people or the whole team: each gets the full amount.<br>XP logged as one line per person.</div>
     </div>
 
     <div class="box col">
@@ -800,7 +818,7 @@ body.locked { overflow: hidden }
         <button class="px">APPLY</button>
       </form>
       <div id="buffs"></div>
-      <div class="sub" style="margin:8px 0 0">Buffs change XP awarded while they’re active (positive awards only). Same-kind buffs stack. A Double XP and a debuff on the same person cancel each other out. Friday Mode (top right) gives everyone ×2 until midnight and replaces any Double XP buffs.</div>
+      <div class="sub" id="buffNote" style="margin:8px 0 0">Buffs multiply XP gained while active.<br>Same kinds stack. Double XP and a debuff cancel out.<br>Fridays give everyone ×2 automatically.</div>
     </div>
 
     <div class="box col" id="logBox">
@@ -947,7 +965,10 @@ body.locked { overflow: hidden }
        dashScores:  [{ id, pid, name, score, diff, ts }]  Cubicle Dash best per player per difficulty
        settings:{ theme, base, growth, bxp, bWin, bLoss, bshow,
                   bph (battles per person per hour, 0 = no limit),
+                  wsFrom (when win streaks started counting; set on first open),
                   bdayOn / bday (daily battle cap on/off, battles per person per day),
+                  ddOn / dd10 / dd8 / dd6 / ddLoss / ddDef (double down: on/off, win XP
+                  per die, XP for losing a double down, XP for beating one),
                   btz (time zone the daily cap resets in, set when an admin changes it),
                   hz / hz2 (house rules 1 and 2 on/off, see section 18),
                   bpause (battles paused: the Battle tab only shows a "work time" box) }
@@ -958,7 +979,7 @@ body.locked { overflow: hidden }
                     (no diff = normal: scores from before difficulties existed)
      }
    Log text patterns are read by achievements, so keep them as-is:
-     " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)".
+     " (team)", "[×N buff]", "⚔ Battle win|loss vs NAME (a-b)" (+ " · 🎲 d6 double down" / " · vs 🎲 d6").
 
    PER-BROWSER PREFERENCES (localStorage, not shared)
      xpq (state backup), xpq_view2 (board view), xpq_mute, xpq_vol, xpq_pack,
@@ -973,7 +994,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-03 r";
+  const APP_VERSION = "2026-12-07 e";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1009,6 +1030,43 @@ body.locked { overflow: hidden }
     },
     window.CUBICLE_QUEST_FIREBASE || {},
   );
+
+  /* ==== ACCOUNTS (sign-in version; Firebase only) ========================
+     With a Firebase config filled in, everyone signs in with an email and a
+     password. Each save file has members, and each member owns their
+     character(s): you open only the files you belong to and act only as
+     yourself. The security rules (cubicle-quest-rules.txt, pasted into
+     Firebase) enforce this on Firebase's servers, so F12 can't get round it.
+     Without Firebase (claude.ai, or a downloaded copy) the save-file
+     passwords and the admin password work exactly as before.
+
+     FIRESTORE LAYOUT (sign-in version)
+       users/<uid>             { email, files: [save files they asked to join] }
+       clock/<uid>             { t }  Firebase's clock (see SERVER CLOCK)
+       codes/<JOIN CODE>       { file, name, roster: { pid: { n, a, t, i } } }
+                               (t = taken; only people who know the code can open it)
+       files/<file>            { name }
+         private/info          { code, oldSlug }  admins only
+         members/<uid>         { email, pids: [character ids], role: 'player' | 'admin' }
+         claims/<uid>          { email, code, pid | char, fname, ts, status }
+         data/meta             { items: { title, sub, fri, settings } }          admins
+         data/p~<pid>          { items: { pl: the character (+ guild, _i),
+                                          gd:<id> guilds they made, ds:/fs:/ts:<id> game bests,
+                                          tr:/tf:<id> Office Trail runs / fallen } }  owner
+         data/buffs~<pid>      { items: buffs they gave, at: when they last gave one, last }  owner
+         data/posts-<YYYY-MM>~<pid>, data/comments-<YYYY-MM>~<pid>          owner
+         data/grave            { items }  anyone adds or edits, admins delete
+         data/guilds, data/buffs, data/dashScores…, data/posts-<YYYY-MM>…   shared (admins)
+         log/<YYYY-MM>~<pid>   quest log lines that person gave (added only, never changed)
+         log/<YYYY-MM>         lines from before sign-in, and from admins without a character
+         battles/<YYYY-MM>     admins (battles come back as challenges)
+     The rest of the app still sees one `state`: acStateFrom() builds it
+     from these documents and acLayout() splits it back up. A guild's
+     members are stored on each character (pl.guild) and rebuilt on load. */
+  const ACC = !!(FIREBASE.config && FIREBASE.config.projectId);
+  // Owner admins (admins of every save file) as one-way codes of their email:
+  // sha256("cq-boss|" + email), first 16 hex digits. The emails are in the rules.
+  const BOSS_HASH = ["e6c0a17201e34649", "f080bafde2127b2f"];
 
   /* ==== SAVE FILES (password protected) ==================================
      The lock screen lists these files. Each one is a completely separate
@@ -1374,7 +1432,7 @@ body.locked { overflow: hidden }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, bdayOn: false, bday: 15, hz: true, hz2: true, bpause: false };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, bdayOn: false, bday: 15, ddOn: true, dd10: 30, dd8: 40, dd6: 50, ddLoss: 0, ddDef: 5, hz: true, hz2: true, bpause: false };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -1429,6 +1487,41 @@ body.locked { overflow: hidden }
     if (!["tiles", "cards", "compact"].includes(view)) view = "tiles";
     muted = localStorage.getItem("xpq_mute") === "1";
   } catch (e) {}
+
+  /* ---- ME (sign-in version) ----------------------------------------------
+     me.pids = the characters this account owns in the open save file.
+     Without sign-in, anyone can act as anyone, as before.                 */
+  let me = { uid: "", email: "", boss: false, role: "", pids: [] };
+  /** Do I own this character? (always true without sign-in) */
+  const owns = (pid) => !ACC || (!!pid && me.pids.indexOf(pid) >= 0);
+  /** Can I change this character's profile? */
+  const canEdit = (pid) => !ACC || adminOn || owns(pid);
+  let actAs = "";
+  try {
+    actAs = localStorage.getItem("xpq_actas") || "";
+  } catch (e) {}
+  /** The character I'm acting as (null without sign-in, or for an admin with no character). */
+  const myPid = () => {
+    if (!ACC) return null;
+    const m = me.pids.filter((id) => state.players.some((p) => p.id === id));
+    return m.indexOf(actAs) >= 0 ? actAs : m[0] || null;
+  };
+  /** Who a game can be played as: my own characters (an admin with none can pick anyone). */
+  const pickable = () => {
+    if (!ACC) return state.players;
+    const m = state.players.filter((p) => me.pids.indexOf(p.id) >= 0);
+    return m.length || !adminOn ? m : state.players;
+  };
+  /** ★ YOU next to my own character's name. */
+  const youTag = (pid) => (ACC && owns(pid) ? '<span class="youtag px" title="Your character">YOU</span>' : "");
+  /** Per-device theme (sign-in version: the team theme is only the default). */
+  let myTheme = "";
+  try {
+    myTheme = localStorage.getItem("xpq_mytheme") || "";
+  } catch (e) {}
+  const skinNow = () => (ACC && myTheme && THEMES.some((t) => t[0] === myTheme) ? myTheme : state.settings.theme);
+  /** The day a buff counts against: midnight Eastern standard time, as in the security rules. */
+  const buffDay = (t) => Math.floor((t - 5 * 3600000) / 86400000);
 
   /* ==== 4. GAME RULES ==================================================== */
 
@@ -1499,14 +1592,38 @@ body.locked { overflow: hidden }
     });
     return t;
   };
-  /** Is Friday mode on at time `at` (default now)? It only lasts the day it was switched on. */
-  const friOn = (at) => state.fri === new Date(at == null ? Date.now() : at).toDateString();
+  /** Friday Mode turns itself on every Friday (Admin settings can switch that off). */
+  const friAuto = (t) => state.settings.friAuto !== false && new Date(t).getDay() === 5;
+  /**
+   * Is Friday mode on at time `at` (default now)? state.fri = the date it was
+   * switched on by hand (it lasts that day), or "off <date>" = an automatic
+   * Friday that was ended early.
+   */
+  const friOn = (at) => {
+    const t = at == null ? Date.now() : at,
+      d = new Date(t).toDateString();
+    return state.fri === d || (friAuto(t) && state.fri !== "off " + d);
+  };
+  /** FRIDAY MODE button / END: switch it on for today, or off. */
+  const friSet = (on) => {
+    const d = new Date().toDateString();
+    state.fri = on ? d : friAuto(Date.now()) ? "off " + d : "";
+  };
   /**
    * XP multiplier for a player at a time: Friday gives ×2 and replaces Double XP buffs;
    * buffs/debuffs multiply (so ×2 and ×½ cancel out).
    */
   const mult = (pid, at) => {
     const f = friOn(at);
+    if (ACC) {
+      // sign-in version: ×2 at most (any number of Double XP buffs, or Friday) and ×½ at most
+      let up = f,
+        down = false;
+      state.buffs.forEach((b) => {
+        if ((b.pid === "ALL" || b.pid === pid) && b.start <= at && at < b.end) b.mult > 1 ? (up = true) : (down = true);
+      });
+      return (up ? 2 : 1) * (down ? 0.5 : 1);
+    }
     let m = f ? 2 : 1;
     state.buffs.forEach((b) => {
       if ((b.pid === "ALL" || b.pid === pid) && b.start <= at && at < b.end && !(f && b.mult > 1))
@@ -2373,7 +2490,7 @@ body.locked { overflow: hidden }
    * style chosen in Settings (which is never overwritten by these).
    */
   const musicPick = () => {
-    const w = tab === "battle" && !state.settings.bpause ? "battle" : tab === "br" ? "elevator" : friOn() ? "party" : mStyle;
+    const w = tab === "battle" && !state.settings.bpause && !ACC ? "battle" : tab === "br" ? "elevator" : friOn() ? "party" : mStyle;
     if (w !== mCur) {
       mCur = w;
       musicStyle();
@@ -2496,13 +2613,29 @@ body.locked { overflow: hidden }
 
   /* ==== 10. ACHIEVEMENTS & STREAKS ======================================= */
 
+  /**
+   * WIN STREAKS: battles won in a row (a loss resets it), counted only from
+   * settings.wsFrom, the moment streaks switched from daily XP streaks to win
+   * streaks (set automatically the first time this version opens a save
+   * file). cur = the run going now, max = the longest since then.
+   */
+  function wstats(pid) {
+    const from = +state.settings.wsFrom || Date.now();
+    let cur = 0,
+      max = 0;
+    (state.battles || [])
+      .filter((b) => b.ts >= from && (b.a === pid || b.b === pid))
+      .sort((x, y) => x.ts - y.ts)
+      .forEach((b) => {
+        if (b.w === pid) max = Math.max(max, ++cur);
+        else cur = 0;
+      });
+    return { cur, max };
+  }
   /** Everything achievements need, worked out from one player's log entries. */
   function stats(pid) {
     const es = state.log.filter((e) => e.pid === pid).sort((a, b) => a.ts - b.ts);
-    let s = 0,
-      max = 0,
-      day = "",
-      big = false,
+    let big = false,
       loss = false,
       comeback = false,
       team = 0,
@@ -2510,17 +2643,8 @@ body.locked { overflow: hidden }
       hat = false;
     const gd = {};
     es.forEach((e, i) => {
-      const d = new Date(e.ts).toDateString(),
-        p = Number(e.pts) || 0;
-      if (d !== day) {
-        day = d;
-        s = 0;
-      }
-      if (p > 0) {
-        s++;
-        if (s > max) max = s;
-        gd[Math.round(new Date(e.ts).setHours(0, 0, 0, 0) / 864e5)] = 1;
-      } else if (p < 0) s = 0;
+      const p = Number(e.pts) || 0;
+      if (p > 0) gd[Math.round(new Date(e.ts).setHours(0, 0, 0, 0) / 864e5)] = 1;
       if (p >= 200) big = true;
       if (p <= -100) loss = true;
       if (p >= 100 && i > 0 && (Number(es[i - 1].pts) || 0) < 0) comeback = true;
@@ -2539,8 +2663,6 @@ body.locked { overflow: hidden }
       if (run > marathon) marathon = run;
     });
     return {
-      cur: es.length && day === new Date().toDateString() ? s : 0,
-      max,
       big,
       loss,
       comeback,
@@ -2554,15 +2676,16 @@ body.locked { overflow: hidden }
   function specials(pid, l) {
     const st = stats(pid),
       bt = bstats(pid),
+      ws = wstats(pid),
       p = state.players.find((x) => x.id === pid) || {};
     return [
       { id: "lvl1", e: "🎮", n: "Tutorial Complete", d: "Reached level 1", ok: l >= 1 },
       { id: "big", e: "💥", n: "Critical Hit!", d: "Gained 200+ XP in one task", ok: st.big },
       { id: "loss", e: "🔥", n: "Friendly Fire", d: "Lost 100+ XP in one task", ok: st.loss },
-      { id: "s1", e: "🕹", n: "Press Start", d: "Streak of 1", ok: st.max >= 1 },
-      { id: "s3", e: "⚡", n: "Combo Starter", d: "Streak of 3", ok: st.max >= 3 },
-      { id: "s5", e: "🏃", n: "Speedrunner", d: "Streak of 5", ok: st.max >= 5 },
-      { id: "s10", e: "☕", n: "Coffee-Powered God Mode", d: "Streak of 10", ok: st.max >= 10 },
+      { id: "s1", e: "🕹", n: "Press Start", d: "Win streak of 1", ok: ws.max >= 1 },
+      { id: "s3", e: "⚡", n: "Combo Starter", d: "Win streak of 3", ok: ws.max >= 3 },
+      { id: "s5", e: "🏃", n: "Speedrunner", d: "Win streak of 5", ok: ws.max >= 5 },
+      { id: "s10", e: "☕", n: "Coffee-Powered God Mode", d: "Win streak of 10", ok: ws.max >= 10 },
       { id: "mar", e: "🏁", n: "Sprint Marathoner", d: "XP gained on 5 days in a row", ok: st.marathon >= 5 },
       { id: "cb", e: "🔄", n: "Respawn Point", d: "Gain 100+ XP right after a loss", ok: st.comeback },
       { id: "team", e: "🤝", n: "Co-op Mode Enabled", d: "Part of 5 team awards", ok: st.team >= 5 },
@@ -2594,17 +2717,16 @@ body.locked { overflow: hidden }
     MS.map((m) => `<div class="${l >= m[0] ? "" : "lock"}"><b>${m[1]}</b>${m[2]}<br>LV ${m[0]}</div>`).join(
       "",
     );
-  /** Flame + streak count (big = profile version with pips and a note). */
+  /** Flame + win streak count (big = profile version with pips and a note). */
   function streakHtml(pid, big) {
-    const st = stats(pid),
+    const st = wstats(pid),
       s = st.cur,
-      best = big ? `<div class="streak off px" style="margin-top:4px">🏆 LONGEST STREAK ${st.max}</div>` : "",
-      note =
-        '<div class="sub" style="margin:2px 0 0;font-size:.85em">Consecutive XP gains in one day. Resets on any XP loss or at midnight.</div>';
-    if (!s) return big ? '<div class="streak off px">💨 STREAK 0</div>' + best + note : "";
+      best = big ? `<div class="streak off px" style="margin-top:4px">🏆 LONGEST WIN STREAK ${st.max}</div>` : "",
+      note = '<div class="sub" style="margin:2px 0 0;font-size:.85em">Battles won in a row. A loss resets it.</div>';
+    if (!s) return big ? '<div class="streak off px">💨 WIN STREAK 0</div>' + best + note : "";
     // board views: just the animated flame and the count
-    if (!big) return `<div class="streak sm${s >= 10 ? " hot" : ""}" title="Streak ${s}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span><span class="px snum">${s}</span></div>`;
-    let h = `<div class="streak px${s >= 10 ? " hot" : ""}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span>STREAK ${s}`;
+    if (!big) return `<div class="streak sm${s >= 10 ? " hot" : ""}" title="Win streak ${s}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span><span class="px snum">${s}</span></div>`;
+    let h = `<div class="streak px${s >= 10 ? " hot" : ""}"><span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - s * 0.07).toFixed(2)}s">🔥</span>WIN STREAK ${s}`;
     if (big) {
       h += ' <span class="pips">';
       for (let i = 1; i <= 10; i++)
@@ -2649,7 +2771,7 @@ body.locked { overflow: hidden }
   /** The line under the title: "<save file name> · <what's happening>". */
   const setStatus = (t) => {
     lastStatus = t;
-    $("#status").textContent = (SAVE ? fileName(SAVE.i) + " · " : "") + t;
+    $("#status").textContent = (SAVE ? curName() + " · " : "") + t;
   };
   /** Save after any change. Always call this after editing state. */
   function persist() {
@@ -2942,7 +3064,7 @@ body.locked { overflow: hidden }
     return L;
   }
   /** Rebuild a state object from fbCache (null if the team has no data yet). */
-  const fbState = () => fbStateFrom(fbCache);
+  const fbState = () => (ACC ? acStateFrom(fbCache) : fbStateFrom(fbCache));
   /** Rebuild a state object from a cache-shaped object { "data/players": { id: item }, … }. */
   function fbStateFrom(cache) {
     // Work on a deep copy. The app edits state in place (a better Dash score, an
@@ -2980,6 +3102,169 @@ body.locked { overflow: hidden }
     });
   }
 
+
+  /* ---- SIGN-IN VERSION: owner documents ----------------------------------
+     Same idea as fbLayout/fbStateFrom, but each person's things live in
+     documents named after their character (…~<pid>), so the security rules
+     can let people write only their own. See ACCOUNTS at the top.        */
+  const fbAt = {}; // "data/buffs~<pid>" → when that person last gave a buff (Firebase time)
+  /** The character a document belongs to ("data/p~abc" → "abc"), or null for shared ones. */
+  const acOwner = (p) => {
+    const m = /~([A-Za-z0-9_-]+)$/.exec(p);
+    return m ? m[1] : null;
+  };
+  // item key prefixes inside data/p~<pid>
+  const AC_KEYS = { ds: "dashScores", fs: "flapScores", ts: "typeScores", tr: "trailRuns", tf: "trailFallen", gd: "guilds" };
+  const AC_PRE = { dashScores: "ds", flapScores: "fs", typeScores: "ts", trailRuns: "tr", trailFallen: "tf" };
+  function acLayout(s) {
+    const L = {},
+      put = (p, k, v) => ((L[p] = L[p] || {})[k] = fbClean(v));
+    ["title", "sub", "fri", "settings"].forEach((k) => put("data/meta", k, s[k]));
+    const gOf = {};
+    s.guilds.forEach((g) => (g.members || []).forEach((id) => (gOf[id] = g.id)));
+    s.players.forEach((p, i) => put("data/p~" + p.id, "pl", Object.assign({}, p, { _i: i, guild: gOf[p.id] || null })));
+    s.guilds.forEach((g, i) => {
+      const v = Object.assign({}, g, { ts: g.ts == null ? i : g.ts });
+      delete v.members;
+      if (g.by) put("data/p~" + g.by, "gd:" + g.id, v);
+      else put("data/guilds", g.id, v);
+    });
+    s.grave.forEach((x, i) => put("data/grave", x.id, Object.assign({}, x, { _i: i })));
+    s.buffs.forEach((b) => put(b.by && !b.adm ? "data/buffs~" + b.by : "data/buffs", b.id, b));
+    ["dashScores", "flapScores", "typeScores"].forEach((c) => s[c].forEach((x) => (x.pid ? put("data/p~" + x.pid, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
+    ["trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => (x.by ? put("data/p~" + x.by, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
+    s.log.forEach((e) => put("log/" + fbMonth(e.ts) + (e.by ? "~" + e.by : ""), e.id, e));
+    s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts) + (x.pid && !x.ann ? "~" + x.pid : ""), x.id, x));
+    s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts) + (x.pid ? "~" + x.pid : ""), x.id, x));
+    s.battles.forEach((b) => put("battles/" + fbMonth(b.ts), b.id, b));
+    return L;
+  }
+  /** Rebuild state from the sign-in layout. Who wrote something comes from the document's name. */
+  function acStateFrom(cache) {
+    cache = JSON.parse(JSON.stringify(cache || {}));
+    const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [] },
+      m = cache["data/meta"] || {};
+    Object.keys(cache).forEach((p) => {
+      const items = cache[p] || {},
+        own = acOwner(p),
+        vals = Object.keys(items).map((k) => items[k]);
+      if (/^data\/p~/.test(p))
+        Object.keys(items).forEach((k) => {
+          const v = items[k];
+          if (k === "pl") return s.players.push(Object.assign(v, { id: own }));
+          const c = AC_KEYS[k.slice(0, 2)];
+          if (!c || k[2] !== ":") return;
+          v.id = k.slice(3);
+          if (c === "guilds" || c === "trailRuns" || c === "trailFallen") v.by = own;
+          else v.pid = own;
+          s[c].push(v);
+        });
+      else if (/^data\/buffs/.test(p))
+        vals.forEach((b) => {
+          if (own) {
+            b.by = own;
+            delete b.adm;
+          }
+          s.buffs.push(b);
+        });
+      else if (/^data\/posts-/.test(p))
+        vals.forEach((x) => {
+          if (own) {
+            x.pid = own;
+            if (x.ann) x.ann = false; // only admins post announcements (in the shared document)
+          }
+          s.posts.push(x);
+        });
+      else if (/^data\/comments-/.test(p)) vals.forEach((x) => s.comments.push(own ? Object.assign(x, { pid: own }) : x));
+      else if (/^log\//.test(p)) vals.forEach((e) => s.log.push(own ? Object.assign(e, { by: own }) : e));
+      else if (/^battles\//.test(p)) vals.forEach((b) => s.battles.push(b));
+      else if (p === "data/guilds" || p === "data/grave") vals.forEach((x) => s[p.slice(5)].push(x));
+      else if (AC_PRE[p.slice(5)]) vals.forEach((x) => s[p.slice(5)].push(x));
+    });
+    const byI = (a) => a.sort((x, y) => (x._i || 0) - (y._i || 0)),
+      byTime = (a) => a.sort((x, y) => (x.ts || 0) - (y.ts || 0) || String(x.id).localeCompare(String(y.id)));
+    byI(s.players);
+    s.guilds.sort((x, y) => (x.ts || 0) - (y.ts || 0));
+    s.guilds.forEach((g) => (g.members = s.players.filter((pl) => pl.guild === g.id).map((pl) => pl.id)));
+    s.players.forEach((pl) => {
+      delete pl._i;
+      delete pl.guild;
+    });
+    byI(s.grave).forEach((x) => delete x._i);
+    ["log", "posts", "comments", "battles", "trailRuns", "trailFallen"].forEach((k) => byTime(s[k]));
+    return norm(Object.assign(s, { title: m.title || "CUBICLE QUEST", sub: m.sub || "", fri: m.fri || "", settings: m.settings || {} }));
+  }
+  /** Can this account write that document? (The same test the security rules make.) */
+  function acCanWrite(p) {
+    if (adminOn) return true;
+    if (p === "data/grave") return true;
+    const o = acOwner(p);
+    return !!o && me.pids.indexOf(o) >= 0 && /^(data\/(p|buffs|posts-\d{4}-\d{2}|comments-\d{4}-\d{2})|log\/\d{4}-\d{2})~/.test(p);
+  }
+  window.__acSkipped = []; // documents a save left alone because this account can't write them (for testing)
+  /**
+   * Save (sign-in version): like fbPush, but one write per document, only to
+   * documents this account may write. Quest log lines go up at most 25 per
+   * write, listed in `new`; a new buff carries the server time in `at`.
+   */
+  function acPush() {
+    const L = acLayout(state),
+      FV = firebase.firestore.FieldValue,
+      FP = firebase.firestore.FieldPath;
+    new Set(Object.keys(L).concat(Object.keys(fbCache))).forEach((p) => {
+      const want = L[p] || {},
+        have = fbCache[p] || {},
+        data = {},
+        fields = [];
+      Object.keys(want).forEach((k) => {
+        if (fbStable(want[k]) !== fbStable(have[k])) {
+          data[k] = want[k];
+          fields.push(k);
+        }
+      });
+      Object.keys(have).forEach((k) => {
+        if (!(k in want)) {
+          data[k] = FV.delete();
+          fields.push(k);
+        }
+      });
+      if (!fields.length) return;
+      if (!acCanWrite(p)) return window.__acSkipped.push(p);
+      const ref = fbDoc(p),
+        c = (fbCache[p] = Object.assign({}, have)),
+        added = fields.filter((k) => !(k in have));
+      if (!adminOn && /^log\//.test(p)) {
+        // players can only add lines: changes to existing ones aren't sent
+        if (added.length < fields.length) window.__acSkipped.push(p);
+        for (let i = 0; i < added.length; i += 25) {
+          const ch = added.slice(i, i + 25),
+            d = {};
+          ch.forEach((k) => (d[k] = c[k] = want[k]));
+          acSet(ref, { items: d, new: ch }, ch.map((k) => new FP("items", k)).concat(["new"]));
+        }
+        return;
+      }
+      fields.forEach((k) => (k in want ? (c[k] = want[k]) : delete c[k]));
+      const extra = !adminOn && /^data\/buffs~/.test(p) && added.length ? { at: FV.serverTimestamp(), last: added[0] } : {};
+      acSet(ref, Object.assign({ items: data }, extra), fields.map((k) => new FP("items", k)).concat(Object.keys(extra)));
+    });
+  }
+  /** One document write; a refusal is shown in the status line and the listener puts the screen back. */
+  function acSet(ref, data, mergeFields) {
+    fbPending++;
+    fbStatus();
+    ref
+      .set(data, { mergeFields })
+      .then(() => {
+        fbPending--;
+        fbStatus();
+      })
+      .catch((e) => {
+        fbPending--;
+        setStatus("Firebase didn’t save the last change: " + (e.code === "permission-denied" ? "not allowed" : e.message));
+      });
+  }
+
   /** Status line under the title. */
   function fbStatus() {
     setStatus(
@@ -2997,6 +3282,7 @@ body.locked { overflow: hidden }
    */
   function fbPush() {
     if (!fb || !fbReady) return;
+    if (ACC) return acPush();
     const L = fbLayout(state),
       FV = firebase.firestore.FieldValue,
       FP = firebase.firestore.FieldPath,
@@ -3043,14 +3329,42 @@ body.locked { overflow: hidden }
       });
   }
   /** A teammate's change (or our own echo) arrived: rebuild state and redraw. */
+  /* ---- Keeping games smooth ------------------------------------------------
+     Every save anywhere on the team reaches every open device, and a full
+     redraw (board, quest log, everyone's achievements) runs on the same
+     thread as a game's animation. So incoming changes update `state` right
+     away (a save must never overwrite newer data), but the redraw waits
+     150 ms so a burst of changes shares one, and while a game is open only
+     that game's leaderboard redraws; the rest catches up when it closes.  */
+  let remoteT = 0,
+    renderHeld = false, // a full redraw was skipped while a game was open
+    lsHeld = false; // so was the browser copy of the data
+  const gameOpen = () => !!(trail || dash || flap || kw);
   function fbApply() {
     const s = fbState();
     if (!s) return;
     state = s;
-    try {
-      localStorage.setItem(SAVE.ls, JSON.stringify(state));
-    } catch (e) {}
+    clearTimeout(remoteT);
+    remoteT = setTimeout(remoteDraw, 150);
+  }
+  /** Redraw after teammates' changes (just the game's board while a game is open). */
+  function remoteDraw() {
+    if (gameOpen()) lsHeld = true;
+    else
+      try {
+        localStorage.setItem(SAVE.ls, JSON.stringify(state));
+      } catch (e) {}
     render();
+  }
+  /** A game just closed: catch up on everything that arrived while it was open. */
+  function renderResume() {
+    if (gameOpen()) return;
+    if (lsHeld && SAVE)
+      try {
+        localStorage.setItem(SAVE.ls, JSON.stringify(state));
+      } catch (e) {}
+    lsHeld = false;
+    if (renderHeld) render();
   }
   /**
    * First complete load: use this save file's data. If the file is empty and
@@ -3060,7 +3374,7 @@ body.locked { overflow: hidden }
   async function fbLoaded() {
     let remote = fbState(),
       moved = false;
-    if (!remote && SAVE.legacy) {
+    if (!remote && SAVE.legacy && !ACC) {
       try {
         const old = {},
           oldRoot = fb.db.collection("teams").doc(String(FIREBASE.team));
@@ -3078,9 +3392,9 @@ body.locked { overflow: hidden }
         localStorage.setItem(SAVE.ls, JSON.stringify(state));
       } catch (e) {}
     }
-    if (!fbState()) fbPush(); // empty file: upload the moved-in data (or this browser's)
+    if (!fbState() && !ACC) fbPush(); // empty file: upload the moved-in data (or this browser's)
     if (moved) toast(`🔒 ${esc(fileName(SAVE.i).toUpperCase())} IS READY<br>Your team’s data now lives in this password-protected file.`);
-    else if (!remote) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Settings → Admin settings → Backup → Import.`);
+    else if (!remote && !ACC) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Settings → Admin settings → Backup → Import.`);
     render();
   }
   /** Listen to the three collections; the first snapshot from each completes the load. */
@@ -3094,7 +3408,11 @@ body.locked { overflow: hidden }
           changes.forEach((ch) => {
             const p = g + "/" + ch.doc.id;
             if (ch.type === "removed") delete fbCache[p];
-            else fbCache[p] = Object.assign({}, (ch.doc.data() || {}).items || {});
+            else {
+              const dd = ch.doc.data() || {};
+              fbCache[p] = Object.assign({}, dd.items || {});
+              if (dd.at && typeof dd.at.toMillis === "function") fbAt[p] = dd.at.toMillis();
+            }
           });
           fbOffline = snap.metadata.fromCache;
           if (!seen.has(g)) {
@@ -3171,8 +3489,14 @@ body.locked { overflow: hidden }
     try {
       setStatus("connecting to Firebase…");
       const db = await fbInit();
-      await fbAuth();
-      fb = { db, root: db.collection("teams").doc(SAVE.fbTeam) }; // this save file's own space
+      if (ACC) {
+        fb = { db, root: db.collection("files").doc(SAVE.id) }; // sign-in version (already signed in)
+        acWatchMe();
+        if (adminOn) acWatchAdmin();
+      } else {
+        await fbAuth();
+        fb = { db, root: db.collection("teams").doc(SAVE.fbTeam) }; // this save file's own space
+      }
       fbListen();
       srvStart();
       return true;
@@ -3213,15 +3537,14 @@ body.locked { overflow: hidden }
       key = key || uid();
     }
     const FS = firebase.firestore,
-      ref = fb.db.collection("teams").doc(FIREBASE.team + "--files").collection("data").doc("clock"),
+      ref = ACC ? fb.db.collection("clock").doc(me.uid) : fb.db.collection("teams").doc(FIREBASE.team + "--files").collection("data").doc("clock"),
       p0 = performance.now();
     srvLast = p0;
-    srvBusy = ref
-      .set({ items: { [key]: FS.FieldValue.serverTimestamp() } }, { mergeFields: [new FS.FieldPath("items", key)] })
+    srvBusy = (ACC ? ref.set({ t: FS.FieldValue.serverTimestamp() }) : ref.set({ items: { [key]: FS.FieldValue.serverTimestamp() } }, { mergeFields: [new FS.FieldPath("items", key)] }))
       .then(() => {
         const p1 = performance.now(); // the server stamped the time somewhere between p0 and p1
         return ref.get({ source: "server" }).then((snap) => {
-          const ts = ((snap.data() || {}).items || {})[key];
+          const ts = ACC ? (snap.data() || {}).t : ((snap.data() || {}).items || {})[key];
           if (ts && typeof ts.toMillis === "function") {
             srvBase = { t: ts.toMillis(), p: (p0 + p1) / 2 };
             srvDrift = Date.now() - srvNow();
@@ -3266,7 +3589,9 @@ body.locked { overflow: hidden }
        Claude db     app/files
        this browser  localStorage "xpq_names" (also a cache for the others) */
 
-  let SAVE = null; // the unlocked file: { name, slug, legacy, ls, db, fbTeam }
+  let SAVE = null; // the unlocked file: { name, slug, legacy, ls, db, fbTeam } (sign-in version: { id, name, ls, acc })
+  /** The open save file's name. */
+  const curName = () => (!SAVE ? "" : SAVE.acc ? SAVE.name : fileName(SAVE.i));
 
   /** The storage code for a password (case and surrounding spaces ignored). */
   const passwordCode = (pw) => sha256("cubicle-quest|" + String(pw).trim().toLowerCase());
@@ -3389,8 +3714,951 @@ body.locked { overflow: hidden }
     drawSettings();
   }
 
+  /* ==== 0b. SIGN-IN SCREENS (sign-in version) ============================
+     Firebase Authentication, email + password. A new account clicks the
+     link in its verification email before it can open anything. Then:
+       YOUR SAVE FILES  members open straight away; requests wait for an admin
+       JOIN             join code → "Which one is you?" (claim) or create a character
+       UPGRADE          owner admins: copy a password-protected save file into
+                        the sign-in layout (the old data is left untouched)
+       NEW SAVE FILE    owner admins
+     Reopening the page goes straight back into the last file opened.     */
+  let acView = "busy", // signin | create | forgot | verify | files | join | upgrade | newfile | busy
+    acBack = "signin", // where an error on the busy screen returns to
+    acErr = "",
+    acNote = "",
+    acFiles = [], // [{ id, name, member, claim }]
+    acJoin = null, // { code, file, name, roster, pick, newChar, av }
+    acUp = null, // upgrade screen: { pick, again, msg, done, fid, fname }
+    acWatch = []; // listeners on this account's pending requests
+  const acKeep = {}; // typed values, kept across redraws
+  const acAuth = () => firebase.auth(),
+    acDb = () => firebase.firestore();
+  /** A join code as typed → stored form (upper case, no spaces). */
+  const acCode = (v) => String(v || "").toUpperCase().replace(/\s+/g, "").slice(0, 20);
+  const acCodeOk = (c) => /^[A-Z0-9-]{4,20}$/.test(c);
+  /** Firebase errors in plain words. */
+  function acErrText(e) {
+    const c = String((e && e.code) || "");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "WRONG EMAIL OR PASSWORD";
+    if (/email-already-in-use/.test(c)) return "THAT EMAIL ALREADY HAS AN ACCOUNT: SIGN IN INSTEAD";
+    if (/invalid-email/.test(c)) return "THAT EMAIL DOESN’T LOOK RIGHT";
+    if (/weak-password/.test(c)) return "USE AT LEAST 8 CHARACTERS";
+    if (/too-many-requests/.test(c)) return "TOO MANY TRIES: WAIT A FEW MINUTES";
+    if (/network/.test(c)) return "NO CONNECTION: CHECK THE INTERNET";
+    if (/permission-denied/.test(c)) return "NOT ALLOWED (ARE THE NEW SECURITY RULES PUBLISHED?)";
+    return esc(String((e && e.message) || e || "SOMETHING WENT WRONG").slice(0, 160)).toUpperCase();
+  }
+  const acIcon = (a) => (a && a.indexOf("px:") === 0 ? spr(a.slice(3)) : esc(a || "🙂"));
+  function acBusy(msg) {
+    if (acView !== "busy") acBack = acView;
+    acView = "busy";
+    acNote = msg;
+    acDraw();
+  }
+  /** Draw the current sign-in screen. */
+  function acDraw() {
+    $$("#gate input").forEach((i) => i.id && i.type !== "file" && (acKeep[i.id] = i.value));
+    const u = ACC && window.firebase && firebase.apps.length ? acAuth().currentUser : null,
+      who = u ? `<div class="sub" style="text-align:center;margin:0 0 12px">Signed in as <b>${esc(u.email || "")}</b></div>` : "",
+      err = `<div class="px gerr" role="alert">${acErr}</div>`,
+      note = acNote ? `<div class="sub" style="margin:8px 0 0">${acNote}</div>` : "",
+      field = (id, label, type, extra) => `<label class="px lab" for="${id}">${label}</label><input id="${id}" type="${type}" ${extra || ""} style="width:100%;margin:0 0 10px">`,
+      back = (to, label) => `<div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:${to}">${label || "BACK"}</button></div>`;
+    let h = "";
+    if (acView === "busy") h = `<div class="px lab" style="text-align:center;line-height:1.8">${acNote || "LOADING…"}</div>`;
+    else if (acView === "signin")
+      h = `${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}${field("acPw", "PASSWORD", "password", 'autocomplete="current-password"')}
+<button class="px acgo" data-ac="signin" style="width:100%">SIGN IN</button>${err}
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="v:create">CREATE ACCOUNT</button><button class="ghost px tiny" data-ac="v:forgot">FORGOT PASSWORD?</button></div>${note}`;
+    else if (acView === "create")
+      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">CREATE AN ACCOUNT</div>${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}${field("acPw", "PASSWORD (AT LEAST 8 CHARACTERS)", "password", 'autocomplete="new-password"')}${field("acPw2", "PASSWORD AGAIN", "password", 'autocomplete="new-password"')}
+<button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>${err}${back("signin", "BACK TO SIGN IN")}`;
+    else if (acView === "forgot")
+      h = `<div class="px lab" style="text-align:center;margin:0 0 12px">RESET YOUR PASSWORD</div>${field("acEmail", "EMAIL", "email", 'autocomplete="email"')}
+<button class="px acgo" data-ac="forgot" style="width:100%">SEND RESET LINK</button>${err}${note}${back("signin", "BACK TO SIGN IN")}`;
+    else if (acView === "verify")
+      h = `${who}<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam), then press CONTINUE.</div>
+<button class="px acgo" data-ac="verified" style="width:100%">CONTINUE</button>${err}${note}
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">SIGN OUT</button></div>`;
+    else if (acView === "files") h = who + acFilesHtml() + err + note;
+    else if (acView === "join") h = who + acJoinHtml() + err;
+    else if (acView === "upgrade") h = who + acUpHtml() + err;
+    else if (acView === "newfile") h = who + acNewHtml() + err;
+    $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE QUEST ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION}</div></div>`;
+    $$("#gate input").forEach((i) => i.id in acKeep && (i.value = acKeep[i.id]));
+    const f = $$("#gate input").find((i) => !i.value);
+    if (f) f.focus();
+  }
+  function acFilesHtml() {
+    const rows = acFiles
+      .map((f) => {
+        const c = f.claim,
+          st =
+            f.member || me.boss
+              ? `<button class="px tiny" data-acopen="${f.id}">OPEN</button>`
+              : c && c.status === "denied"
+                ? `<span class="px" style="font-size:9px;color:#e5484d">DECLINED</span> <button class="ghost px tiny" data-ac="v:join">TRY AGAIN</button>`
+                : `<span class="px" style="font-size:9px;color:var(--gold)">WAITING FOR APPROVAL</span>`;
+        return `<div class="gfile acfile"><span class="gnum">${f.member ? "✓" : me.boss ? "★" : "…"}</span><span class="gname">${esc(f.name)}</span><span>${st}</span></div>`;
+      })
+      .join("");
+    return `<div class="px lab" style="text-align:center;margin:0 0 12px">YOUR SAVE FILES</div><div class="gfiles">${rows || '<div class="sub" style="text-align:center">None yet. Join one with the code from your admin.</div>'}</div>
+<div class="row2" style="justify-content:flex-start;margin:14px 0 0"><button class="px tiny" data-ac="v:join">＋ JOIN A SAVE FILE</button>${
+      me.boss ? '<button class="ghost px tiny" data-ac="v:upgrade">⬆ UPGRADE A SAVE FILE</button><button class="ghost px tiny" data-ac="v:newfile">＋ NEW SAVE FILE</button>' : ""
+    }</div><div style="margin:10px 0 0;text-align:right"><button class="ghost px tiny" data-ac="signout">SIGN OUT</button></div>`;
+  }
+  function acJoinHtml() {
+    const j = acJoin;
+    if (!j)
+      return `<div class="px lab" style="text-align:center;margin:0 0 12px">JOIN A SAVE FILE</div>${`<label class="px lab" for="acCode">JOIN CODE (FROM YOUR ADMIN)</label><input id="acCode" autocomplete="off" spellcheck="false" style="width:100%;margin:0 0 10px;text-transform:uppercase">`}
+<button class="px acgo" data-ac="code" style="width:100%">NEXT</button><div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:files">BACK</button></div>`;
+    if (j.newChar)
+      return `<div class="px lab" style="text-align:center;margin:0 0 6px">CREATE YOUR CHARACTER</div><div class="sub" style="text-align:center;margin:0 0 12px">For <b>${esc(j.name)}</b>. An admin approves it, then you’re on the board.</div>
+<label class="px lab" for="acCn">NAME</label><input id="acCn" maxlength="20" autocomplete="off" style="width:100%;margin:0 0 10px">
+<div class="px lab">ICON</div><div class="eg acicons">${AVATARS.map((e) => `<span data-acav="${e}" class="${j.av === e ? "on" : ""}">${acIcon(e)}</span>`).join("")}</div>
+<label class="px lab" for="acCt">TITLE (OPTIONAL)</label><input id="acCt" maxlength="30" autocomplete="off" style="width:100%;margin:0 0 10px">
+<label class="px lab" for="acCm">MOTTO (OPTIONAL)</label><input id="acCm" maxlength="80" autocomplete="off" style="width:100%;margin:0 0 10px">
+<button class="px acgo" data-ac="sendnew" style="width:100%">SEND REQUEST</button><div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="pickback">BACK</button></div>`;
+    const free = Object.keys(j.roster || {})
+      .map((id) => Object.assign({ id }, j.roster[id]))
+      .filter((r) => !r.t)
+      .sort((a, b) => (a.i || 0) - (b.i || 0));
+    return `<div class="px lab" style="text-align:center;margin:0 0 6px">WHICH ONE IS YOU?</div><div class="sub" style="text-align:center;margin:0 0 12px"><b>${esc(j.name)}</b>: pick your character, then CLAIM. An admin approves it.</div>
+<div class="pick acroster">${free.map((r) => `<span class="chip${j.pick === r.id ? " on" : ""}" data-acpick="${r.id}">${acIcon(r.a)} ${esc(r.n)}</span>`).join("") || '<span class="sub">No characters left to claim.</span>'}</div>
+<button class="px" data-ac="claim" style="width:100%;margin-top:8px"${j.pick ? "" : " disabled"}>CLAIM</button>
+<div class="row2" style="justify-content:space-between;margin:10px 0 0"><button class="ghost px tiny" data-ac="v:files">BACK</button><button class="ghost px tiny" data-ac="newchar">NEW HERE? CREATE A CHARACTER</button></div>`;
+  }
+  function acUpHtml() {
+    const u = acUp;
+    if (u.done)
+      return `<div class="px lab" style="text-align:center;margin:0 0 10px">✓ ${esc(u.fname.toUpperCase())} IS UPGRADED</div><div class="sub" style="line-height:1.6">${u.done}</div>
+<div class="row2" style="justify-content:flex-start;margin:12px 0 0"><button class="px" data-acopen="${u.fid}">OPEN IT</button><button class="ghost px tiny" data-ac="v:files">BACK TO SAVE FILES</button></div>`;
+    return `<div class="px lab" style="text-align:center;margin:0 0 6px">⬆ UPGRADE A SAVE FILE</div><div class="sub" style="margin:0 0 12px">Copies a password-protected save file into the sign-in layout and makes you its admin. The old data stays as it is, as a backup.</div>
+<div class="gfiles">${SAVE_FILES.map(
+      (f, i) =>
+        `<button class="ghost px gfile${u.pick === i ? " on" : ""}" data-acup="${i}"><span class="gnum">${i + 1}</span><span class="gname">${esc(fileName(i))}</span><span>${acFiles.some((x) => x.id === "f" + (i + 1)) ? "✓ DONE" : ""}</span></button>`,
+    ).join("")}</div>${
+      u.pick === null
+        ? ""
+        : `<div class="gpw"><label class="px lab" for="acOldPw">ITS OLD PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="acOldPw" type="password" autocomplete="off" style="flex:1"><button class="px acgo" data-ac="upgo">${u.again ? "UPGRADE AGAIN" : "UPGRADE"}</button></div>${
+            u.again ? '<div class="sub" style="color:#e5484d;margin:6px 0 0">Already upgraded. Doing it again replaces everything in the new copy with the old data.</div>' : ""
+          }</div>`
+    }${u.msg ? `<div class="px lab" style="margin:12px 0 0">${u.msg}</div>` : ""}<div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:files">BACK</button></div>`;
+  }
+  function acNewHtml() {
+    return `<div class="px lab" style="text-align:center;margin:0 0 12px">＋ NEW SAVE FILE</div>
+<label class="px lab" for="acNf">SAVE FILE NAME</label><input id="acNf" maxlength="30" autocomplete="off" style="width:100%;margin:0 0 10px">
+<label class="px lab" for="acNc">JOIN CODE (4 TO 20 LETTERS, NUMBERS OR DASHES)</label><input id="acNc" maxlength="20" autocomplete="off" style="width:100%;margin:0 0 10px;text-transform:uppercase">
+<label class="px lab" for="acNn">YOUR CHARACTER’S NAME</label><input id="acNn" maxlength="20" autocomplete="off" style="width:100%;margin:0 0 10px">
+<button class="px acgo" data-ac="newgo" style="width:100%">CREATE</button><div style="margin:8px 0 0"><button class="ghost px tiny" data-ac="v:files">BACK</button></div>`;
+  }
+
+  /** Start-up (sign-in version): wait for Firebase to say who's signed in. */
+  function acStart() {
+    document.body.classList.add("locked");
+    $("#gate").hidden = false;
+    acBusy("LOADING…");
+    fbInit()
+      .then(() =>
+        acAuth().onAuthStateChanged((u) => {
+          if (SAVE) {
+            if (!u) location.reload(); // signed out in another tab
+            return;
+          }
+          acErr = "";
+          if (!u) {
+            acView = "signin";
+            let m = "";
+            try {
+              m = sessionStorage.getItem("xpq_acmsg") || "";
+              sessionStorage.removeItem("xpq_acmsg");
+            } catch (e) {}
+            acNote = m;
+            return acDraw();
+          }
+          if (!u.emailVerified) {
+            acView = "verify";
+            acNote = "";
+            return acDraw();
+          }
+          acSignedIn(u);
+        }),
+      )
+      .catch((e) => acBusy("COULDN’T REACH FIREBASE<br>" + acErrText(e)));
+  }
+  async function acSignedIn(u) {
+    me.uid = u.uid;
+    me.email = String(u.email || "").toLowerCase();
+    me.boss = BOSS_HASH.indexOf(sha256("cq-boss|" + me.email).slice(0, 16)) >= 0;
+    acBusy("LOADING YOUR SAVE FILES…");
+    await acLoadFiles(true);
+  }
+  /** This account's save files: the ones it asked to join (and every file, for owner admins). */
+  async function acLoadFiles(auto) {
+    const db = acDb(),
+      ids = [],
+      add = (id) => id && ids.indexOf(id) < 0 && ids.push(id);
+    try {
+      const d = await db.collection("users").doc(me.uid).get();
+      ((d.exists && d.data().files) || []).forEach(add);
+    } catch (e) {}
+    if (me.boss)
+      try {
+        (await db.collection("files").get()).forEach((d) => add(d.id));
+      } catch (e) {}
+    const out = [];
+    for (const id of ids) {
+      const f = { id, name: "Save file", member: null, claim: null };
+      try {
+        const m = await db.doc(`files/${id}/members/${me.uid}`).get();
+        if (m.exists) f.member = m.data();
+      } catch (e) {}
+      if (!f.member)
+        try {
+          const c = await db.doc(`files/${id}/claims/${me.uid}`).get();
+          if (c.exists) f.claim = c.data();
+        } catch (e) {}
+      if (f.member || me.boss) {
+        try {
+          const d = await db.doc("files/" + id).get();
+          if (!d.exists) continue;
+          f.name = (d.data() || {}).name || f.name;
+        } catch (e) {
+          if (!f.member) continue;
+        }
+      } else if (f.claim) f.name = f.claim.fname || f.name;
+      else continue; // asked once, request since removed
+      out.push(f);
+    }
+    acFiles = out;
+    acWatchClaims();
+    let list = false,
+      last = "";
+    try {
+      list = sessionStorage.getItem("xpq_aclist") === "1";
+      last = localStorage.getItem("xpq_acfile:" + me.uid) || "";
+    } catch (e) {}
+    if (auto && !list) {
+      const open = out.filter((f) => f.member || me.boss),
+        pick = open.find((f) => f.id === last) || (open.length === 1 && out.length === 1 ? open[0] : null);
+      if (pick) return acOpen(pick.id);
+    }
+    acView = "files";
+    acDraw();
+  }
+  /** Waiting for approval: open the file as soon as an admin approves (or show a refusal). */
+  function acWatchClaims() {
+    acWatch.forEach((stop) => stop());
+    acWatch = [];
+    acFiles
+      .filter((f) => !f.member && f.claim)
+      .forEach((f) => {
+        acWatch.push(
+          acDb()
+            .doc(`files/${f.id}/members/${me.uid}`)
+            .onSnapshot(
+              (s) => {
+                if (s.exists && !SAVE) {
+                  try {
+                    sessionStorage.removeItem("xpq_aclist");
+                    localStorage.setItem("xpq_acfile:" + me.uid, f.id);
+                  } catch (e) {}
+                  acLoadFiles(true);
+                }
+              },
+              () => {},
+            ),
+          acDb()
+            .doc(`files/${f.id}/claims/${me.uid}`)
+            .onSnapshot(
+              (s) => {
+                const c = s.exists ? s.data() : null;
+                if (!SAVE && c && f.claim && c.status !== f.claim.status) {
+                  f.claim = c;
+                  if (c.status === "denied") acNote = "";
+                  if (acView === "files") acDraw();
+                }
+              },
+              () => {},
+            ),
+        );
+      });
+  }
+  /** Open a save file: the app starts, acting as this account's character. */
+  function acOpen(id) {
+    const f = acFiles.find((x) => x.id === id);
+    if (!f) return;
+    acWatch.forEach((stop) => stop());
+    acWatch = [];
+    me.role = f.member ? f.member.role || "player" : "";
+    me.pids = f.member ? (f.member.pids || []).slice() : [];
+    adminOn = me.boss || me.role === "admin";
+    SAVE = { i: 0, id, name: f.name, slug: id, legacy: false, ls: "xpq_" + id, db: "", fbTeam: "", acc: true };
+    try {
+      localStorage.setItem("xpq_acfile:" + me.uid, id);
+      sessionStorage.removeItem("xpq_aclist");
+    } catch (e) {}
+    state.players = []; // nothing from another file shows while this one loads
+    $("#gate").hidden = true;
+    document.body.classList.remove("locked");
+    init();
+  }
+  function acSignOut() {
+    try {
+      sessionStorage.removeItem("xpq_aclist");
+    } catch (e) {}
+    acAuth()
+      .signOut()
+      .then(() => location.reload());
+  }
+  /** JOIN: look the code up (codes/<CODE>). */
+  async function acCodeLookup(code) {
+    if (!acCodeOk(code)) {
+      acErr = "TYPE THE JOIN CODE";
+      return acDraw();
+    }
+    acBusy("CHECKING THE CODE…");
+    const d = await acDb().collection("codes").doc(code).get();
+    acView = "join";
+    if (!d.exists) {
+      acErr = "THAT CODE DOESN’T MATCH A SAVE FILE";
+      return acDraw();
+    }
+    const c = d.data() || {};
+    if (acFiles.some((f) => f.id === c.file && f.member)) {
+      acErr = "YOU’RE ALREADY IN THAT SAVE FILE";
+      return acDraw();
+    }
+    acJoin = { code, file: c.file, name: c.name || "Save file", roster: c.roster || {}, pick: null, av: AVATARS[0] };
+    acDraw();
+  }
+  /** Send the request (claim an existing character, or a new one) and wait for an admin. */
+  async function acSendClaim(extra) {
+    const j = acJoin,
+      db = acDb();
+    acBusy("SENDING YOUR REQUEST…");
+    await db.doc(`files/${j.file}/claims/${me.uid}`).set(Object.assign({ email: acAuth().currentUser.email, code: j.code, fname: j.name, ts: Date.now(), status: "pending" }, extra));
+    await db.collection("users").doc(me.uid).set({ email: me.email, files: firebase.firestore.FieldValue.arrayUnion(j.file) }, { merge: true });
+    acJoin = null;
+    acNote = "Request sent. This screen opens the save file by itself once an admin approves it.";
+    try {
+      sessionStorage.setItem("xpq_aclist", "1");
+    } catch (e) {}
+    await acLoadFiles(false);
+  }
+  /** Owner admins: the old save files' names (for the upgrade list). */
+  async function acOldNames() {
+    try {
+      const d = await acDb().collection("teams").doc(FIREBASE.team + "--files").collection("data").doc("names").get();
+      if (d.exists) namesGot((d.data() || {}).items);
+    } catch (e) {}
+    if (acView === "upgrade") acDraw();
+  }
+  /** Read all of an old-layout or new-layout save file: { "data/players": items, … }. */
+  async function acReadAll(root) {
+    const out = {};
+    for (const g of FB_GROUPS) (await root.collection(g).get()).forEach((d) => (out[g + "/" + d.id] = (d.data() || {}).items || {}));
+    return out;
+  }
+  const acCounts = (s) => [s.players.length, s.log.length, s.posts.length, s.comments.length, s.battles.length, s.grave.length, s.guilds.length, s.dashScores.length + s.flapScores.length + s.typeScores.length + s.trailRuns.length + s.trailFallen.length];
+  /**
+   * UPGRADE: copy a password-protected save file into files/f<n>. The old
+   * documents aren't changed. Running buffs end; battles are paused until
+   * challenges arrive; every old line keeps working and shows "before sign-in".
+   */
+  async function acUpgrade() {
+    const u = acUp,
+      i = u.pick,
+      pw = ($("#acOldPw") || {}).value || "";
+    if (!pw.trim()) {
+      acErr = "TYPE ITS OLD PASSWORD";
+      return acDraw();
+    }
+    const code = passwordCode(pw);
+    if (saveCheck(code) !== SAVE_FILES[i].check) {
+      acErr = "WRONG PASSWORD";
+      return acDraw();
+    }
+    const fid = "f" + (i + 1),
+      slug = code.slice(0, 24),
+      db = acDb(),
+      root = db.collection("files").doc(fid);
+    if (acFiles.some((f) => f.id === fid) && !u.again) {
+      u.again = true;
+      return acDraw();
+    }
+    u.msg = "READING THE OLD SAVE FILE…";
+    acDraw();
+    let old = await acReadAll(db.collection("teams").doc(FIREBASE.team + "--" + slug));
+    if (!Object.keys(old).length && SAVE_FILES[i].legacy) old = await acReadAll(db.collection("teams").doc(String(FIREBASE.team)));
+    const st = fbStateFrom(old);
+    if (!st) {
+      u.msg = "";
+      acErr = "NO DATA FOUND IN THAT SAVE FILE";
+      return acDraw();
+    }
+    st.buffs = []; // buffs running at the switch are cleared
+    st.settings.bpause = true; // battles come back as challenges
+    if (!st.settings.wsFrom) st.settings.wsFrom = Date.now();
+    st.guilds.forEach((g, k) => (g.ts = k));
+    const name = fileName(i);
+    u.msg = "COPYING…";
+    acDraw();
+    if (u.again)
+      for (const g of FB_GROUPS) {
+        const refs = [];
+        (await root.collection(g).get()).forEach((d) => refs.push(d.ref));
+        for (const r of refs) await r.delete();
+      }
+    await root.set({ name, v: 1 }, { merge: true });
+    await root.collection("private").doc("info").set({ oldSlug: slug, upgraded: Date.now() }, { merge: true });
+    await root.collection("members").doc(me.uid).set({ email: me.email, role: "admin", ts: Date.now() }, { merge: true });
+    const mine = await root.collection("members").doc(me.uid).get();
+    if (!(mine.data() || {}).pids) await root.collection("members").doc(me.uid).set({ pids: [] }, { merge: true });
+    await db.collection("users").doc(me.uid).set({ email: me.email, files: firebase.firestore.FieldValue.arrayUnion(fid) }, { merge: true });
+    const L = acLayout(st),
+      paths = Object.keys(L);
+    for (let k = 0; k < paths.length; k += 200) {
+      const b = db.batch();
+      paths.slice(k, k + 200).forEach((p) => b.set(root.collection(p.split("/")[0]).doc(p.split("/")[1]), { items: L[p] }));
+      await b.commit();
+      u.msg = `COPYING… ${Math.min(paths.length, k + 200)} / ${paths.length}`;
+      acDraw();
+    }
+    u.msg = "CHECKING THE COPY…";
+    acDraw();
+    const back = acStateFrom(await acReadAll(root)),
+      a = acCounts(st),
+      b = back ? acCounts(back) : [],
+      ok = a.join() === b.join();
+    u.done = `${a[0]} players · ${a[1]} quest log lines · ${a[2]} posts · ${a[3]} comments · ${a[4]} battles · ${a[5]} headstones · ${a[6]} guilds · ${a[7]} game scores<br>${
+      ok ? "✓ Everything was copied: the counts match." : `<b style="color:#e5484d">The counts don’t match (${b.join(" / ")}). Send Claude a screenshot before inviting the team.</b>`
+    }<br>Running buffs were cleared and battles are paused.<br>Next: OPEN IT, then Settings → Admin settings → Players and accounts: set the join code and press THIS IS ME on your character.`;
+    u.fid = fid;
+    u.fname = name;
+    u.msg = "";
+    acFiles = acFiles.filter((f) => f.id !== fid).concat([{ id: fid, name, member: { role: "admin", pids: (mine.data() || {}).pids || [] }, claim: null }]);
+    acDraw();
+  }
+  /** NEW SAVE FILE (owner admins): the file, its join code, and your character. */
+  async function acNewFile() {
+    const name = (($("#acNf") || {}).value || "").trim().slice(0, 30),
+      code = acCode(($("#acNc") || {}).value),
+      cn = (($("#acNn") || {}).value || "").trim().slice(0, 20);
+    acErr = !name ? "NAME THE SAVE FILE" : !acCodeOk(code) ? "JOIN CODE: 4 TO 20 LETTERS, NUMBERS OR DASHES" : !cn ? "NAME YOUR CHARACTER" : "";
+    if (acErr) return acDraw();
+    const db = acDb();
+    acBusy("CREATING THE SAVE FILE…");
+    const taken = await db
+      .collection("codes")
+      .doc(code)
+      .get()
+      .then((d) => d.exists);
+    if (taken) {
+      acView = "newfile";
+      acErr = "THAT JOIN CODE IS ALREADY USED: PICK ANOTHER";
+      return acDraw();
+    }
+    const fid = "f" + uid(),
+      pid = uid(),
+      root = db.collection("files").doc(fid),
+      st = norm({ title: "CUBICLE QUEST", players: [{ id: pid, name: cn, av: AVATARS[0], title: "", motto: "", skills: [] }], log: [], settings: { bpause: true, wsFrom: Date.now() } });
+    await root.set({ name, v: 1 });
+    await root.collection("members").doc(me.uid).set({ email: me.email, pids: [pid], role: "admin", ts: Date.now() });
+    await root.collection("private").doc("info").set({ code });
+    await db.collection("codes").doc(code).set({ file: fid, name, roster: {} });
+    await db.collection("users").doc(me.uid).set({ email: me.email, files: firebase.firestore.FieldValue.arrayUnion(fid) }, { merge: true });
+    const L = acLayout(st);
+    for (const p of Object.keys(L)) await root.collection(p.split("/")[0]).doc(p.split("/")[1]).set({ items: L[p] });
+    acFiles.push({ id: fid, name, member: { role: "admin", pids: [pid] }, claim: null });
+    acOpen(fid);
+  }
+  /** Every button on the sign-in screens. */
+  async function acAct(a) {
+    const val = (id) => (($("#" + id) || {}).value || "").trim();
+    acErr = "";
+    try {
+      if (a.indexOf("v:") === 0) {
+        acView = a.slice(2);
+        acNote = "";
+        if (acView === "join") acJoin = null;
+        if (acView === "upgrade") {
+          acUp = { pick: null };
+          acOldNames();
+        }
+        if (acView === "files") {
+          acBusy("LOADING YOUR SAVE FILES…");
+          return acLoadFiles(false);
+        }
+        return acDraw();
+      }
+      if (a === "signin") {
+        const em = val("acEmail"),
+          pw = ($("#acPw") || {}).value || "";
+        if (!em || !pw) {
+          acErr = "TYPE YOUR EMAIL AND PASSWORD";
+          return acDraw();
+        }
+        acBusy("SIGNING IN…");
+        await acAuth().signInWithEmailAndPassword(em, pw);
+        return; // onAuthStateChanged carries on
+      }
+      if (a === "create") {
+        const em = val("acEmail"),
+          pw = ($("#acPw") || {}).value || "",
+          pw2 = ($("#acPw2") || {}).value || "";
+        acErr = !em ? "TYPE YOUR EMAIL" : pw.length < 8 ? "USE AT LEAST 8 CHARACTERS" : pw !== pw2 ? "THE TWO PASSWORDS DON’T MATCH" : "";
+        if (acErr) return acDraw();
+        acBusy("CREATING YOUR ACCOUNT…");
+        const cred = await acAuth().createUserWithEmailAndPassword(em, pw);
+        await cred.user.sendEmailVerification();
+        acView = "verify";
+        return acDraw();
+      }
+      if (a === "forgot") {
+        const em = val("acEmail");
+        if (!em) {
+          acErr = "TYPE YOUR EMAIL";
+          return acDraw();
+        }
+        await acAuth().sendPasswordResetEmail(em);
+        acNote = "If that email has an account, a reset link is on its way (check spam).";
+        return acDraw();
+      }
+      if (a === "resend") {
+        await acAuth().currentUser.sendEmailVerification();
+        acNote = "Sent again. It can take a minute to arrive.";
+        return acDraw();
+      }
+      if (a === "verified") {
+        await acAuth().currentUser.reload();
+        const u = acAuth().currentUser;
+        if (!u.emailVerified) {
+          acErr = "NOT VERIFIED YET: CLICK THE LINK IN THE EMAIL";
+          return acDraw();
+        }
+        await u.getIdToken(true); // the security rules read "verified" from a fresh token
+        return acSignedIn(u);
+      }
+      if (a === "signout") return acSignOut();
+      if (a === "code") return acCodeLookup(acCode(val("acCode")));
+      if (a === "newchar") {
+        acJoin.newChar = true;
+        return acDraw();
+      }
+      if (a === "pickback") {
+        acJoin.newChar = false;
+        return acDraw();
+      }
+      if (a === "claim") return acJoin && acJoin.pick && acSendClaim({ pid: acJoin.pick });
+      if (a === "sendnew") {
+        const n = val("acCn").slice(0, 20);
+        if (!n) {
+          acErr = "NAME YOUR CHARACTER";
+          return acDraw();
+        }
+        return acSendClaim({ char: { name: n, av: acJoin.av || AVATARS[0], title: val("acCt").slice(0, 30), motto: val("acCm").slice(0, 80) } });
+      }
+      if (a === "upgo") return acUpgrade();
+      if (a === "newgo") return acNewFile();
+    } catch (e) {
+      acErr = acErrText(e);
+      if (acView === "busy") acView = acBack;
+      if (acUp) acUp.msg = "";
+      acDraw();
+    }
+  }
+  $("#gate").addEventListener("click", (e) => {
+    if (!ACC) return;
+    const t = e.target,
+      b = t.closest("[data-ac]");
+    if (b) return acAct(b.dataset.ac);
+    const o = t.closest("[data-acopen]");
+    if (o) return acOpen(o.dataset.acopen);
+    const pk = t.closest("[data-acpick]");
+    if (pk && acJoin) {
+      acJoin.pick = pk.dataset.acpick;
+      return acDraw();
+    }
+    const av = t.closest("[data-acav]");
+    if (av && acJoin) {
+      acJoin.av = av.dataset.acav;
+      return acDraw();
+    }
+    const up = t.closest("[data-acup]");
+    if (up && acUp) {
+      acUp.pick = +up.dataset.acup;
+      acUp.again = false;
+      acErr = "";
+      acKeep.acOldPw = "";
+      return acDraw();
+    }
+  });
+  // Enter in a box presses the screen's main button
+  $("#gate").addEventListener("keydown", (e) => {
+    if (!ACC || e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    const b = $("#gate .acgo");
+    if (b) {
+      e.preventDefault();
+      b.click();
+    }
+  });
+
+  /* ---- SIGN-IN VERSION: my membership, and the admin's Players and accounts ----
+     Everyone listens to their own members/<uid> document: approval of an
+     extra character, a role change or removal takes effect straight away.
+     Admins also listen to members, claims and private/info for Settings →
+     Admin settings → Players and accounts, and keep the join code's roster
+     (names and icons of unclaimed characters) up to date.                */
+  let acMembers = {}, // uid → { email, pids, role }
+    acClaims = {}, // uid → request
+    acInfo = {}, // { code, oldSlug }
+    acAdminW = null, // admin listeners (started once)
+    acMembersIn = false, // members list has loaded (the roster needs it)
+    acCodeDraft = null, // join code being typed
+    acRosterSig = "";
+  /** Listen to my own membership in the open save file. */
+  function acWatchMe() {
+    fb.db.doc(`files/${SAVE.id}/members/${me.uid}`).onSnapshot(
+      (s) => {
+        const m = s.exists ? s.data() : null;
+        if (!m && !me.boss) {
+          try {
+            sessionStorage.setItem("xpq_aclist", "1");
+            sessionStorage.setItem("xpq_acmsg", "You no longer have access to " + SAVE.name + ".");
+          } catch (e) {}
+          return location.reload();
+        }
+        const was = adminOn + "|" + me.pids.join();
+        me.role = m ? m.role || "player" : "";
+        me.pids = m ? (m.pids || []).slice() : [];
+        adminOn = me.boss || me.role === "admin";
+        if (adminOn) acWatchAdmin();
+        if (was !== adminOn + "|" + me.pids.join()) {
+          render();
+          if ($("#smod").classList.contains("open")) drawSettings();
+        }
+      },
+      () => {},
+    );
+  }
+  function acWatchAdmin() {
+    if (acAdminW) return;
+    const r = fb.root;
+    acAdminW = [
+      r.collection("members").onSnapshot(
+        (q) => {
+          acMembers = {};
+          q.forEach((d) => (acMembers[d.id] = d.data()));
+          acMembersIn = true;
+          acAdminDraw();
+        },
+        () => {},
+      ),
+      r.collection("claims").onSnapshot(
+        (q) => {
+          acClaims = {};
+          q.forEach((d) => (acClaims[d.id] = d.data()));
+          acAdminDraw();
+        },
+        () => {},
+      ),
+      r
+        .collection("private")
+        .doc("info")
+        .onSnapshot(
+          (s) => {
+            acInfo = (s.exists && s.data()) || {};
+            acAdminDraw();
+          },
+          () => {},
+        ),
+    ];
+  }
+  const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
+  /** Red number on the gear: requests waiting. */
+  function acBadge() {
+    const n = ACC && adminOn ? acPending().length : 0;
+    if (n) $("#btnSet").dataset.badge = n;
+    else delete $("#btnSet").dataset.badge;
+  }
+  function acAdminDraw() {
+    acBadge();
+    if ($("#smod").classList.contains("open") && document.activeElement && document.activeElement.id !== "acCodeIn") drawSettings();
+    acRosterSync();
+  }
+  /** character id → the uid that owns it */
+  const acOwnerOf = () => {
+    const o = {};
+    Object.keys(acMembers).forEach((u) => (acMembers[u].pids || []).forEach((id) => (o[id] = u)));
+    return o;
+  };
+  const acIsBoss = (email) => BOSS_HASH.indexOf(sha256("cq-boss|" + String(email || "").toLowerCase()).slice(0, 16)) >= 0;
+  /** Keep the join code's list of characters (codes/<CODE>.roster) in step with the board. */
+  function acRosterSync() {
+    if (!ACC || !adminOn || !fb || !fbReady || !acMembersIn || !acInfo.code) return;
+    const o = acOwnerOf(),
+      roster = {};
+    state.players.forEach((p, i) => (roster[p.id] = { n: p.name, a: p.pic ? "" : p.av || "", t: !!o[p.id] || !!p.npc, i }));
+    const sig = acInfo.code + "|" + SAVE.name + "|" + JSON.stringify(roster);
+    if (sig === acRosterSig) return;
+    acRosterSig = sig;
+    fb.db
+      .collection("codes")
+      .doc(acInfo.code)
+      .set({ file: SAVE.id, name: SAVE.name, roster })
+      .catch(() => (acRosterSig = ""));
+  }
+  const acMemRef = (u) => fb.root.collection("members").doc(u);
+  const acFail = (e) => toast("Couldn’t save that<br>" + acErrText(e));
+  /** Approve a request: link the character (or create the new one) to that account. */
+  function acApprove(u) {
+    const c = acClaims[u];
+    if (!c) return;
+    const o = acOwnerOf();
+    let pid = c.pid;
+    if (pid) {
+      if (!state.players.some((p) => p.id === pid)) return toast("That character isn’t on the board any more.<br>Deny the request so they can pick again.");
+      if (o[pid] && o[pid] !== u) return toast(`That character already belongs to ${esc(acMembers[o[pid]].email)}.<br>Deny this request, or UNLINK it first.`);
+    } else {
+      const ch = c.char || {};
+      if (state.players.length >= PLAYER_MAX) return toast(`Player limit reached (${PLAYER_MAX})`);
+      const p = { id: uid(), name: String(ch.name || "New player").slice(0, 20), av: AVATARS.indexOf(ch.av) >= 0 ? ch.av : AVATARS[0], title: String(ch.title || "").slice(0, 30), motto: String(ch.motto || "").slice(0, 80), skills: [] };
+      state.players.push(p);
+      persist();
+      render();
+      pid = p.id;
+    }
+    const m = acMembers[u];
+    acMemRef(u)
+      .set({ email: c.email, pids: firebase.firestore.FieldValue.arrayUnion(pid), role: (m && m.role) || "player", ts: Date.now() }, { merge: true })
+      .then(() => fb.root.collection("claims").doc(u).delete())
+      .then(() => toast(`✓ ${esc(c.email)} is in`))
+      .catch(acFail);
+  }
+  /** Take a character away from whoever owns it (their last one: they lose access too). */
+  function acUnlink(pid) {
+    const u = acOwnerOf()[pid];
+    if (!u) return;
+    const left = (acMembers[u].pids || []).filter((id) => id !== pid);
+    (left.length || acIsBoss(acMembers[u].email) || acMembers[u].role === "admin" ? acMemRef(u).set({ pids: left }, { merge: true }) : acMemRef(u).delete()).catch(acFail);
+  }
+  /** Players and accounts (Admin settings, sign-in version). */
+  function acPeopleHtml() {
+    const o = acOwnerOf(),
+      pend = acPending(),
+      pn = (id) => {
+        const p = state.players.find((x) => x.id === id);
+        return p ? `${miniHtml(p)} ${esc(p.name)}` : "a removed character";
+      },
+      sure = (k) => (acSure === k ? " data-sure=\"1\"" : "");
+    const reqs = pend.length
+      ? pend
+          .map((u) => {
+            const c = acClaims[u],
+              has = acMembers[u] && (acMembers[u].pids || []).length,
+              want = c.pid
+                ? `wants ${pn(c.pid)}${o[c.pid] && o[c.pid] !== u ? ` <b style="color:#e5484d">(already ${esc(acMembers[o[c.pid]].email)}’s)</b>` : ""}`
+                : `new character: <b>${esc((c.char || {}).name || "?")}</b>`;
+            return `<div class="brow"><span>${esc(c.email)} · ${want}${has ? " · <i>already has a character: approving gives them another</i>" : ""}</span><span><button class="px tiny" data-acok="${u}">APPROVE</button> <button class="ghost px tiny" data-acno="${u}">DENY</button></span></div>`;
+          })
+          .join("")
+      : '<div class="sub" style="margin:2px 0 8px">No requests waiting.</div>';
+    const chars = state.players
+      .map((p) => {
+        const u = o[p.id];
+        return `<div class="brow"><span>${miniHtml(p)} ${esc(p.name)} · ${u ? esc(acMembers[u].email) : p.npc ? "🤖 admin-managed" : "unclaimed"}</span><span>${
+          u
+            ? `<button class="ghost px tiny" data-acunlink="${p.id}"${sure("u" + p.id)}>${acSure === "u" + p.id ? "TAP AGAIN" : "UNLINK"}</button>`
+            : `<button class="ghost px tiny" data-acmine="${p.id}">THIS IS ME</button> <button class="ghost px tiny" data-acnpc="${p.id}">${p.npc ? "LET PEOPLE CLAIM" : "🤖 ADMIN-MANAGED"}</button>`
+        }</span></div>`;
+      })
+      .join("");
+    const free = state.players.filter((p) => !o[p.id]);
+    const accts = Object.keys(acMembers)
+      .map((u) => {
+        const m = acMembers[u],
+          boss = acIsBoss(m.email),
+          self = u === me.uid;
+        return `<div class="brow"><span>${esc(m.email)}${self ? " (you)" : ""} · ${(m.pids || []).map(pn).join(", ") || "no character"}${boss ? " · owner admin" : m.role === "admin" ? " · admin" : ""}</span><span>${
+          boss || self ? "" : `<button class="ghost px tiny" data-acrole="${u}">${m.role === "admin" ? "REMOVE ADMIN" : "MAKE ADMIN"}</button> `
+        }${free.length ? `<select data-acgive="${u}" aria-label="Give another character"><option value="">＋ CHARACTER</option>${free.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select> ` : ""}${
+          boss || self ? "" : `<button class="ghost px tiny" data-acrm="${u}"${sure("r" + u)}>${acSure === "r" + u ? "TAP AGAIN" : "REMOVE"}</button>`
+        }</span></div>`;
+      })
+      .join("");
+    const code = acCodeDraft != null ? acCodeDraft : acInfo.code || "";
+    return `<div class="px lab">REQUESTS TO JOIN</div>${reqs}
+<div class="px lab">JOIN CODE</div><div class="row2" style="justify-content:flex-start;flex-wrap:nowrap;margin:0"><input id="acCodeIn" maxlength="20" autocomplete="off" value="${qa(code)}" style="flex:1;text-transform:uppercase" aria-label="Join code"><button class="px tiny" data-accode="1">SAVE</button></div>
+<div class="sub" style="margin:4px 0 8px">${acInfo.code ? `New people join with <b>${esc(acInfo.code)}</b>. Changing it stops new requests; nobody already in is affected.` : "No join code yet. Set one so people can ask to join."}</div>
+<div class="px lab">CHARACTERS</div>${chars}
+<div class="px lab">ACCOUNTS</div>${accts || '<div class="sub" style="margin:2px 0 8px">None yet.</div>'}
+<div class="sub" style="margin:6px 0">One character per person; ＋ CHARACTER makes an exception. REMOVE takes away access (the XP they gave stays). 🤖 ADMIN-MANAGED keeps a character, like a bot, off the claim list.</div>${
+      me.boss && acInfo.oldSlug
+        ? `<div class="px lab">OLD DATA COPY</div><button class="ghost px tiny" data-acdelold="1"${sure("old")}>${acSure === "old" ? "TAP AGAIN: DELETES IT FOR GOOD" : "🗑 DELETE OLD DATA COPY"}</button><div class="sub" style="margin:4px 0 6px">The password-protected copy from before the upgrade, kept so you can go back. Delete it once everyone has claimed their character.</div>`
+        : ""
+    }`;
+  }
+  let acSure = null, // which two-tap button is armed
+    acSureT = 0;
+  const acArm = (k) => {
+    acSure = k;
+    clearTimeout(acSureT);
+    acSureT = setTimeout(() => {
+      acSure = null;
+      if ($("#smod").classList.contains("open")) drawSettings();
+    }, 3500);
+    drawSettings();
+  };
+  /** Delete the password-protected copy this file was upgraded from (owner admins). */
+  async function acDeleteOld() {
+    const slug = acInfo.oldSlug;
+    if (!slug || !me.boss) return;
+    toast("Deleting the old data copy…");
+    const roots = [fb.db.collection("teams").doc(FIREBASE.team + "--" + slug)];
+    if (SAVE.id === "f1" && SAVE_FILES[0].legacy) roots.push(fb.db.collection("teams").doc(String(FIREBASE.team)));
+    let n = 0;
+    try {
+      for (const r of roots)
+        for (const g of FB_GROUPS) {
+          const refs = [];
+          (await r.collection(g).get()).forEach((d) => refs.push(d.ref));
+          for (const x of refs) {
+            await x.delete();
+            n++;
+          }
+        }
+      await fb.root.collection("private").doc("info").set({ oldSlug: "" }, { merge: true });
+      toast(`🗑 Old data copy deleted (${n} documents)`);
+    } catch (e) {
+      acFail(e);
+    }
+  }
+  // Players and accounts: buttons
+  $("#smod").addEventListener("click", (e) => {
+    if (!ACC) return;
+    const t = e.target,
+      d = t.dataset || {};
+    if (d.signout) return acSignOut();
+    if (d.actas) {
+      actAs = d.actas;
+      try {
+        localStorage.setItem("xpq_actas", actAs);
+      } catch (x) {}
+      render();
+      return drawSettings();
+    }
+    if (!adminOn) return;
+    if (d.acok) return acApprove(d.acok);
+    if (d.acno)
+      return fb.root
+        .collection("claims")
+        .doc(d.acno)
+        .set({ status: "denied" }, { merge: true })
+        .catch(acFail);
+    if (d.acunlink) {
+      if (acSure !== "u" + d.acunlink) return acArm("u" + d.acunlink);
+      acSure = null;
+      return acUnlink(d.acunlink);
+    }
+    if (d.acmine) {
+      const m = acMembers[me.uid];
+      return acMemRef(me.uid)
+        .set({ email: me.email, pids: firebase.firestore.FieldValue.arrayUnion(d.acmine), role: (m && m.role) || "admin", ts: Date.now() }, { merge: true })
+        .then(() => toast("✓ Linked to you"))
+        .catch(acFail);
+    }
+    if (d.acnpc) {
+      const p = state.players.find((x) => x.id === d.acnpc);
+      if (!p) return;
+      if (p.npc) delete p.npc;
+      else p.npc = true;
+      persist();
+      render();
+      return drawSettings();
+    }
+    if (d.acrole) {
+      const m = acMembers[d.acrole];
+      if (m) acMemRef(d.acrole).set({ role: m.role === "admin" ? "player" : "admin" }, { merge: true }).catch(acFail);
+      return;
+    }
+    if (d.acrm) {
+      if (acSure !== "r" + d.acrm) return acArm("r" + d.acrm);
+      acSure = null;
+      acMemRef(d.acrm).delete().catch(acFail);
+      fb.root.collection("claims").doc(d.acrm).delete().catch(() => {});
+      return;
+    }
+    if (d.accode) {
+      const c = acCode($("#acCodeIn") ? $("#acCodeIn").value : "");
+      if (!acCodeOk(c)) return toast("Join code: 4 to 20 letters, numbers or dashes");
+      if (c === acInfo.code) return toast("That’s already the join code");
+      const old = acInfo.code,
+        codes = fb.db.collection("codes");
+      codes
+        .doc(c)
+        .get()
+        .then((x) => {
+          if (x.exists && (x.data() || {}).file !== SAVE.id) throw { message: "That code is used by another save file" };
+          return codes.doc(c).set({ file: SAVE.id, name: SAVE.name, roster: {} });
+        })
+        .then(() => fb.root.collection("private").doc("info").set({ code: c }, { merge: true }))
+        .then(() => old && codes.doc(old).delete())
+        .then(() => {
+          acCodeDraft = null;
+          acRosterSig = "";
+          toast(`✓ Join code saved: ${esc(c)}`);
+        })
+        .catch(acFail);
+      return;
+    }
+    if (d.acdelold) {
+      if (acSure !== "old") return acArm("old");
+      acSure = null;
+      return acDeleteOld();
+    }
+  });
+  $("#smod").addEventListener("input", (e) => {
+    if (e.target.id === "acCodeIn") acCodeDraft = e.target.value;
+  });
+  $("#smod").addEventListener("change", (e) => {
+    const u = ACC && adminOn && e.target.dataset && e.target.dataset.acgive;
+    if (!u || !e.target.value) return;
+    acMemRef(u)
+      .set({ pids: firebase.firestore.FieldValue.arrayUnion(e.target.value) }, { merge: true })
+      .then(() => toast("✓ Character linked"))
+      .catch(acFail);
+  });
+
+  /** Settings, top (sign-in version): who you are, who you're playing as, switch file, sign out. */
+  function acAccountHtml() {
+    const mine = state.players.filter((p) => me.pids.indexOf(p.id) >= 0),
+      cur = myPid();
+    return `<div class="sfile"><div class="px lab" style="margin:0 0 6px">${esc(curName().toUpperCase())}</div><div class="sub" style="margin:0 0 8px">Signed in as <b>${esc(me.email)}</b>${adminOn ? " · admin" : ""}</div>${
+      mine.length > 1
+        ? `<div class="px lab">PLAYING AS</div><div class="pick">${mine.map((p) => `<span class="chip${p.id === cur ? " on" : ""}" data-actas="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>`
+        : mine.length
+          ? `<div class="sub" style="margin:0 0 8px">Playing as ${miniHtml(mine[0])} <b>${esc(mine[0].name)}</b></div>`
+          : `<div class="sub" style="margin:0 0 8px">No character is linked to you in this save file${adminOn ? " (Admin settings → Players and accounts → THIS IS ME)" : ""}.</div>`
+    }<div class="row2" style="justify-content:flex-start;margin:0"><button class="ghost px tiny" data-switch="1">SWITCH SAVE FILE</button><button class="ghost px tiny" data-signout="1">SIGN OUT</button></div></div>`;
+  }
+  /** Rename the open save file (sign-in version: files/<file>.name). */
+  function acRename(raw) {
+    const name = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 30);
+    fileRenaming = false;
+    if (name && name !== SAVE.name) {
+      SAVE.name = name;
+      fb.root.set({ name }, { merge: true }).catch(acFail);
+      setStatus(lastStatus);
+      acRosterSync();
+    }
+    drawSettings();
+  }
+
   /** Start-up: reopen the file unlocked earlier in this tab, or show the lock screen. */
   function gateStart() {
+    if (ACC) return acStart(); // sign-in version
     namesConnect();
     try {
       const u = JSON.parse(sessionStorage.getItem("xpq_unlocked") || "null");
@@ -3402,6 +4670,12 @@ body.locked { overflow: hidden }
   }
   /** Lock again and go back to the file list (Settings → SWITCH SAVE FILE). */
   function gateSwitch() {
+    if (ACC) {
+      try {
+        sessionStorage.setItem("xpq_aclist", "1");
+      } catch (e) {}
+      return location.reload();
+    }
     try {
       sessionStorage.removeItem("xpq_unlocked");
     } catch (e) {}
@@ -3428,7 +4702,7 @@ body.locked { overflow: hidden }
       const inp = $("#fileNameIn");
       inp.focus();
       inp.select();
-    } else if (b.dataset.fname === "save") fileRename(SAVE.i, $("#fileNameIn").value);
+    } else if (b.dataset.fname === "save") (ACC ? acRename : (v) => fileRename(SAVE.i, v))($("#fileNameIn").value);
     else {
       fileRenaming = false;
       drawSettings();
@@ -3436,7 +4710,7 @@ body.locked { overflow: hidden }
   });
   $("#smod").addEventListener("keydown", (e) => {
     if (e.target.id !== "fileNameIn") return;
-    if (e.key === "Enter") fileRename(SAVE.i, e.target.value);
+    if (e.key === "Enter") (ACC ? acRename : (v) => fileRename(SAVE.i, v))(e.target.value);
     if (e.key === "Escape") {
       e.stopPropagation();
       fileRenaming = false;
@@ -3455,7 +4729,7 @@ body.locked { overflow: hidden }
         <div class="who">
           <div class="av" data-prof="${p.id}"${bgStyle(p)} title="Open profile">${avHtml(p, "board")}</div>
           <div>
-            <div class="name px" data-prof="${p.id}" title="Open profile">${esc(p.name)}${gi(p.id)}</div>
+            <div class="name px" data-prof="${p.id}" title="Open profile">${esc(p.name)}${gi(p.id)}${youTag(p.id)}</div>
             <div class="ttl">${esc(titleFor(p, r.c.lvl))} ${badges(p.id)}</div>
             ${streakHtml(p.id, false)}
             <div class="lvl px">LV ${r.c.lvl}${medalStr(r.c.lvl)}</div>
@@ -3473,9 +4747,22 @@ body.locked { overflow: hidden }
    * toasts by comparing with the previous render.
    */
   function render() {
-    document.documentElement.dataset.skin = state.settings.theme;
+    if (gameOpen()) {
+      // a game covers the screen: refresh only its leaderboard, redraw the rest when it closes
+      renderHeld = true;
+      if (dash) dashBoard();
+      if (flap) flapBoard();
+      if (kw) kwBoard();
+      return;
+    }
+    renderHeld = false;
+    if (SAVE && !state.settings.wsFrom && (!ACC || adminOn)) {
+      state.settings.wsFrom = Date.now(); // win streaks (and their achievements) count from here
+      persist();
+    }
+    document.documentElement.dataset.skin = skinNow();
     try {
-      localStorage.setItem("xpq_theme", state.settings.theme); // so the lock screen matches next time
+      localStorage.setItem("xpq_theme", skinNow()); // so the lock screen matches next time
     } catch (e) {}
     // Header text (skip the one being edited)
     const T = state.title || "CUBICLE QUEST",
@@ -3495,8 +4782,17 @@ body.locked { overflow: hidden }
     $("#board").innerHTML = R.map(cardHtml).join("");
 
     // Player pickers, log, buffs, and the open tab
-    pick("target", "👥 Whole team");
-    pick("btarget", "👥 Whole team");
+    pickTargets();
+    pickBT();
+    // sign-in version: what players can't do isn't shown
+    const limited = ACC && !adminOn;
+    $("#btnFri").hidden = limited;
+    $("#btnAdd").parentElement.hidden = limited;
+    $("#logEdit").hidden = limited;
+    $("#buffForm [name=dur]").hidden = limited;
+    $("#buffNote").innerHTML = limited
+      ? "One buff or debuff a day, on a teammate, for 30 minutes.<br>Double XP and a debuff cancel out.<br>Fridays give everyone ×2 automatically."
+      : "Buffs multiply XP gained while active.<br>" + (ACC ? "Double XP and a debuff cancel out." : "Same kinds stack. Double XP and a debuff cancel out.") + "<br>Fridays give everyone ×2 automatically.";
     pick("filter", "All players");
     renderLog();
     renderBuffs();
@@ -3533,6 +4829,10 @@ body.locked { overflow: hidden }
       );
     prevAch = cur;
     prevLevels = lv;
+    if (ACC && adminOn) {
+      acBadge();
+      acRosterSync();
+    }
   }
   /** Redraw the contents of whichever non-board tab is open. */
   function renderTab() {
@@ -3564,6 +4864,27 @@ body.locked { overflow: hidden }
     rainSet(t === "grave");
     renderTab();
   };
+  /** AWARD XP picker: the whole team, or any number of people (data-v = "ALL" or "id,id,…"). */
+  function pickTargets() {
+    const el = $("#target");
+    let v = String(el.dataset.v || "ALL")
+      .split(",")
+      .filter((id) => state.players.some((p) => p.id === id));
+    el.dataset.v = v.length ? v.join(",") : "ALL";
+    el.innerHTML =
+      `<span class="chip${v.length ? "" : " on"}" data-v="ALL">👥 Whole team</span>` +
+      state.players.map((p) => `<span class="chip${v.indexOf(p.id) >= 0 ? " on" : ""}" data-v="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`).join("");
+  }
+  /** BUFFS picker. Sign-in version, players: one teammate (not yourself, no whole team). */
+  function pickBT() {
+    if (!ACC || adminOn) return pick("btarget", "👥 Whole team");
+    const el = $("#btarget"),
+      list = state.players.filter((p) => !owns(p.id));
+    let v = el.dataset.v;
+    if (!list.some((p) => p.id === v)) v = list[0] ? list[0].id : "";
+    el.dataset.v = v;
+    el.innerHTML = list.map((p) => `<span class="chip${p.id === v ? " on" : ""}" data-v="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`).join("") || '<span class="sub">No teammates yet.</span>';
+  }
   /** Player chip picker (id = element id, all = label of the "everyone" chip). */
   function pick(id, all) {
     const el = $("#" + id);
@@ -3592,6 +4913,12 @@ body.locked { overflow: hidden }
   let logEdit = false,
     recapEdit = false;
   const LREDRAW = { main: () => renderLog(), prof: () => drawProfile(), recap: () => renderRecap() };
+  // Long logs draw the newest 100 lines and a SHOW MORE button: thousands of rows made every redraw slow
+  const LOG_PAGE = 100;
+  let logShow = LOG_PAGE, // board quest log
+    pLogShow = LOG_PAGE; // profile quest log (back to 100 on each profile open)
+  const logMore = (left, attr) =>
+    left > 0 ? `<div class="logmore"><button class="ghost px tiny" ${attr}="1">SHOW ${Math.min(LOG_PAGE, left)} MORE (${left} OLDER)</button></div>` : "";
   const editingScope = (scope) => (scope === "main" ? logEdit : scope === "recap" ? recapEdit : false);
   /** "Dec 3 · 3:35 PM" (the year only shows when it isn't this year: "Dec 3, 25 · 3:35 PM") */
   const logWhen = (ts) => {
@@ -3607,8 +4934,14 @@ body.locked { overflow: hidden }
     return `<span class="pill" style="background:${color(state.players.indexOf(p))}">${miniHtml(p)}<span class="pn">${esc(p.name)}</span></span>`;
   };
   /** A quest log line to look at (board outside edit mode, profiles). */
+  /** Sign-in version: who gave a line. */
+  const logFrom = (e) => {
+    if (!ACC) return "";
+    const g = e.by && state.players.find((p) => p.id === e.by);
+    return `<span class="lfrom">${e.by ? (g ? "from " + esc(g.name) : "from a removed player") : e.adm ? "from an admin" : "before sign-in"}</span>`;
+  };
   const logRowView = (e) =>
-    `<div class="logrow ro" data-id="${e.id}"><div class="dt">${logWhen(e.ts)}<br>${logWho(e)}</div><div class="ltx">${esc(e.text)}</div><b class="lpt" style="color:${e.pts < 0 ? "#e5484d" : "#2f9e6b"}">${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`;
+    `<div class="logrow ro" data-id="${e.id}"><div class="dt">${logWhen(e.ts)}<br>${logWho(e)}</div><div class="ltx">${esc(e.text)}${logFrom(e)}</div><b class="lpt" style="color:${e.pts < 0 ? "#e5484d" : "#2f9e6b"}">${e.pts > 0 ? "+" : ""}${e.pts}</b></div>`;
   /** A quest log line in edit mode: tick box, editable text and points, ✕. */
   const logRowEdit = (e, sel) =>
     `<div class="logrow${sel.has(e.id) ? " sel" : ""}" data-id="${e.id}"><input type="checkbox" class="lck" data-lck="1"${sel.has(e.id) ? " checked" : ""} aria-label="Select this line"><div class="dt">${logWhen(e.ts)}<br>${logWho(e)}</div><input data-f="text" value="${qa(e.text)}" maxlength="120" aria-label="Text"><input data-f="pts" type="number" step="1" value="${e.pts}" aria-label="XP"><button class="ghost px" data-del="1" title="Delete (you can undo)">✕</button></div>`;
@@ -3639,6 +4972,7 @@ body.locked { overflow: hidden }
   /* ---- admin password pop-up (for EDIT) ---- */
   let pwThen = null;
   function askAdmin(what, then) {
+    if (ACC) return adminOn ? then() : toast("Only admins can do that");
     pwThen = then;
     $("#pwbox").innerHTML = `<div class="px gbw" id="pwmsg" style="color:var(--gold);margin:6px 0 10px">🔒 ADMIN PASSWORD</div>
 <div class="sub" style="margin:0 0 10px">${esc(what)} needs the admin password.</div>
@@ -3780,13 +5114,15 @@ body.locked { overflow: hidden }
     btn.textContent = logEdit ? "✓ DONE" : "✎ EDIT";
     btn.classList.toggle("on", logEdit);
     $("#logBox").classList.toggle("editing", logEdit);
-    $("#logHelp").className = "sub" + (logEdit ? " ehelp" : "");
+    $("#logHelp").className = "sub ehelp";
+    $("#logHelp").hidden = !logEdit; // only edit mode needs instructions
     $("#logHelp").textContent = logEdit
       ? "EDIT MODE: change any line (or use a negative number) and the bars recalculate. ✕ deletes a line straight away (with UNDO); tick boxes to delete many at once. Click DONE when you’re finished."
-      : "To change or delete lines, click ✎ EDIT (admin password).";
+      : "";
     $("#logTools").innerHTML = logToolsHtml("main", rows, logEdit);
+    const shown = rows.slice(0, logShow);
     $("#log").innerHTML = rows.length
-      ? rows.map((e) => (logEdit ? logRowEdit(e, sel) : logRowView(e))).join("")
+      ? shown.map((e) => (logEdit ? logRowEdit(e, sel) : logRowView(e))).join("") + logMore(rows.length - shown.length, "data-logmore")
       : `<div class="sub">${state.log.length ? "Nothing matches these filters." : "No quests logged yet. Grant some XP above!"}</div>`;
   }
   /** Active buffs list (grouped by the award that created them). */
@@ -3806,7 +5142,7 @@ body.locked { overflow: hidden }
       });
     $("#buffs").innerHTML =
       (friOn()
-        ? '<div class="brow"><span><span class="badge px buff">🎉×2</span> FRIDAY MODE · everyone · until midnight</span><button class="ghost px" data-fri="1">END</button></div>'
+        ? `<div class="brow"><span><span class="badge px buff">🎉×2</span> FRIDAY MODE · everyone · until midnight</span>${ACC && !adminOn ? "" : '<button class="ghost px" data-fri="1">END</button>'}</div>`
         : "") +
       (list.length
         ? list
@@ -3828,7 +5164,8 @@ body.locked { overflow: hidden }
                           return p ? miniHtml(p) + " " + esc(p.name) : "?";
                         })
                         .join(", ");
-              return `<div class="brow" data-bid="${b.grp || b.id}"><span>${bdg(b)} ${nm} · ${left} left</span><button class="ghost px" data-cancel="1">END</button></div>`;
+              const from = ACC && b.by ? state.players.find((p) => p.id === b.by) : null;
+              return `<div class="brow" data-bid="${b.grp || b.id}"><span>${bdg(b)} ${nm} · ${left} left${from ? " · from " + esc(from.name) : ""}</span>${!ACC || adminOn || owns(b.by) ? '<button class="ghost px" data-cancel="1">END</button>' : ""}</div>`;
             })
             .join("")
         : friOn()
@@ -3881,7 +5218,7 @@ body.locked { overflow: hidden }
   function orphanBattles(pid) {
     const lines = state.log.filter(isBattleLine);
     return (state.battles || []).filter(
-      (b) => (!pid || b.a === pid || b.b === pid) && !lines.some((e) => (e.pid === b.a || e.pid === b.b) && e.ts >= b.ts && e.ts <= b.ts + 1),
+      (b) => !b.nl && (!pid || b.a === pid || b.b === pid) && !lines.some((e) => (e.pid === b.a || e.pid === b.b) && e.ts >= b.ts && e.ts <= b.ts + 1),
     );
   }
   function retally(pid) {
@@ -3918,30 +5255,52 @@ body.locked { overflow: hidden }
     $("#" + id).addEventListener("click", function (e) {
       const c = e.target.closest(".chip");
       if (!c) return;
+      if (id === "target") {
+        // tap people to add or remove them; Whole team clears the picks
+        const cur = String(this.dataset.v || "ALL").split(",").filter((x) => x !== "ALL"),
+          v = c.dataset.v,
+          nx = v === "ALL" ? [] : cur.indexOf(v) >= 0 ? cur.filter((x) => x !== v) : cur.concat(v);
+        this.dataset.v = nx.length ? nx.join(",") : "ALL";
+        return pickTargets();
+      }
       this.dataset.v = c.dataset.v;
+      if (id === "btarget") return pickBT();
       pick(id, id === "filter" ? "All players" : "👥 Whole team");
       if (id === "filter") renderLog();
     }),
   );
-  // Award XP: buffs apply to positive awards; team awards log one line per player
+  const PLAYER_MAX = 40; // characters per save file
+  // Award XP: buffs apply to positive awards; team awards log one line per player.
+  // Anyone can add or take away up to XP_CAP per person per award; unlocked Admin settings lift the cap.
+  const XP_CAP = 100;
   onFormSubmit($("#addForm"), (ev) => {
     ev.preventDefault();
     const fd = new FormData(ev.target),
       pts = parseInt(fd.get("pts"), 10),
       text = String(fd.get("text")).trim();
     if (!text || isNaN(pts)) return;
+    if (ACC && !adminOn && !myPid()) return toast("You need a character to give XP");
+    if (!adminOn && Math.abs(pts) > XP_CAP) {
+      const box = ev.target.querySelector("[name=pts]");
+      box.value = pts > 0 ? XP_CAP : -XP_CAP;
+      box.focus();
+      return toast(`Max +/- ${XP_CAP} XP per person.<br>Set to ${box.value}. Press GRANT again.`);
+    }
     const tg = $("#target").dataset.v || "ALL",
-      ids = tg === "ALL" ? state.players.map((p) => p.id) : [tg],
-      ts = Date.now();
+      ids = tg === "ALL" ? state.players.map((p) => p.id) : tg.split(",").filter((id) => state.players.some((p) => p.id === id)),
+      ts = ACC ? srvNow() : Date.now(),
+      by = myPid();
     ids.forEach((pid, k) => {
-      const m = pts > 0 ? mult(pid, ts) : 1;
-      state.log.push({
-        id: uid(),
-        ts: ts + k,
-        pid,
-        text: text + (ids.length > 1 ? " (team)" : "") + (m !== 1 ? ` [×${m} buff]` : ""),
-        pts: Math.round(pts * m),
-      });
+      const m = pts > 0 ? mult(pid, ts) : 1,
+        e = {
+          id: uid(),
+          ts: ts + k,
+          pid,
+          text: text + (ids.length > 1 ? " (team)" : "") + (m !== 1 ? ` [×${m} buff]` : ""),
+          pts: Math.round(pts * m),
+        };
+      if (ACC) by ? (e.by = by) : (e.adm = true); // sign-in version: labeled with the giver
+      state.log.push(e);
     });
     ev.target.querySelector("[name=text]").value = "";
     ev.target.querySelector("[name=pts]").value = "";
@@ -3950,8 +5309,27 @@ body.locked { overflow: hidden }
     render();
   });
   // Apply a buff/debuff: whole-team buffs are split per player so opposites can cancel
+  /** Sign-in version, players: one buff or debuff a day, on a teammate, for 30 minutes. */
+  function buffMine(m) {
+    const by = myPid(),
+      tgt = $("#btarget").dataset.v,
+      n = srvNow();
+    if (!by) return toast("You need a character to give buffs");
+    if (!tgt || owns(tgt)) return toast("Pick a teammate");
+    const at = fbAt["data/buffs~" + by] || 0;
+    if (at && buffDay(at) === buffDay(n)) return toast("You’ve used today’s buff<br>You get another one tomorrow.");
+    if (state.buffs.some((b) => b.pid === tgt && b.start <= n && b.end > n && b.mult > 1 === m > 1)) return toast("They already have that one running");
+    const id = uid();
+    state.buffs = state.buffs.filter((b) => !(b.by === by && b.end <= n)); // tidy away my expired ones
+    state.buffs.push({ id, grp: id, pid: tgt, mult: m, start: n, end: n + 30 * 6e4, by });
+    fbAt["data/buffs~" + by] = n;
+    if (m < 1) sfx("oof");
+    persist();
+    render();
+  }
   onFormSubmit($("#buffForm"), (ev) => {
     ev.preventDefault();
+    if (ACC && !adminOn) return buffMine(parseFloat(new FormData(ev.target).get("kind")));
     const fd = new FormData(ev.target),
       n = Date.now(),
       m = parseFloat(fd.get("kind")),
@@ -3982,7 +5360,7 @@ body.locked { overflow: hidden }
       if (opp.length) {
         opp.forEach((b) => (b.end = n));
         cancelled++;
-      } else state.buffs.push({ id: uid(), grp: gid, pid, mult: m, start: n, end });
+      } else state.buffs.push(Object.assign({ id: uid(), grp: gid, pid, mult: m, start: n, end }, ACC ? { by: myPid() || undefined, adm: true } : {}));
     });
     state.buffs = state.buffs.filter((b) => b.end > n);
     if (cancelled)
@@ -3995,7 +5373,7 @@ body.locked { overflow: hidden }
   });
   $("#buffs").addEventListener("click", (e) => {
     if (e.target.dataset.fri) {
-      state.fri = "";
+      friSet(false);
       persist();
       render();
       return;
@@ -4003,15 +5381,20 @@ body.locked { overflow: hidden }
     if (!e.target.dataset.cancel) return;
     const id = e.target.closest(".brow").dataset.bid,
       n = Date.now();
-    state.buffs.forEach((b) => {
-      if ((b.grp || b.id) === id) b.end = n;
-    });
+    if (ACC) state.buffs = state.buffs.filter((b) => (b.grp || b.id) !== id); // sign-in version: END removes it
+    else
+      state.buffs.forEach((b) => {
+        if ((b.grp || b.id) === id) b.end = n;
+      });
     persist();
     render();
   });
   // Edit mode only: inline edits; ✕ deletes one line straight away (UNDO bar appears); checkboxes pick lines for bulk delete
   $("#log").addEventListener("change", (e) => logEdit && logEditChange(e));
-  $("#log").addEventListener("click", (e) => logEdit && logEditClick(e, "main"));
+  $("#log").addEventListener("click", (e) => {
+    if (e.target.closest("[data-logmore]")) return (logShow += LOG_PAGE), renderLog();
+    if (logEdit) logEditClick(e, "main");
+  });
   $("#logEdit").addEventListener("click", () => {
     if (logEdit) {
       logEdit = false;
@@ -4029,8 +5412,9 @@ body.locked { overflow: hidden }
     logToolClick(e, "main", () => logView("main", f === "ALL" ? null : f));
   });
   $("#btnAdd").addEventListener("click", () => {
-    if (state.players.length >= 20) {
-      toast("Player limit reached (20)");
+    if (ACC && !adminOn) return;
+    if (state.players.length >= PLAYER_MAX) {
+      toast(`Player limit reached (${PLAYER_MAX})`);
       return;
     }
     const n = state.players.length + 1,
@@ -4055,8 +5439,9 @@ body.locked { overflow: hidden }
   });
   // Corner buttons
   $("#btnFri").addEventListener("click", () => {
+    if (ACC && !adminOn) return;
     const on = !friOn();
-    state.fri = on ? new Date().toDateString() : "";
+    friSet(on);
     persist();
     render();
     if (on) {
@@ -4097,19 +5482,24 @@ body.locked { overflow: hidden }
       <div class="csw">${k === "tc" ? sw("", "No trim", "none") : ""}${PROFILE_COLORS.map((c) => sw(c, c)).join("")}<input type="color" data-gsi="${k}" value="${shown || "#888888"}" title="Pick any color" aria-label="Custom color"></div></details>`;
   };
   let gedit = {};
+  /** Can I edit this guild? (sign-in version: its maker, or an admin) */
+  const gCan = (g) => !ACC || adminOn || owns(g.by);
   /** Guild cards; each has its own Edit mode (gedit[id]). */
   function renderGuilds() {
-    let h = '<div style="margin-bottom:12px"><button class="px" id="gNew">＋ NEW GUILD</button></div>';
+    let h = !ACC || adminOn || myPid() ? '<div style="margin-bottom:12px"><button class="px" id="gNew">＋ NEW GUILD</button></div>' : "";
     if (!state.guilds.length)
       h +=
         '<div class="box sub">No guilds yet. Create one, then press Edit inside it to pick a coat of arms, colors and members.</div>';
     state.guilds.forEach((g) => {
-      const ed = !!gedit[g.id],
+      const can = gCan(g),
+        ed = can && !!gedit[g.id],
         mem = state.players.filter((p) => g.members.indexOf(p.id) >= 0);
       h += `<div class="box gd" data-g="${g.id}"><div><div class="banner" style="--bc:${okc(g.bc, "#3e8bff")};--tc:${okc(g.tc, okc(g.bc, "#3e8bff"))};--bp:${BP[g.bs] || BP.pennant}"><div class="bi"></div><div class="shield" style="--sc:${okc(g.sc, "#e5484d")}">${crestHtml(g.crest)}</div><span class="px">${esc(g.name)}</span></div></div><div>
- <div class="row2">${ed ? `<input data-gf="name" class="px gname-in" maxlength="24" placeholder="Guild name" value="${qa(g.name)}" aria-label="Guild name">` : `<h2 class="px" style="margin:0">${esc(g.name)}</h2>`}<button class="ghost px" style="font-size:9px" data-gedit="1">${ed ? "DONE" : "✎ EDIT"}</button></div>
+ <div class="row2">${ed ? `<input data-gf="name" class="px gname-in" maxlength="24" placeholder="Guild name" value="${qa(g.name)}" aria-label="Guild name">` : `<h2 class="px" style="margin:0">${esc(g.name)}</h2>`}${can ? `<button class="ghost px" style="font-size:9px" data-gedit="1">${ed ? "DONE" : "✎ EDIT"}</button>` : ""}</div>
  <div class="px lab">MISSION</div>${ed ? `<textarea data-gd="1" rows="3" maxlength="400" placeholder="What is this guild about?" style="width:100%;resize:vertical">${esc(g.desc || "")}</textarea>` : `<div style="white-space:pre-wrap;margin-bottom:4px">${g.desc ? esc(g.desc) : '<span class="sub">No mission written yet. Press Edit to add one.</span>'}</div>`}
- <div class="px lab">MEMBERS</div>${mem.length ? `<div class="pick">${mem.map((p) => `<span class="chip">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : '<div class="sub" style="margin:0">No members yet.</div>'}
+ <div class="px lab">MEMBERS</div>${mem.length ? `<div class="pick">${mem.map((p) => `<span class="chip">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : '<div class="sub" style="margin:0">No members yet.</div>'}${
+   ACC && myPid() ? `<div style="margin-top:8px"><button class="ghost px tiny" data-gjoin="1">${g.members.indexOf(myPid()) >= 0 ? "LEAVE GUILD" : "⚔ JOIN GUILD"}</button></div>` : ""
+ }
  ${
    ed
      ? `<div class="px lab">COAT OF ARMS</div><div class="eg2">${CRESTS2.map((c) => `<span data-gc="${c}" class="${c === g.crest ? "on" : ""}">${crestHtml(c)}</span>`).join("")}</div>
@@ -4118,7 +5508,7 @@ body.locked { overflow: hidden }
  )
    .map((k) => `<span class="chip${(g.bs || "pennant") === k ? " on" : ""}" data-gb="${k}">${BPN[k]}</span>`)
    .join("")}</div>
- <div class="px lab">EDIT MEMBERS</div><div class="pick">${state.players.map((p) => `<span class="chip${g.members.indexOf(p.id) >= 0 ? " on" : ""}" data-gm="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>
+ ${!ACC || adminOn ? `<div class="px lab">EDIT MEMBERS</div><div class="pick">${state.players.map((p) => `<span class="chip${g.members.indexOf(p.id) >= 0 ? " on" : ""}" data-gm="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : ""}
  <div style="margin-top:10px"><button class="ghost px" style="font-size:9px" data-gdel="1">DELETE GUILD</button></div>`
      : ""
  }
@@ -4132,20 +5522,33 @@ body.locked { overflow: hidden }
       box = t.closest("[data-g]"),
       g = box && state.guilds.find((x) => x.id === box.dataset.g);
     if (t.id === "gNew") {
-      state.guilds.push({
+      if (ACC && !adminOn && !myPid()) return;
+      const ng = {
         id: uid(),
         name: "New Guild",
         crest: CRESTS[state.guilds.length % CRESTS.length],
         sc: BGS[0],
         bc: BGS[4],
         members: [],
-      });
+        ts: Date.now(),
+      };
+      if (ACC && myPid()) ng.by = myPid(); // sign-in version: saved with its maker
+      state.guilds.push(ng);
     } else if (!g) return;
+    else if (t.dataset.gjoin) {
+      // sign-in version: join or leave with my own character (one guild at a time)
+      const me1 = myPid();
+      if (!me1) return;
+      const had = g.members.indexOf(me1) >= 0;
+      state.guilds.forEach((x) => (x.members = x.members.filter((m) => m !== me1)));
+      if (!had) g.members.push(me1);
+    } else if (!gCan(g)) return;
     else if (t.dataset.gedit) gedit[g.id] = !gedit[g.id];
     else if (t.closest("[data-gb]")) g.bs = t.closest("[data-gb]").dataset.gb;
     else if (t.closest("[data-gc]")) g.crest = t.closest("[data-gc]").dataset.gc;
     else if (t.dataset.gs) g[t.dataset.gs] = t.dataset.c;
     else if (t.closest("[data-gm]")) {
+      if (ACC && !adminOn) return;
       const id = t.closest("[data-gm]").dataset.gm,
         has = g.members.indexOf(id) >= 0;
       state.guilds.forEach((x) => (x.members = x.members.filter((m) => m !== id)));
@@ -4168,7 +5571,7 @@ body.locked { overflow: hidden }
   $("#guilds").addEventListener("change", (e) => {
     const box = e.target.closest("[data-g]"),
       g = box && state.guilds.find((x) => x.id === box.dataset.g);
-    if (!g) return;
+    if (!g || !gCan(g)) return;
     if (e.target.dataset.gf) {
       g.name = e.target.value.trim().slice(0, 24) || g.name;
       persist();
@@ -4191,7 +5594,7 @@ body.locked { overflow: hidden }
   $("#guilds").addEventListener("change", (e) => {
     const box = e.target.closest("[data-g]"),
       g = box && state.guilds.find((x) => x.id === box.dataset.g);
-    if (g && e.target.dataset.gsi && hexOk(e.target.value)) {
+    if (g && gCan(g) && e.target.dataset.gsi && hexOk(e.target.value)) {
       g[e.target.dataset.gsi] = e.target.value.toLowerCase();
       persist();
       render();
@@ -4373,7 +5776,8 @@ body.locked { overflow: hidden }
   const curP = () => state.players.find((x) => x.id === openId);
   function openProfile(id) {
     openId = id;
-    profAdmin = false;
+    profAdmin = ACC && adminOn; // sign-in version: admins don't need the password
+    pLogShow = LOG_PAGE;
     LV.prof.sel.clear(); // ticks belong to one profile
     emojiOpen = false;
     pedit = false;
@@ -4384,15 +5788,17 @@ body.locked { overflow: hidden }
     profAdmin = false; // this profile's ADMIN box unlocked (asks the admin password each time)
   /** Bottom of the profile: 🔒 ADMIN, or (after the password) move to graveyard / delete. */
   function profAdminHtml() {
+    if (ACC && !adminOn) return "";
     if (!profAdmin)
       return `<div style="margin-top:14px;text-align:right"><button class="ghost px tiny" data-act="padm" title="Move to the graveyard or delete (admin password)">🔒 ADMIN</button></div>`;
     const last = state.players.length <= 1;
-    return `<div class="padm"><div class="row2" style="margin:0 0 8px"><span class="px lab" style="margin:0">🔓 ADMIN</span><button class="ghost px tiny" data-act="padmx">🔒 LOCK</button></div>
+    return `<div class="padm"><div class="row2" style="margin:0 0 8px"><span class="px lab" style="margin:0">${ACC ? "⭐ ADMIN" : "🔓 ADMIN"}</span>${ACC ? "" : '<button class="ghost px tiny" data-act="padmx">🔒 LOCK</button>'}</div>
 <div class="row2" style="justify-content:flex-start;margin:0"><button class="ghost px tiny" data-act="grave"${last ? " disabled" : ""}>🪦 MOVE TO GRAVEYARD</button><button class="ghost px tiny" data-act="remove"${last ? " disabled" : ""}>🗑 DELETE PLAYER</button></div>
 <div class="sub" style="margin:8px 0 0">${last ? "The last player can’t be removed." : "Both take this player off the board and remove their quest log and battles. MOVE TO GRAVEYARD also adds a headstone with their dates and level."}</div></div>`;
   }
   /** Take a player off the board, with their log lines, buffs, guild spots and battles. */
   function removePlayer(rid) {
+    if (ACC) acUnlink(rid); // sign-in version: the account that owned it loses it
     state.players = state.players.filter((x) => x.id !== rid);
     state.log = state.log.filter((x) => x.pid !== rid);
     state.buffs = state.buffs.filter((x) => x.pid !== rid);
@@ -4533,13 +5939,13 @@ body.locked { overflow: hidden }
       : "";
     // Same lines as the board's quest log, view only (changes happen there, in edit mode)
     const pRows = logView("prof", p.id);
-    const logRows = pRows.length ? pRows.map(logRowView).join("") : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
+    const logRows = pRows.length ? pRows.slice(0, pLogShow).map(logRowView).join("") + logMore(pRows.length - pLogShow, "data-plogmore") : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
     const wl =
       (state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 2px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : "") +
       leftHtml(p.id);
 
     box.innerHTML = `
-      <div class="row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}</h2><div><button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> <button class="ghost px" data-close="1">✕</button></div></div>
+      <div class="row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}${youTag(p.id)}</h2><div>${canEdit(p.id) ? `<button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> ` : ""}<button class="ghost px" data-close="1">✕</button></div></div>
       <div class="pf">${left}${info}<div class="d20 pd"${dieSt(p)} title="Last battle roll">${lastRoll}</div></div>
       ${colors}
       ${g ? `<div class="ttl" style="margin:8px 0 6px">Guild: ${gi(p.id)} ${esc(g.name)}</div>` : ""}
@@ -4577,8 +5983,8 @@ body.locked { overflow: hidden }
       head = '<h2 class="px" style="margin:0 0 8px" title="Show or hide">🧍 AVATAR</h2>';
     const note =
       showMode(p) === "char"
-        ? "Shown everywhere: the board, battles, lists, games and this profile."
-        : `Not shown: your ${p.pic ? "photo" : "icon"} is used everywhere. ${ed ? "Pick AVATAR under the picture at the top" : "Press ✎ EDIT and pick AVATAR under the picture"} to use this instead.`;
+        ? "Shown everywhere."
+        : `Not shown. Your ${p.pic ? "photo" : "icon"} is used everywhere.<br>To use it: ${ed ? "pick AVATAR under the picture." : "✎ EDIT, then AVATAR."}`;
     if (!ed) return wrap(`${head}<div class="charbox">${prev}<div class="sub" style="margin:0">${note}</div></div>`);
     const parts = CHAR_UI_ORDER.map((key) => {
       const part = CHAR_PART[key];
@@ -4618,6 +6024,7 @@ body.locked { overflow: hidden }
   // Close, edit toggle, photo upload, icon pick, color swatches, remove player (two-tap)
   // Profile quest log: filter chips only (it's view only)
   $("#mod").addEventListener("click", (e) => {
+    if (e.target.closest("[data-plogmore]")) return (pLogShow += LOG_PAGE), drawProfile();
     if (e.target.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
   });
   $("#mod").addEventListener("click", (e) => {
@@ -4629,6 +6036,7 @@ body.locked { overflow: hidden }
     const p = curP();
     if (!p) return;
     if (t.dataset.act === "edit") {
+      if (!canEdit(p.id)) return;
       pedit = !pedit;
       emojiOpen = false;
       drawProfile();
@@ -4785,7 +6193,7 @@ body.locked { overflow: hidden }
   try {
     // the tab keeps the password's code (not the password); it must still match the check
     const ac = sessionStorage.getItem("xpq_admin") || "";
-    adminOn = /^[0-9a-f]{64}$/.test(ac) && sha256("admin|" + ac).slice(0, 16) === ADMIN_CHECK;
+    adminOn = !ACC && /^[0-9a-f]{64}$/.test(ac) && sha256("admin|" + ac).slice(0, 16) === ADMIN_CHECK;
   } catch (e) {}
   function adminTry() {
     const inp = $("#adminPw"),
@@ -4813,8 +6221,8 @@ body.locked { overflow: hidden }
     const s = state.settings,
       bph = Math.round(+s.bph || 0);
     // --- BATTLE MODE (anyone): display option + a summary of the admin-locked rules
-    const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}> Show battle wins/losses on profiles</label>
-<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"} · ${s.bdayOn ? `${dayMax()} per person per day` : "no daily cap"}.</div>
+    const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}${ACC && !adminOn ? " disabled" : ""}> Show battle wins/losses on profiles</label>
+<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"} · ${s.bdayOn ? `${dayMax()} per person per day` : "no daily cap"} · double down ${s.ddOn !== false ? "on" : "off"}.</div>
 <div class="lockline px">🔒 Battle XP and the battle limits are in ADMIN SETTINGS.</div>`;
     // --- SOUNDS (this browser)
     const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
@@ -4830,20 +6238,25 @@ body.locked { overflow: hidden }
     // --- ADMIN (password): save file, XP rules, battle rules, retally
     const orphAll = orphanBattles().length;
     const saveBox = SAVE
-      ? `<div class="sfile"><div class="px lab" style="margin:0 0 6px">SAVE FILE ${SAVE.i + 1}</div>${
+      ? `<div class="sfile"><div class="px lab" style="margin:0 0 6px">SAVE FILE${ACC ? "" : " " + (SAVE.i + 1)}</div>${
           fileRenaming
-            ? `<div class="row2" style="flex-wrap:nowrap;margin:0"><input id="fileNameIn" maxlength="30" value="${qa(fileName(SAVE.i))}" aria-label="Save file name" style="flex:1"><button class="px tiny" data-fname="save">SAVE</button><button class="ghost px tiny" data-fname="cancel">CANCEL</button></div><div class="sub" style="margin:6px 0 0">Everyone sees this name on the lock screen. Leave it blank to go back to “${esc(SAVE_FILES[SAVE.i].name)}”.</div>`
-            : `<div class="row2" style="justify-content:flex-start;margin:0;flex-wrap:nowrap"><span class="px sfname">${esc(fileName(SAVE.i))}</span><button class="pen" data-fname="edit" title="Rename this save file" aria-label="Rename this save file">${pix(PENCIL, "currentColor")}</button></div>`
-        }<button class="ghost px tiny" data-switch="1" style="margin-top:10px">🔒 SWITCH SAVE FILE</button></div>`
+            ? `<div class="row2" style="flex-wrap:nowrap;margin:0"><input id="fileNameIn" maxlength="30" value="${qa(curName())}" aria-label="Save file name" style="flex:1"><button class="px tiny" data-fname="save">SAVE</button><button class="ghost px tiny" data-fname="cancel">CANCEL</button></div><div class="sub" style="margin:6px 0 0">${ACC ? "Everyone in this save file sees this name." : `Everyone sees this name on the lock screen. Leave it blank to go back to “${esc(SAVE_FILES[SAVE.i].name)}”.`}</div>`
+            : `<div class="row2" style="justify-content:flex-start;margin:0;flex-wrap:nowrap"><span class="px sfname">${esc(curName())}</span><button class="pen" data-fname="edit" title="Rename this save file" aria-label="Rename this save file">${pix(PENCIL, "currentColor")}</button></div>`
+        }${ACC ? "" : '<button class="ghost px tiny" data-switch="1" style="margin-top:10px">🔒 SWITCH SAVE FILE</button>'}</div>`
       : "";
     const admin = adminOn
-      ? `${saveBox}
+      ? `${saveBox}${
+          ACC
+            ? `<details class="cdet" data-dk="s:people"${openDet.has("s:people") ? " open" : ""}><summary><span class="px lab">👥 PLAYERS AND ACCOUNTS${acPending().length ? ` · ${acPending().length} WAITING` : ""}</span></summary>${acPeopleHtml()}</details>`
+            : ""
+        }
 <div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE QUEST")}" style="width:100%">
 <div class="px lab">SUBHEADING ${savedTag("sub")}</div><input data-tset="sub" maxlength="80" value="${qa(state.sub || "Team XP tracker")}" style="width:100%">
 <div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
-<details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>
+<label class="chk"><input type="checkbox" data-sck="friAuto" ${s.friAuto !== false ? "checked" : ""}> Friday Mode every Friday (turns on by itself)</label>
+<details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause || ACC ? " · PAUSED" : ""}</span></summary>${ACC ? '<div class="sub" style="margin:6px 0">Battles are off until challenges arrive, where each player fights from their own device. These settings will apply then.</div>' : ""}
 <label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (work time)</label>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
 <label class="chk"><input type="checkbox" data-sck="hz" ${s.hz !== false ? "checked" : ""}> ${esc(HOUSE_LABEL)}</label>
@@ -4855,6 +6268,12 @@ body.locked { overflow: hidden }
 <label class="chk"><input type="checkbox" data-sck="bdayOn" ${s.bdayOn ? "checked" : ""}> Daily battle cap on</label>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per day <input type="number" min="1" step="1" data-set="bday" value="${s.bday ?? 15}" style="width:80px">${savedTag("bday")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${s.bdayOn ? `${dayMax()} per person per day` : "off"}</b>${s.bdayOn ? ", on top of the hourly limit" : ""}. The count resets at midnight${s.btz ? ` (${esc(String(s.btz).replace(/_/g, " "))} time)` : ""}.</div>
+</details>
+<details class="cdet" data-dk="s:dd"${openDet.has("s:dd") ? " open" : ""}><summary><span class="px lab">🎲 DOUBLE DOWN: ${s.ddOn !== false ? "ON" : "OFF"}</span></summary>
+<label class="chk"><input type="checkbox" data-sck="ddOn" ${s.ddOn !== false ? "checked" : ""}> Double down on (fighter 1 can roll a d10, d8 or d6 against a d20)</label>
+<div class="row2" style="justify-content:flex-start;gap:14px">${DD_DICE.map((n) => `<span>d${n} win XP <input type="number" min="0" step="1" data-set="dd${n}" value="${ddWinXp(n)}" style="width:80px">${savedTag("dd" + n)}</span>`).join("")}</div>
+<div class="row2" style="justify-content:flex-start;gap:14px"><span>Losing a double down XP <input type="number" min="0" step="1" data-set="ddLoss" value="${xpNum(s.ddLoss, 0)}" style="width:80px">${savedTag("ddLoss")}</span><span>Beating a double down XP <input type="number" min="0" step="1" data-set="ddDef" value="${xpNum(s.ddDef, 5)}" style="width:80px">${savedTag("ddDef")}</span></div>
+<div class="sub" style="margin:0 0 6px">Win chances against a d20: d10 24%, d8 18%, d6 13%. When fighter 1 wins a double down, fighter 2 gets the normal Loss XP. Buffs apply as usual.</div>
 </details>
 </details>
 <details class="cdet" data-dk="s:retally"${openDet.has("s:retally") ? " open" : ""}><summary><span class="px lab">🔄 RETALLY WINS &amp; LOSSES${orphAll ? ` · ${orphAll} TO REMOVE` : ""}</span></summary>
@@ -4873,17 +6292,17 @@ ${state.players
 <div class="row2" style="justify-content:flex-start;margin:6px 0 0"><button class="px tiny" data-bexp="1">EXPORT</button><button class="ghost px tiny" data-bimp="1">IMPORT</button></div>
 <div class="sub" id="bmsg" style="margin:8px 0 6px">${bkMsg || "Export downloads cubiclequestexport.json and shows the same backup as text you can copy straight into your file. Import replaces all data with a backup."}</div>
 ${bkText ? `<div><button class="px tiny" data-bcopy="1">COPY TEXT</button></div><textarea id="btxt" readonly style="width:100%;height:140px;margin:8px 0 6px;font:14px ui-monospace,monospace">${esc(bkText)}</textarea>` : ""}</details>
-<div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>`
+${ACC ? "" : '<div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>'}`
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
 <div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
     $("#sbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
-${SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(fileName(SAVE.i))}</b></div>` : ""}
-<div class="px lab">THEME (SAVED FOR THE WHOLE TEAM)</div><div class="pick">${THEMES.map((t) => `<span class="chip${s.theme === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
+${ACC && SAVE ? acAccountHtml() : SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(curName())}</b></div>` : ""}
+<div class="px lab">THEME (${ACC ? "THIS DEVICE" : "SAVED FOR THE WHOLE TEAM"})</div><div class="pick">${THEMES.map((t) => `<span class="chip${skinNow() === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
 <div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
 <div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs.</div>
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
-${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
+${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
 <div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
   }
   /** Message under the BACKUP buttons in Admin settings. */
@@ -4905,7 +6324,15 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       $("#smod").classList.remove("open");
       return;
     }
-    if (t.dataset.th) {
+    if (t.dataset.th && ACC) {
+      // sign-in version: each device picks its own theme
+      myTheme = t.dataset.th;
+      try {
+        localStorage.setItem("xpq_mytheme", myTheme);
+      } catch (x) {}
+      render();
+      drawSettings();
+    } else if (t.dataset.th) {
       state.settings.theme = t.dataset.th;
       persist();
       render();
@@ -5053,12 +6480,17 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
       const k = e.target.dataset.sck;
-      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn") && !adminOn) return; // admin-only switches
+      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn" || k === "ddOn" || k === "friAuto" || (ACC && k === "bshow")) && !adminOn) return; // admin-only switches
       state.settings[k] = e.target.checked;
       if (k === "bdayOn") setCapTz();
       persist();
       render();
       if (k === "hz" || k === "hz2") toast(`✓ ${k === "hz" ? HOUSE_LABEL : HOUSE_LABEL2} ${e.target.checked ? "ON" : "OFF"}`);
+      if (k === "ddOn") {
+        if (!e.target.checked) bdd = 0;
+        toast(e.target.checked ? "✓ Double down ON" : "✓ Double down OFF");
+        drawSettings();
+      }
       if (k === "bdayOn") {
         toast(e.target.checked ? `✓ Daily battle cap ON: ${dayMax()} per person per day` : "✓ Daily battle cap OFF");
         drawSettings(); // summary shows the cap
@@ -5108,7 +6540,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   // bsel = chosen fighters, rolling = dice are spinning, lastRes = result shown in the arena
   let bsel = { a: null, b: null },
     rolling = false,
-    lastRes = null;
+    lastRes = null,
+    bdd = 0; // double-down die picked for fighter 1 (0 = normal d20); resets after each battle
   /** Win/loss record and streaks for a player, from state.battles. */
   function bstats(pid) {
     const bs = (state.battles || []).filter((b) => b.a === pid || b.b === pid).sort((x, y) => x.ts - y.ts);
@@ -5157,9 +6590,38 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     }
     return Math.floor(Math.random() * 20) + 1;
   };
+  /** A fair 1..n roll from the same crypto source (double-down dice). */
+  const rndN = (n) => {
+    if (n === 20) return rnd();
+    if (window.crypto && crypto.getRandomValues) {
+      const u = new Uint32Array(1),
+        limit = 4294967296 - (4294967296 % n); // no modulo bias
+      do crypto.getRandomValues(u);
+      while (u[0] >= limit);
+      return (u[0] % n) + 1;
+    }
+    return Math.floor(Math.random() * n) + 1;
+  };
+  /* ---- DOUBLE DOWN ---------------------------------------------------------
+     Fighter 1 can roll a d10, d8 or d6 against fighter 2's d20 (ties still
+     re-roll). Win chance: (n-1)/38, so d10 24%, d8 18%, d6 13%.
+     XP (Admin → Battle rules → Double down): win settings.dd10/dd8/dd6
+     (30/40/50), lose settings.ddLoss (0). Fighter 2 gets settings.ddDef (5)
+     for beating a double down, or the normal Loss XP if they lose to one.
+     The battle record carries dd: 10|8|6.                                 */
+  const DD_DICE = [10, 8, 6],
+    DD_DEF = { 10: 30, 8: 40, 6: 50 };
+  const ddOn = () => state.settings.ddOn !== false;
+  const xpNum = (v, d) => (+v >= 0 ? +v : d);
+  const ddWinXp = (n) => xpNum(state.settings["dd" + n], DD_DEF[n]);
   /** The arena: fighter pickers, two fighters with dice, result, history. */
   function renderBattle() {
     if (rolling) return;
+    if (ACC) {
+      // sign-in version: battles come back as challenges (each player on their own device)
+      $("#battle").innerHTML = `<div class="box bpaused"><div class="bpi" aria-hidden="true">⚔</div><div class="px">Battles are coming back as challenges.</div><div class="sub" style="margin:10px 0 0">Soon you’ll challenge a teammate and they accept on their own device.</div></div>`;
+      return;
+    }
     if (state.settings.bpause) {
       // Admin → Battle rules → Pause battles: the tab opens, but there's nothing to fight
       $("#battle").innerHTML = `<div class="box bpaused"><div class="bpi" aria-hidden="true">💼</div><div class="px">It's work time, battles can wait...</div></div>`;
@@ -5185,7 +6647,9 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       const av = P
         ? `<div class="fav"><div class="fi" style="background:${avBg(P)}">${avHtml(P, "battle")}</div>${g ? `<span class="fc" style="--sc:${okc(g.sc, "#e5484d")}" title="${qa(g.name)}">${crestHtml(g.crest)}</span>` : ""}${bub(P, "d")}</div><div class="fn">${esc(P.name)}</div>${leftHtml(P.id)}`
         : `<div class="fav"><div class="fi" style="background:var(--hl)">?</div></div><div class="fn">Pick a fighter</div>`;
-      return `<div class="fighter ${side}">${av}<div class="d20${cls(id)}" id="${dd}"${dieSt(P)}>${roll}</div>${P ? bub(P, "m") : ""}</div>`;
+      const n = dd === "dA" ? (lr ? lr.dd : ddOn() ? bdd : 0) : 0; // fighter 1's double-down die
+      const shape = n ? ` ddie dd${n}" data-d="d${n}` : "";
+      return `<div class="fighter ${side}">${av}<div class="d20${cls(id)}${shape}" id="${dd}"${dieSt(P)}>${roll}</div>${P ? bub(P, "m") : ""}</div>`;
     };
     const hist =
       state.battles
@@ -5195,15 +6659,24 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           const a = state.players.find((p) => p.id === b.a),
             c = state.players.find((p) => p.id === b.b);
           if (!a || !c) return "";
-          return `<div class="brow"><span><span class="sub">${stamp(b.ts)}</span> · ${esc(a.name)} <b>${b.ra}</b> vs <b>${b.rb}</b> ${esc(c.name)} → ${esc((b.w === b.a ? a : c).name)} wins</span></div>`;
+          return `<div class="brow"><span><span class="sub">${stamp(b.ts)}</span> · ${esc(a.name)}${b.dd ? ` <span class="ddtag" title="Double down">🎲d${b.dd}</span>` : ""} <b>${b.ra}</b> vs <b>${b.rb}</b> ${esc(c.name)} → ${esc((b.w === b.a ? a : c).name)} wins</span></div>`;
         })
         .join("") || '<div class="sub">No battles yet.</div>';
     $("#battle").innerHTML = `<div class="box"><h2 class="px">⚔ BATTLE ARENA</h2>
 <div class="px lab">FIGHTER 1</div><div class="pick">${chips("a", bsel.a)}</div><div class="px lab">FIGHTER 2</div><div class="pick">${chips("b", bsel.b)}</div>
 <div class="arena">${fighter(A, bsel.a, "dA", "l")}<div class="px">VS</div>${fighter(B, bsel.b, "dB", "r")}</div>
 <div id="bres" class="px">${lr ? esc(lr.wn) + " WINS!" + (lr.xp || "") : ""}</div>
-<div style="text-align:center;margin-top:10px"><button class="px" id="btnFight"${A && B && A !== B ? "" : " disabled"}>⚔ BATTLE!</button></div>
-<div class="sub" style="text-align:center;margin:8px 0 0">Both fighters roll a d20 and the higher roll wins. Ties are re-rolled. ${limitText()}${s.bxp !== false ? `Winner +${s.bWin ?? 20} XP, loser +${s.bLoss ?? 5} XP.` : "Battle XP is turned off in Settings."}</div></div>
+${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE DOWN</span><div class="pick">${[[0, "OFF"]].concat(DD_DICE.map((n) => [n, `d${n} · ${Math.round(((n - 1) / 38) * 100)}%${s.bxp !== false ? ` · +${ddWinXp(n)} XP` : ""}`])).map(([n, t]) => `<span class="chip${bdd === n ? " on" : ""}" data-bdd="${n}">${t}</span>`).join("")}</div></div>
+<div class="sub" style="text-align:center;margin:6px 0 0">Fighter 1 rolls a smaller die for more XP.</div>` : ""}
+<div style="text-align:center;margin-top:10px"><button class="px" id="btnFight"${A && B && A !== B ? "" : " disabled"}>⚔ BATTLE!${ddOn() && bdd ? ` 🎲 d${bdd}` : ""}</button></div>
+<div class="sub" style="text-align:center;margin:8px 0 0">${[
+      "Higher roll wins. Ties re-roll.",
+      s.bxp !== false ? `Winner +${xpNum(s.bWin, 20)} XP. Loser +${xpNum(s.bLoss, 5)} XP.` : "Battle XP is off.",
+      limitText().trim(),
+      ddOn() && s.bxp !== false ? `Lose a double down: +${xpNum(s.ddLoss, 0)} XP. Beat one: +${xpNum(s.ddDef, 5)} XP.` : "",
+    ]
+      .filter(Boolean)
+      .join("<br>")}</div></div>
 <div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${hist}</div>`;
   }
   /* ---- battle limit: settings.bph battles per person in any rolling hour ---- */
@@ -5257,7 +6730,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     const max = hourMax(),
       dmax = dayMax();
     if (!max && !dmax) return "";
-    return `Limit: ${max ? `${max} battle${max === 1 ? "" : "s"} per person per hour${dmax ? `, ${dmax} per day` : ""}` : `${dmax} battle${dmax === 1 ? "" : "s"} per person per day`}. `;
+    return `Limit: ${max ? `${max} per person per hour${dmax ? `, ${dmax} per day` : ""}` : `${dmax} per person per day`}. `;
   }
   /** The first fighter who has used up a limit (hourly: minutes until one frees up; daily: day = true), or null. */
   function overLimit(A, B) {
@@ -5326,13 +6799,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
    * With house odds the winner is picked first, then the dice are drawn to
    * match (ties still turn up 1 time in 20, faces look the same as usual).
    */
-  function rollBattle(A, B) {
+  function rollBattle(A, B, nA = 20) {
     const rolls = [],
       oa = houseOdds(A),
       ob = houseOdds(B);
     if (state.settings.hz === false || (oa == null) === (ob == null)) {
       for (;;) {
-        const ra = rnd(),
+        const ra = rndN(nA), // fighter 1's die: d20, or the double-down die
           rb = rnd();
         rolls.push([ra, rb]);
         if (ra !== rb) return rolls;
@@ -5340,15 +6813,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     }
     const aWins = rand01() < (oa != null ? oa : 1 - ob);
     while (rnd() === 1) {
-      const t = rnd();
+      const t = rndN(nA);
       rolls.push([t, t]);
     }
     let x, y;
-    do (x = rnd()), (y = rnd());
-    while (x === y);
-    const hi = Math.max(x, y),
-      lo = Math.min(x, y);
-    rolls.push(aWins ? [hi, lo] : [lo, hi]);
+    do (x = rndN(nA)), (y = rnd());
+    while (aWins ? x <= y : x >= y); // draw until the dice agree with the winner
+    rolls.push([x, y]);
     return rolls;
   }
   /** Opens the surprise in a new tab (must run straight from the click so pop-up blockers allow it). */
@@ -5362,19 +6833,22 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
    * Play a rolled battle on two dice elements: spin 1.7 s per roll, a tie
    * shows for 1.1 s, then onEnd(ra, rb). say(text) shows the TIE line.
    */
-  function playRolls(dA, dB, rolls, say, onEnd) {
+  function playRolls(dA, dB, rolls, say, onEnd, nA = 20) {
     let i = 0;
+    const ca = "d20" + (nA < 20 ? " ddie dd" + nA : ""); // fighter 1's die shape
     const step = () => {
       if (!dA.isConnected || !dB.isConnected) return; // screen was redrawn/closed
-      dA.className = dB.className = "d20 spin";
+      dA.className = ca + " spin";
+      dB.className = "d20 spin";
       const iv = setInterval(() => {
-        dA.textContent = rnd();
+        dA.textContent = rndN(nA);
         dB.textContent = rnd();
       }, 70);
       setTimeout(() => {
         clearInterval(iv);
         const [ra, rb] = rolls[i++];
-        dA.className = dB.className = "d20";
+        dA.className = ca;
+        dB.className = "d20";
         dA.textContent = ra;
         dB.textContent = rb;
         if (i < rolls.length) {
@@ -5382,7 +6856,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           setTimeout(step, 1100);
           return;
         }
-        dA.className = "d20 " + (ra > rb ? "win" : "lose");
+        dA.className = ca + " " + (ra > rb ? "win" : "lose");
         dB.className = "d20 " + (rb > ra ? "win" : "lose");
         sfx("battle");
         onEnd(ra, rb);
@@ -5394,7 +6868,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   function fight() {
     const A = state.players.find((p) => p.id === bsel.a),
       B = state.players.find((p) => p.id === bsel.b);
-    if (rolling || !A || !B || A === B || state.settings.bpause) return;
+    if (rolling || !A || !B || A === B || state.settings.bpause || ACC) return;
     if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise(); // no battle, just the surprise
     if (!srvReady()) {
       // battles are timed by Firebase's clock; it's checked a moment after the page opens
@@ -5411,23 +6885,37 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     lastRes = null;
     $("#btnFight").disabled = true;
     $("#bres").textContent = "";
-    const rolls = rollBattle(A, B);
-    playRolls($("#dA"), $("#dB"), rolls, (t) => ($("#bres").textContent = t), (ra, rb) => {
-      const w = ra > rb ? A : B,
-        l = ra > rb ? B : A;
-      setTimeout(() => finish(A, B, ra, rb, w, l), 900);
-    });
+    const nA = ddOn() && DD_DICE.includes(bdd) ? bdd : 20; // double down: fighter 1's smaller die
+    const rolls = rollBattle(A, B, nA);
+    playRolls(
+      $("#dA"),
+      $("#dB"),
+      rolls,
+      (t) => ($("#bres").textContent = t),
+      (ra, rb) => {
+        const w = ra > rb ? A : B,
+          l = ra > rb ? B : A;
+        setTimeout(() => finish(A, B, ra, rb, w, l, nA), 900);
+      },
+      nA,
+    );
   }
 
   /** Save the battle and (if enabled) log win/loss XP with any buffs applied. */
-  function finish(A, B, ra, rb, w, l) {
+  function finish(A, B, ra, rb, w, l, nA = 20) {
     const ts = srvNow(), // Firebase's clock, not this computer's
-      s = state.settings;
-    state.battles.push({ id: uid(), ts, a: A.id, b: B.id, ra, rb, w: w.id });
-    let xp = "";
+      s = state.settings,
+      dd = nA < 20,
+      rec = { id: uid(), ts, a: A.id, b: B.id, ra, rb, w: w.id };
+    if (dd) rec.dd = nA;
+    state.battles.push(rec);
+    let xp = "",
+      wrote = 0;
     if (s.bxp !== false) {
-      const win = +s.bWin >= 0 ? +s.bWin : 20,
-        loss = +s.bLoss >= 0 ? +s.bLoss : 5;
+      let win = xpNum(s.bWin, 20),
+        loss = xpNum(s.bLoss, 5);
+      if (dd && w === A) win = ddWinXp(nA); // the double down paid off (loser gets the normal Loss XP)
+      if (dd && w === B) (win = xpNum(s.ddDef, 5)), (loss = xpNum(s.ddLoss, 0)); // it didn't
       [
         [w, win, "win", l],
         [l, loss, "loss", w],
@@ -5442,13 +6930,16 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
           id: uid(),
           ts: ts + i,
           pid: p.id,
-          text: `⚔ Battle ${x[2]} vs ${x[3].name} (${mine}-${theirs})` + (m !== 1 ? ` [×${m} buff]` : ""),
+          text: `⚔ Battle ${x[2]} vs ${x[3].name} (${mine}-${theirs})` + (dd ? (p === A ? ` · 🎲 d${nA} double down` : ` · vs 🎲 d${nA}`) : "") + (m !== 1 ? ` [×${m} buff]` : ""),
           pts: Math.round(pts * m),
         });
+        wrote++;
       });
       xp = ` (+${win} XP / +${loss} XP)`;
     }
-    lastRes = { a: A.id, b: B.id, ra, rb, w: w.id, wn: w.name, xp };
+    if (!wrote) rec.nl = 1; // no XP lines on purpose, so retally mustn't treat it as deleted
+    lastRes = { a: A.id, b: B.id, ra, rb, w: w.id, wn: w.name, xp, dd: dd ? nA : 0 };
+    bdd = 0; // double down is picked fresh for every battle
     rolling = false;
     persist();
     render();
@@ -5457,7 +6948,13 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
   $("#battle").addEventListener("click", (e) => {
     if (rolling) return;
     const c = e.target.closest(".chip");
+    if (c && c.dataset.bdd !== undefined) {
+      bdd = +c.dataset.bdd || 0;
+      lastRes = null;
+      return renderBattle();
+    }
     if (c) {
+      if (c.dataset.ba !== undefined && c.dataset.ba !== bsel.a) bdd = 0; // new fighter 1 picks their own
       if (c.dataset.ba !== undefined) bsel.a = c.dataset.ba;
       else if (c.dataset.bb !== undefined) bsel.b = c.dataset.bb;
       lastRes = null;
@@ -5499,7 +6996,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
               <div class="nm">${esc(g.name)}</div>
               <div class="dates">${graveDates(g)}</div>
               ${g.text ? `<div class="epi">${esc(g.text)}</div>` : ""}
-              <div class="acts"><button class="px ed" data-gact="edit" title="Edit" aria-label="Edit headstone">${pix(PENCIL, "currentColor")}</button><button class="px" data-gact="del" title="Delete">✕</button></div>
+              <div class="acts"><button class="px ed" data-gact="edit" title="Edit" aria-label="Edit headstone">${pix(PENCIL, "currentColor")}</button>${!ACC || adminOn ? '<button class="px" data-gact="del" title="Delete">✕</button>' : ""}</div>
             </div></div>`,
           )
           .join("")}</div>`
@@ -5580,6 +7077,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       gf("gname").focus({ preventScroll: true });
       return;
     }
+    if (ACC && !adminOn) return;
     if (b.dataset.sure !== "1") {
       b.dataset.sure = "1";
       b.textContent = "OK?";
@@ -5777,6 +7275,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     trail = null;
     $("#trail").hidden = true;
     document.body.style.overflow = "";
+    renderResume();
   }
   /** Stop the daily travel timer. */
   function trailHalt() {
@@ -6082,8 +7581,9 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     // Save the run and its fallen to the shared team record
     const ts = Date.now(),
       fallen = g.party.filter((m) => m.gone);
-    state.trailRuns.push({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, late: !!g.timeUp, team: g.party.map((m) => m.name), pids: g.party.map((m) => m.pid || null) });
-    fallen.forEach((m) => state.trailFallen.push({ id: uid(), name: m.name, cause: m.gone, day: m.goneDay, ts, role: g.role, won }));
+    const by = ACC && myPid() ? { by: myPid() } : {}; // sign-in version: saved with whoever played
+    state.trailRuns.push(Object.assign({ id: uid(), ts, role: g.role, won, day: g.day, ft: g.ft, score: g.score, late: !!g.timeUp, team: g.party.map((m) => m.name), pids: g.party.map((m) => m.pid || null) }, by));
+    fallen.forEach((m) => state.trailFallen.push(Object.assign({ id: uid(), name: m.name, cause: m.gone, day: m.goneDay, ts, role: g.role, won }, by)));
     state.trailRuns = state.trailRuns.slice(-200);
     state.trailFallen = state.trailFallen.slice(-500);
     persist();
@@ -6571,7 +8071,10 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       diff = localStorage.getItem("xpq_dash_diff") || "normal";
     } catch (e) {}
     if (!DASH_DIFF[diff]) diff = "normal";
-    if (!state.players.some((p) => p.id === pid)) pid = state.players[0].id;
+    const who = pickable();
+    if (!who.length) return toast("You need a character to play");
+    if (ACC && myPid()) pid = myPid();
+    if (!who.some((p) => p.id === pid)) pid = who[0].id;
     const cv = $("#dashCv"),
       dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = DASH.W * dpr;
@@ -6581,7 +8084,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     ctx.imageSmoothingEnabled = false;
     dash = { ctx, pid, diff, lbView: diff, attempts: 0, parts: [], raf: 0, last: 0 };
     $("#dashDiff").innerHTML = Object.keys(DASH_DIFF).map((k) => `<option value="${k}"${k === diff ? " selected" : ""}>${DASH_DIFF[k].n}</option>`).join("");
-    $("#dashWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#dashWho").innerHTML = who.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#dashWho").disabled = who.length < 2;
     dashPlayer(pid);
     dashReset(false);
     dashBoard();
@@ -6595,10 +8099,11 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     dash = null;
     $("#dash").hidden = true;
     document.body.style.overflow = "";
+    renderResume();
   }
   /** Choose who's running. */
   function dashPlayer(pid) {
-    const p = state.players.find((x) => x.id === pid) || state.players[0];
+    const p = pickable().find((x) => x.id === pid) || pickable()[0];
     dash.pid = p.id;
     dash.look = dashLook(p);
     dash.bg = avBg(p);
@@ -7203,12 +8708,14 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 
   /* ---------- open / close ---------- */
   function flapOpen() {
-    if (!state.players.length) return toast("Add a player first");
+    const who = pickable();
+    if (!who.length) return toast(ACC ? "You need a character to play" : "Add a player first");
     let pid = null;
     try {
       pid = localStorage.getItem("xpq_flap_pid");
     } catch (e) {}
-    if (!state.players.some((p) => p.id === pid)) pid = state.players[0].id;
+    if (ACC && myPid()) pid = myPid();
+    if (!who.some((p) => p.id === pid)) pid = who[0].id;
     const cv = $("#flapCv"),
       dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = FLAP.W * dpr;
@@ -7222,7 +8729,8 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
       diff = localStorage.getItem("xpq_flap_diff") || "normal";
     } catch (e) {}
     flapSetDiff(diff);
-    $("#flapWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#flapWho").innerHTML = who.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#flapWho").disabled = who.length < 2;
     $("#flapDiff").innerHTML = Object.keys(FLAP_DIFF).map((k) => `<option value="${k}"${k === flap.diff ? " selected" : ""}>${FLAP_DIFF[k].n}</option>`).join("");
     flapPlayer(pid);
     flapReset();
@@ -7237,10 +8745,11 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     flap = null;
     $("#flap").hidden = true;
     document.body.style.overflow = "";
+    renderResume();
   }
   /** Choose who's flying. */
   function flapPlayer(pid) {
-    const p = state.players.find((x) => x.id === pid) || state.players[0];
+    const p = pickable().find((x) => x.id === pid) || pickable()[0];
     flap.pid = p.id;
     flap.look = dashLook(p);
     flap.bg = avBg(p);
@@ -7866,13 +9375,16 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 
   /* ---------- open / close ---------- */
   function kwOpen() {
-    if (!state.players.length) return toast("Add a player first");
+    const who = pickable();
+    if (!who.length) return toast(ACC ? "You need a character to play" : "Add a player first");
     let pid = lbGet("xpq_kw_pid", ""),
       diff = lbGet("xpq_kw_diff", "normal");
-    if (!state.players.some((p) => p.id === pid)) pid = state.players[0].id;
+    if (ACC && myPid()) pid = myPid();
+    if (!who.some((p) => p.id === pid)) pid = who[0].id;
     if (!KW_DIFF[diff]) diff = "normal";
     kw = { pid, diff, phase: "ready" };
-    $("#kwWho").innerHTML = state.players.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#kwWho").innerHTML = who.map((p) => `<option value="${p.id}"${p.id === pid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+    $("#kwWho").disabled = who.length < 2;
     $("#kwDiff").innerHTML = Object.keys(KW_DIFF).map((k) => `<option value="${k}"${k === diff ? " selected" : ""}>${KW_DIFF[k].n}</option>`).join("");
     $("#kw").hidden = false;
     document.body.style.overflow = "hidden";
@@ -7891,6 +9403,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     $("#kwIn").blur();
     $("#kw").hidden = true;
     document.body.style.overflow = "";
+    renderResume();
   }
   /** Back to the start screen (new typist or difficulty). */
   function kwReady() {
@@ -8153,6 +9666,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     if (kw.phase === "play" || kw.phase === "count") kwFocus();
   });
   $("#kwWho").addEventListener("change", (e) => {
+    if (!pickable().some((p) => p.id === e.target.value)) return;
     kw.pid = e.target.value;
     lbSet("xpq_kw_pid", kw.pid);
     e.target.blur();
@@ -8375,24 +9889,32 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     const p = state.players.find((q) => q.id === x.pid);
     return `${p ? miniHtml(p) : '<span class="mini"></span>'} <b>${esc(p ? p.name : x.name || "?")}</b>`;
   }
-  const brMine = (x) => adminOn || (!!brPid && x.pid === brPid);
+  const brMine = (x) => adminOn || (!!brPid && x.pid === brPid && owns(x.pid));
+  /** Can I edit this post? (sign-in version: only my own; admins edit announcements) */
+  const brCanEdit = (x) => (ACC ? owns(x.pid) || (adminOn && x.ann) : brMine(x));
 
   /* ---------- the tab ---------- */
   function renderBR() {
     // composer: drawn once, then only the "post as" list is refreshed (so typing survives redraws)
     if (!$("#brPost")) {
       $("#brTop").innerHTML = `<div class="box col cl" id="brCompose"><h2 class="px" style="margin:0">✏️ CREATE A POST</h2>
-<div class="row2" style="justify-content:flex-start;margin:10px 0 8px"><label class="px lab" style="margin:0" for="brWho">POSTING AS</label><select id="brWho"></select></div>
+<div class="row2" style="justify-content:flex-start;margin:10px 0 8px"><label class="px lab" style="margin:0" for="brWho">POSTING AS</label><select id="brWho"></select><span id="brAsName"></span></div>
 <div class="brtrow"><span id="brEmoBtnW"></span><input id="brTitle" maxlength="80" placeholder="Header" autocomplete="off"></div>
 <div id="brEmoGrid"></div>
 <textarea id="brBody" maxlength="1000" rows="3" placeholder="What's on your mind?" style="width:100%;resize:vertical"></textarea>
 <div class="row2" style="margin:6px 0 0"><span class="sub" style="margin:0"><span id="brCount">0</span>/1000</span><span><span id="brMsg" class="px" role="alert" style="font-size:9px;color:#e5484d;margin-right:8px"></span><button class="px" id="brPost">POST</button></span></div></div>
 <div class="pick brsort" id="brSortBar"></div>`;
     }
-    if (!state.players.some((p) => p.id === brPid)) brPid = state.players[0] ? state.players[0].id : "";
+    if (ACC) {
+      // sign-in version: you post as yourself
+      brPid = myPid() || "";
+      const p = brMe();
+      $("#brWho").hidden = true;
+      $("#brAsName").innerHTML = p ? `${miniHtml(p)} <b>${esc(p.name)}</b>` : '<span class="sub" style="margin:0">no character linked to you</span>';
+    } else if (!state.players.some((p) => p.id === brPid)) brPid = state.players[0] ? state.players[0].id : "";
     const opts = state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("");
     if ($("#brWho").innerHTML !== opts) $("#brWho").innerHTML = opts;
-    $("#brPost").disabled = !state.players.length;
+    $("#brPost").disabled = !state.players.length || (ACC && !brMe());
     brEmoDraw();
     $("#brSortBar").innerHTML = BR_SORTS.map(([k, n]) => `<span class="chip${brSort === k ? " on" : ""}" data-brsort="${k}">${n}</span>`).join("");
 
@@ -8443,7 +9965,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
     else h += x.body ? `<div class="brbody">${esc(x.body)}</div>` : "";
     const mine = brMine(x);
     if (mine)
-      h += `<div class="bracts">${!ed ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
+      h += `<div class="bracts">${!ed && brCanEdit(x) ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
 <button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? "TAP AGAIN TO DELETE" : "🗑 DELETE"}</button></div>`;
     // comments (one level)
     h += `<div class="brcomments">${cs
@@ -8452,7 +9974,7 @@ ${sgrp("s:admin", adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin
 ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button></div>` : ""}</div>`,
       )
       .join("")}
-<div class="brreply">${state.players.length ? `<select data-brwho="1" aria-label="Comment as" title="Comment as">${state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}<input data-brd="c-${x.id}" maxlength="300" placeholder="${brPid ? "Write a comment" : "Add a player to comment"}" value="${qa(brDrafts["c-" + x.id] || "")}" autocomplete="off"><button class="px tiny" data-brcomment="${x.id}"${brPid ? "" : " disabled"}>💬 COMMENT</button></div></div>`;
+<div class="brreply">${state.players.length && !ACC ? `<select data-brwho="1" aria-label="Comment as" title="Comment as">${state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}<input data-brd="c-${x.id}" maxlength="300" placeholder="${brPid ? "Write a comment" : "Add a player to comment"}" value="${qa(brDrafts["c-" + x.id] || "")}" autocomplete="off"><button class="px tiny" data-brcomment="${x.id}"${brPid ? "" : " disabled"}>💬 COMMENT</button></div></div>`;
     return h + "</div>";
   }
   /** "BREAKROOM (3)" when there are posts newer than the last one seen in this browser. */
