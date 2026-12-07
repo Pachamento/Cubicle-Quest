@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <!--
   CUBICLE QUEST · team XP tracker
@@ -152,6 +151,7 @@ button.ico[data-badge]::after { content: attr(data-badge); position: absolute; t
 .acicons { margin: 0 0 10px }
 #gate .sub { font-size: .8em; line-height: 1.5 }
 .acwho { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 10px; border: 3px solid var(--line); background: var(--bg); word-break: break-all }
+.acpaste { margin: 12px 0 0; padding: 10px; border: 3px dashed var(--hl) }
 .acrem { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .9em }
 button.ico.on { background: var(--gold); color: var(--og) }
 button.ico.txt { width: auto; padding: 0 12px; font-size: 9px; line-height: 1.3; white-space: nowrap } /* FRIDAY MODE */
@@ -997,7 +997,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 g";
+  const APP_VERSION = "2026-12-07 i";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3735,6 +3735,12 @@ body.locked { overflow: hidden }
     acUp = null, // upgrade screen: { pick, again, msg, done, fid, fname }
     acWatch = []; // listeners on this account's pending requests
   const acKeep = {}; // typed values, kept across redraws
+  let acResetSent = false; // a reset email went out from this screen
+  /** "Link not working?": paste the link from the email and use it here. */
+  const acPasteHtml = () =>
+    acPaste
+      ? `<div class="acpaste"><div class="sub" style="margin:0 0 8px">In the email, right-click the button or link (on a phone, press and hold), choose <b>Copy link</b>, and paste it here.</div><input id="acLinkIn" autocomplete="off" spellcheck="false" placeholder="Paste the link from the email" style="width:100%;margin:0 0 8px"><button class="px tiny" data-ac="pastego">USE THIS LINK</button></div>`
+      : `<div style="margin:10px 0 0;text-align:center"><button class="ghost px tiny" data-ac="paste">LINK NOT WORKING?</button></div>`;
   // Sign in is two steps: email (with "remember my email"), then password.
   let acEmailV = "", // the email being signed in with
     acRemember = true, // keep it on this device for next time
@@ -3791,14 +3797,14 @@ body.locked { overflow: hidden }
     else if (acView === "signin")
       h = `<div class="px lab" style="text-align:center;margin:0 0 12px">SIGN IN</div>${mail}${field("acPw", "PASSWORD", "password", 'autocomplete="current-password"')}
 <button class="px acgo" data-ac="signin" style="width:100%">SIGN IN</button>${err}
-<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="forgot">FORGOT PASSWORD?</button><button class="ghost px tiny" data-ac="v:create">NEW HERE? CREATE ACCOUNT</button></div>${note}`;
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="forgot">FORGOT PASSWORD?</button><button class="ghost px tiny" data-ac="v:create">NEW HERE? CREATE ACCOUNT</button></div>${note}${acResetSent ? acPasteHtml() : ""}`;
     else if (acView === "create")
       h = `<div class="px lab" style="text-align:center;margin:0 0 12px">CREATE YOUR ACCOUNT</div>${mail}${field("acPw", "CHOOSE A PASSWORD (AT LEAST 8 CHARACTERS)", "password", 'autocomplete="new-password"')}${field("acPw2", "PASSWORD AGAIN", "password", 'autocomplete="new-password"')}
 <button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>${err}${back("signin", "I ALREADY HAVE AN ACCOUNT")}`;
     else if (acView === "verify")
-      h = `<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam). This screen carries on by itself once you have, or press CONTINUE.</div>
+      h = `<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam), using the newest email: each resend cancels the earlier links. This screen carries on by itself once you have, or press CONTINUE.</div>
 <button class="px acgo" data-ac="verified" style="width:100%">CONTINUE</button>${err}${note}
-<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">USE A DIFFERENT EMAIL</button></div>`;
+<div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="resend">RESEND EMAIL</button><button class="ghost px tiny" data-ac="signout">USE A DIFFERENT EMAIL</button></div>${acPasteHtml()}`;
     else if (acView === "link") h = acLinkHtml() + err;
     else if (acView === "files") h = who + acFilesHtml() + err + note;
     else if (acView === "join") h = who + acJoinHtml() + err;
@@ -3909,7 +3915,7 @@ body.locked { overflow: hidden }
           }
           if (!u.emailVerified) {
             acView = "verify";
-            acNote = "";
+            acNote = acLinkTip().replace(/^<br>/, "");
             acDraw();
             return acPollStart();
           }
@@ -3924,10 +3930,53 @@ body.locked { overflow: hidden }
      on Firebase's own page that used the one-time link before the person got
      there ("expired or already used").                                    */
   let acLink = null; // { mode, code, email, step }
+  /**
+   * Find the one-time code in a link from Firebase's email: as it arrives, or
+   * wrapped by a work email scanner (Outlook Safe Links, URL Defense…), where
+   * the real link sits encoded inside another one.
+   */
+  function acParseLink(text) {
+    let t = String(text || "").trim();
+    for (let i = 0; i < 4; i++) {
+      const c = /oobCode(?:=|%3D)([A-Za-z0-9_-]{6,})/i.exec(t);
+      if (c) {
+        const m = /[?&;]mode(?:=|%3D)([A-Za-z]+)/i.exec(t) || /mode(?:=|%3D)([A-Za-z]+)/i.exec(t);
+        return { mode: m ? m[1] : "", code: c[1] };
+      }
+      try {
+        t = decodeURIComponent(t);
+      } catch (e) {
+        break;
+      }
+    }
+    return null;
+  }
+  let acPaste = false; // "Link not working?" box open
   try {
     const q = new URLSearchParams(location.search);
-    if (q.get("mode") && q.get("oobCode")) acLink = { mode: q.get("mode"), code: q.get("oobCode") };
+    if (q.get("oobCode") || /oobCode/.test(location.search)) acLink = acParseLink(location.href);
   } catch (e) {}
+  /**
+   * Each email asks Firebase to send its link's click to this page
+   * (handleCodeInApp), so the console's "Customize action URL" isn't needed.
+   * The page's address must be in Authentication > Settings > Authorized
+   * domains; if it isn't, the email still goes, with Firebase's own link.
+   */
+  const acLinkSet = () => (/^https?:$/.test(location.protocol) ? { url: location.origin + location.pathname, handleCodeInApp: true } : null);
+  let acLinkWarn = false; // the site isn't an authorized domain yet
+  async function acSendMail(send) {
+    const st = acLinkSet();
+    if (!st) return send();
+    try {
+      return await send(st);
+    } catch (e) {
+      if (!/continue-uri|unauthorized-domain|domain-not-allowlisted|invalid-dynamic-link|argument-error|missing-ios|missing-android/.test(String((e && e.code) || ""))) throw e;
+      acLinkWarn = true;
+      return send();
+    }
+  }
+  const acLinkTip = () =>
+    acLinkWarn ? `<br>Tip for the admin: add <b>${esc(location.hostname)}</b> under Firebase > Authentication > Settings > Authorized domains so email links open here.` : "";
   /** Finished with the link: take it out of the address bar and carry on as usual. */
   function acLinkDone(note) {
     acLink = null;
@@ -3944,6 +3993,14 @@ body.locked { overflow: hidden }
   }
   async function acLinkShow() {
     acView = "link";
+    if (acLink.mode === "verifyEmail" && (await acAlreadyVerified())) return acLinkDone();
+    if (!acLink.mode)
+      try {
+        const info = await acAuth().checkActionCode(acLink.code); // reads the link without using it
+        acLink.mode = { VERIFY_EMAIL: "verifyEmail", PASSWORD_RESET: "resetPassword", RECOVER_EMAIL: "recoverEmail" }[info && info.operation] || "other";
+      } catch (e) {
+        acLink.bad = true;
+      }
     if (acLink.mode === "resetPassword")
       try {
         acLink.email = await acAuth().verifyPasswordResetCode(acLink.code); // only checks the link; doesn't use it up
@@ -3956,7 +4013,7 @@ body.locked { overflow: hidden }
     const L = acLink,
       done = (t) => `<div class="px lab" style="text-align:center;margin:0 0 12px">${t}</div>`;
     if (L.bad)
-      return `${done("⚠ THIS LINK DIDN’T WORK")}<div class="sub" style="text-align:center;margin:0 0 12px">It has expired or was already used. Sign in and ask for a new one: RESEND EMAIL on the Check your email screen, or FORGOT PASSWORD.</div>
+      return `${done("⚠ THIS LINK DIDN’T WORK")}<div class="sub" style="text-align:center;margin:0 0 12px">It has expired, was already used, or a newer email replaced it. If you're signed in on another tab, check it: you may already be in. Otherwise sign in, press RESEND EMAIL (or FORGOT PASSWORD) and use the newest email.</div>
 <button class="px acgo" data-ac="linkskip" style="width:100%">GO TO SIGN IN</button>`;
     if (L.mode === "verifyEmail")
       return `${done("✉ VERIFY YOUR EMAIL")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to finish setting up your Cubicle Quest account.</div>
@@ -3967,6 +4024,20 @@ body.locked { overflow: hidden }
 <label class="px lab" for="acPw2">NEW PASSWORD AGAIN</label><input id="acPw2" type="password" autocomplete="new-password" style="width:100%;margin:0 0 10px">
 <button class="px acgo" data-ac="linkgo" style="width:100%">SAVE NEW PASSWORD</button>`;
     return `${done("✉ CONFIRM")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to confirm the change to your account.</div><button class="px acgo" data-ac="linkgo" style="width:100%">CONFIRM</button>`;
+  }
+  /** Signed in on this browser and already verified? (Then a used link is no problem.) */
+  async function acAlreadyVerified() {
+    const A = acAuth(),
+      u = A.currentUser;
+    if (!u || !u.email) return false;
+    try {
+      await u.reload();
+      if (!A.currentUser.emailVerified) return false;
+      await A.currentUser.getIdToken(true); // the security rules read "verified" from a fresh token
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
   /** The button on a link screen: only now is the one-time link used. */
   async function acLinkGo() {
@@ -4002,7 +4073,9 @@ body.locked { overflow: hidden }
       }
       acLinkDone(L.mode === "verifyEmail" ? "✓ Email verified. Sign in to carry on (the tab you signed up in carries on by itself)." : "✓ Done. Sign in to carry on.");
     } catch (e) {
-      if (/expired-action-code|invalid-action-code/.test(String((e && e.code) || ""))) L.bad = true;
+      const used = /expired-action-code|invalid-action-code/.test(String((e && e.code) || ""));
+      if (used && L.mode !== "resetPassword" && (await acAlreadyVerified())) return acLinkDone(); // used earlier (often by a scanner): already verified
+      if (used) L.bad = true;
       else acErr = acErrText(e);
       acView = "link";
       acDraw();
@@ -4369,22 +4442,23 @@ body.locked { overflow: hidden }
         if (acErr) return acDraw();
         acBusy("CREATING YOUR ACCOUNT…");
         const cred = await acAuth().createUserWithEmailAndPassword(acEmailV, pw);
-        await cred.user.sendEmailVerification();
+        await acSendMail((st) => (st ? cred.user.sendEmailVerification(st) : cred.user.sendEmailVerification()));
         acView = "verify";
-        acNote = "";
+        acNote = acLinkTip().replace(/^<br>/, "");
         acDraw();
         return acPollStart();
       }
       if (a === "forgot") {
-        await acAuth().sendPasswordResetEmail(acEmailV);
-        acNote = `If ${esc(acEmailV)} has an account, a reset link is on its way (check spam).`;
+        await acSendMail((st) => (st ? acAuth().sendPasswordResetEmail(acEmailV, st) : acAuth().sendPasswordResetEmail(acEmailV)));
+        acResetSent = true;
+        acNote = `If ${esc(acEmailV)} has an account, a reset link is on its way (check spam).` + acLinkTip();
         return acDraw();
       }
       if (a === "resend") {
         const u = acAuth().currentUser;
         if (!u || !u.email) return acSignOut();
-        await u.sendEmailVerification();
-        acNote = "Sent again. It can take a minute to arrive.";
+        await acSendMail((st) => (st ? u.sendEmailVerification(st) : u.sendEmailVerification()));
+        acNote = "Sent again. It can take a minute to arrive." + acLinkTip();
         return acDraw();
       }
       if (a === "verified") {
@@ -4399,6 +4473,23 @@ body.locked { overflow: hidden }
       }
       if (a === "signout") return acSignOut();
       if (a === "linkgo") return acLinkGo();
+      if (a === "paste") {
+        acPaste = true;
+        return acDraw();
+      }
+      if (a === "pastego") {
+        const L = acParseLink(val("acLinkIn"));
+        if (!L) {
+          acErr = "THAT ISN’T THE LINK FROM THE EMAIL: COPY THE BUTTON’S LINK";
+          return acDraw();
+        }
+        acKeep.acLinkIn = "";
+        acPaste = false;
+        acLink = L;
+        if (L.mode === "resetPassword") return acLinkShow();
+        if (!L.mode) L.mode = "verifyEmail";
+        return acLinkGo();
+      }
       if (a === "linkskip") return acLinkDone();
       if (a === "code") return acCodeLookup(acCode(val("acCode")));
       if (a === "newchar") {
@@ -10359,5 +10450,3 @@ ${brMine(c) ? `<div class="bracts"><button class="ghost px tiny" data-brdel="${c
 </script>
 </body>
 </html>
-
-</body></html>
