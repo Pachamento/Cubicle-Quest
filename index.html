@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <!--
   CUBICLE QUEST · team XP tracker
@@ -1034,7 +1033,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 p";
+  const APP_VERSION = "2026-12-07 q";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1048,8 +1047,9 @@ body.locked { overflow: hidden }
              Your apps → Web app → "SDK setup and configuration" → Config.
      team    the name your team's data is stored under. Make it long and
              random, e.g. "cq-7f3k9q2m": everyone using this file shares it.
-     home    (sign-in version) the address the old GitHub Pages copy points
-             people to. Empty = <project-id>.web.app.
+     home    (sign-in version) the new site's address. When it's filled in,
+             the old GitHub Pages copy shows a "we've moved" banner pointing
+             there. Empty = no banner.
      signIn  "anonymous" = no login screen (default),
              "google"    = sign in with a Google account (lets the security
                            rules allow only your team's email addresses),
@@ -1069,7 +1069,7 @@ body.locked { overflow: hidden }
       // config: { apiKey: "AIza…", authDomain: "your-app.firebaseapp.com", projectId: "your-app", appId: "1:123:web:abc" },
       team: "cubicle-quest-team",
       signIn: "anonymous",
-      home: "", // the site's address if you gave it your own name, e.g. "cubicle-quest.web.app" (empty = <project-id>.web.app)
+      home: "", // the new site's address, e.g. "office-odyssey-71796.web.app": turns on the "we've moved" banner on the old GitHub address (empty = no banner)
     },
     window.CUBICLE_QUEST_FIREBASE || {},
   );
@@ -3780,14 +3780,15 @@ body.locked { overflow: hidden }
        NEW SAVE FILE    owner admins
      Reopening the page goes straight back into the last file opened.     */
   /* Moving day: on the old GitHub Pages address, point everyone to the
-     Firebase Hosting one (FIREBASE.home, or <project-id>.web.app). Sign-ins don't carry over
+     Firebase Hosting one, once FIREBASE.home holds that address (empty =
+     no banner, so it can't point at a site that isn't up yet). Sign-ins don't carry over
      between addresses, so people sign in there once with the same account. */
   (function moveBanner() {
-    if (!ACC || !/\.github\.io$/i.test(location.hostname)) return;
+    if (!ACC || !FIREBASE.home || !/\.github\.io$/i.test(location.hostname)) return; // off until the new address is typed in
     try {
       if (sessionStorage.getItem("xpq_moveban") === "x") return;
     } catch (e) {}
-    const host = String(FIREBASE.home || FIREBASE.config.projectId + ".web.app").replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
+    const host = String(FIREBASE.home).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
       b = $("#moveBan");
     b.innerHTML = `<span>🏠 CUBICLE QUEST HAS MOVED TO <a href="https://${host}/">${host}</a> · SIGN IN THERE WITH THE SAME ACCOUNT</span><button class="px" data-mvgo="1">OPEN IT</button><button class="ghost px" data-mvx="1" aria-label="Hide this message">✕</button>`;
     b.hidden = false;
@@ -11910,5 +11911,3 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 </script>
 </body>
 </html>
-
-</body></html>
