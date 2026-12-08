@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <!--
   CUBICLE QUEST · team XP tracker
@@ -10,7 +11,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow"> <!-- keeps search engines from listing the site -->
 <title>Cubicle Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
@@ -518,6 +519,10 @@ button.shw.on { background: var(--gold); color: var(--og) }
 /* ---------- 14. FRIDAY MODE, CONFETTI, RAIN, TOAST ------------------ */
 #friBan { margin: 0 0 12px; padding: 8px 12px; text-align: center; font-size: 10px; line-height: 1.6; background: var(--gold); color: var(--og); border: 3px solid var(--line); box-shadow: var(--sh) }
 #friBan[hidden] { display: none }
+#moveBan { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--gold); color: var(--og); border-top: 3px solid var(--line); font-size: 10px; line-height: 1.7; text-align: center }
+#moveBan[hidden] { display: none }
+#moveBan a { color: inherit; text-decoration: underline; text-transform: none }
+#moveBan button { font-size: 10px; padding: 4px 8px }
 #conf { position: fixed; inset: 0; pointer-events: none; z-index: 20 }  /* confetti canvas */
 #rain { position: fixed; inset: 0; pointer-events: none; z-index: 19 }  /* graveyard rain canvas */
 /* body.fri is set while Friday mode is on: board cards bob (avatars stay still) */
@@ -695,6 +700,9 @@ body.locked { overflow: hidden }
 .gcard .gb { color: var(--gold); font-size: .85em; margin-top: 4px }
 #lbs .lbrow { grid-template-columns: 2.4em 26px minmax(0, 1fr) auto auto 4.5em; border-bottom: 1px dashed var(--hl) }
 #lbs .lbrow:last-child { border-bottom: 0 }
+#lbs .lbrow.adm { grid-template-columns: 2.4em 26px minmax(0, 1fr) auto auto 4.5em 2.6em }
+.lbx { padding: 3px 6px; font-size: 9px; min-width: 0 }
+.lbwait { margin: 8px 0 0; font-size: .85em }
 .lbsub { color: var(--mute); font-size: .85em; white-space: nowrap }
 .dtag { font-size: 8px; padding: 2px 5px; border: 2px solid var(--line); color: #1a1530; white-space: nowrap }
 .dtag.easy { background: #8fd18a } .dtag.normal { background: #8fb3ff } .dtag.hard { background: #ffb36b } .dtag.insane { background: #ff7a8a }
@@ -704,6 +712,7 @@ body.locked { overflow: hidden }
 @media (max-width: 640px) {
   #lbs .lbrow { grid-template-columns: 2em 24px minmax(0, 1fr) auto 3.6em }
   #lbs .lbrow .lbsub { display: none }
+  #lbs .lbrow.adm { grid-template-columns: 2em 24px minmax(0, 1fr) auto 3.6em 2.6em }
   .gcard { grid-template-columns: 36px 1fr; }
   .gcard button { grid-column: 1 / -1 }
 }
@@ -902,6 +911,7 @@ body.locked { overflow: hidden }
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div class="mod" id="dmod" role="dialog" aria-modal="true"><div class="box" id="dbox"></div></div> <!-- incoming challenge (sign-in version) -->
 <div id="gate" hidden></div>
+<div id="moveBan" class="px" hidden></div> <!-- old address: "we've moved" -->
 <!-- Office Trail mini-game overlay (opened from the Games menu) -->
 <!-- Cubicle Dash mini-game overlay (opened from the Games menu) -->
 <div id="dash" hidden><button class="px" id="dashX" title="Exit Cubicle Dash" aria-label="Exit Cubicle Dash">✕</button>
@@ -931,6 +941,7 @@ body.locked { overflow: hidden }
 </div>
 
 <script>
+/*! Cubicle Quest · © 2026 Cameron Fisher · All rights reserved. Not for copying or reuse. */
 /* =======================================================================
    CUBICLE QUEST · APP SCRIPT
    -----------------------------------------------------------------------
@@ -1023,7 +1034,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 k";
+  const APP_VERSION = "2026-12-07 p";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1037,6 +1048,8 @@ body.locked { overflow: hidden }
              Your apps → Web app → "SDK setup and configuration" → Config.
      team    the name your team's data is stored under. Make it long and
              random, e.g. "cq-7f3k9q2m": everyone using this file shares it.
+     home    (sign-in version) the address the old GitHub Pages copy points
+             people to. Empty = <project-id>.web.app.
      signIn  "anonymous" = no login screen (default),
              "google"    = sign in with a Google account (lets the security
                            rules allow only your team's email addresses),
@@ -1056,6 +1069,7 @@ body.locked { overflow: hidden }
       // config: { apiKey: "AIza…", authDomain: "your-app.firebaseapp.com", projectId: "your-app", appId: "1:123:web:abc" },
       team: "cubicle-quest-team",
       signIn: "anonymous",
+      home: "", // the site's address if you gave it your own name, e.g. "cubicle-quest.web.app" (empty = <project-id>.web.app)
     },
     window.CUBICLE_QUEST_FIREBASE || {},
   );
@@ -3161,7 +3175,8 @@ body.locked { overflow: hidden }
     });
     s.grave.forEach((x, i) => put("data/grave", x.id, Object.assign({}, x, { _i: i })));
     s.buffs.forEach((b) => put(b.by && !b.adm ? "data/buffs~" + b.by : "data/buffs", b.id, b));
-    ["dashScores", "flapScores", "typeScores"].forEach((c) => s[c].forEach((x) => (x.pid ? put("data/p~" + x.pid, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
+    // after the move to protected scores (settings.sv2) these live in scores/<pid>, written on their own
+    if (!(s.settings || {}).sv2) ["dashScores", "flapScores", "typeScores"].forEach((c) => s[c].forEach((x) => (x.pid ? put("data/p~" + x.pid, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
     ["trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => (x.by ? put("data/p~" + x.by, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts) + (e.by ? "~" + e.by : ""), e.id, e));
     s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts) + (x.pid && !x.ann ? "~" + x.pid : ""), x.id, x));
@@ -3174,7 +3189,8 @@ body.locked { overflow: hidden }
   function acStateFrom(cache) {
     cache = JSON.parse(JSON.stringify(cache || {}));
     const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [], likes: [] },
-      m = cache["data/meta"] || {};
+      m = cache["data/meta"] || {},
+      v2 = !!(m.settings && m.settings.sv2); // protected scores: the old ds:/fs:/ts: items are left out (and cleared on the next save)
     Object.keys(cache).forEach((p) => {
       const items = cache[p] || {},
         own = acOwner(p),
@@ -3186,6 +3202,7 @@ body.locked { overflow: hidden }
           if (k.indexOf("lk:") === 0) return s.likes.push({ id: own + ":" + k.slice(3), pid: own, t: k.slice(3), ts: v.ts || 0 });
           const c = AC_KEYS[k.slice(0, 2)];
           if (!c || k[2] !== ":") return;
+          if (v2 && (c === "dashScores" || c === "flapScores" || c === "typeScores")) return;
           v.id = k.slice(3);
           if (c === "guilds" || c === "trailRuns" || c === "trailFallen") v.by = own;
           else v.pid = own;
@@ -3226,7 +3243,7 @@ body.locked { overflow: hidden }
     const seen = new Set();
     s.battles = s.battles.filter((b) => !seen.has(b.id) && seen.add(b.id)); // a record can't count twice
     ["log", "posts", "comments", "battles", "trailRuns", "trailFallen"].forEach((k) => byTime(s[k]));
-    return norm(Object.assign(s, { title: m.title || "CUBICLE QUEST", sub: m.sub || "", fri: m.fri || "", settings: m.settings || {} }));
+    return scFill(norm(Object.assign(s, { title: m.title || "CUBICLE QUEST", sub: m.sub || "", fri: m.fri || "", settings: m.settings || {} })));
   }
   /** Can this account write that document? (The same test the security rules make.) */
   function acCanWrite(p) {
@@ -3420,6 +3437,7 @@ body.locked { overflow: hidden }
     }
     fbReady = true;
     if (ACC) setTimeout(presBeat, 1500);
+    if (ACC) setTimeout(scMove, 500); // first admin on this version: move scores into scores/<pid>
     prevLevels = null;
     prevAch = null;
     if (remote) {
@@ -3534,6 +3552,7 @@ body.locked { overflow: hidden }
         fb = { db, root: db.collection("teams").doc(SAVE.fbTeam) }; // this save file's own space
       }
       fbListen();
+      if (ACC) scListen(); // protected leaderboard scores (their own collection)
       if (ACC) duelStart();
       srvStart();
       return true;
@@ -3760,6 +3779,27 @@ body.locked { overflow: hidden }
                         the sign-in layout (the old data is left untouched)
        NEW SAVE FILE    owner admins
      Reopening the page goes straight back into the last file opened.     */
+  /* Moving day: on the old GitHub Pages address, point everyone to the
+     Firebase Hosting one (FIREBASE.home, or <project-id>.web.app). Sign-ins don't carry over
+     between addresses, so people sign in there once with the same account. */
+  (function moveBanner() {
+    if (!ACC || !/\.github\.io$/i.test(location.hostname)) return;
+    try {
+      if (sessionStorage.getItem("xpq_moveban") === "x") return;
+    } catch (e) {}
+    const host = String(FIREBASE.home || FIREBASE.config.projectId + ".web.app").replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
+      b = $("#moveBan");
+    b.innerHTML = `<span>🏠 CUBICLE QUEST HAS MOVED TO <a href="https://${host}/">${host}</a> · SIGN IN THERE WITH THE SAME ACCOUNT</span><button class="px" data-mvgo="1">OPEN IT</button><button class="ghost px" data-mvx="1" aria-label="Hide this message">✕</button>`;
+    b.hidden = false;
+    b.addEventListener("click", (e) => {
+      if (e.target.closest("[data-mvgo]")) location.href = "https://" + host + "/";
+      if (!e.target.closest("[data-mvx]")) return;
+      b.hidden = true;
+      try {
+        sessionStorage.setItem("xpq_moveban", "x");
+      } catch (e) {}
+    });
+  })();
   let acView = "busy", // email | signin | create | verify | link | files | join | upgrade | newfile | busy
     acBack = "signin", // where an error on the busy screen returns to
     acErr = "",
@@ -4663,7 +4703,7 @@ body.locked { overflow: hidden }
   const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
   /** Red number on the gear: requests waiting. */
   function acBadge() {
-    const n = ACC && adminOn ? acPending().length : 0;
+    const n = ACC && adminOn ? acPending().length + (scV2() ? (state.scPend || []).length : 0) : 0; // claims + scores waiting
     if (n) $("#btnSet").dataset.badge = n;
     else delete $("#btnSet").dataset.badge;
   }
@@ -5031,6 +5071,9 @@ body.locked { overflow: hidden }
    * toasts by comparing with the previous render.
    */
   function render() {
+    const gOn = !!(state.settings || {}).graveOn;
+    $('.tb[data-t="grave"]').hidden = !gOn;
+    if (!gOn && tab === "grave") setTab("board");
     if (gameOpen()) {
       // a game covers the screen: refresh only its leaderboard, redraw the rest when it closes
       renderHeld = true;
@@ -6520,7 +6563,7 @@ body.locked { overflow: hidden }
       .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
 <div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
 <div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. The speaker icon in the corner mutes everything.</div>`;
-    // --- ADMIN (password): save file, XP rules, battle rules, retally
+    // --- ADMIN: save file, title, players, XP & levels, battle rules, retally (only when needed)
     const orphAll = orphanBattles().length;
     const saveBox = SAVE
       ? `<div class="sfile"><div class="px lab" style="margin:0 0 6px">SAVE FILE${ACC ? "" : " " + (SAVE.i + 1)}</div>${
@@ -6530,17 +6573,20 @@ body.locked { overflow: hidden }
         }${ACC ? "" : '<button class="ghost px tiny" data-switch="1" style="margin-top:10px">🔒 SWITCH SAVE FILE</button>'}</div>`
       : "";
     const admin = adminOn
-      ? `${saveBox}${
+      ? `${saveBox}
+<div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE QUEST")}" style="width:100%">
+<div class="px lab">SUBHEADING ${savedTag("sub")}</div><input data-tset="sub" maxlength="80" value="${qa(state.sub || "Team XP tracker")}" style="width:100%">
+<label class="chk" style="margin:10px 0 6px"><input type="checkbox" data-sck="graveOn" ${s.graveOn ? "checked" : ""}> 🪦 Show the Graveyard tab</label>${
           ACC
             ? `<details class="cdet" data-dk="s:people"${openDet.has("s:people") ? " open" : ""}><summary><span class="px lab">👥 PLAYERS AND ACCOUNTS${acPending().length ? ` · ${acPending().length} WAITING` : ""}</span></summary>${acPeopleHtml()}</details>`
             : ""
         }
-<div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE QUEST")}" style="width:100%">
-<div class="px lab">SUBHEADING ${savedTag("sub")}</div><input data-tset="sub" maxlength="80" value="${qa(state.sub || "Team XP tracker")}" style="width:100%">
+<details class="cdet" data-dk="s:xp"${openDet.has("s:xp") ? " open" : ""}><summary><span class="px lab">⭐ XP &amp; LEVELS: ${s.base} XP · +${s.growth}% PER LEVEL</span></summary>
 <div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
 <div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
 <label class="chk"><input type="checkbox" data-sck="friAuto" ${s.friAuto !== false ? "checked" : ""}> Friday Mode every Friday (turns on by itself)</label>
+</details>
 <details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>${ACC ? '<div class="sub" style="margin:6px 0">Battles are challenges: each player fights from their own device. Pause battles stops new ones.</div>' : ""}
 <label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (work time)</label>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
@@ -6561,14 +6607,19 @@ ${ACC ? dnSettingsHtml() : `<details class="cdet" data-dk="s:dd"${openDet.has("s
 <div class="sub" style="margin:0 0 6px">Win chances against a d20: d10 24%, d8 18%, d6 13%. When fighter 1 wins a double down, fighter 2 gets the normal Loss XP. Buffs apply as usual.</div>
 </details>`}
 </details>
-<details class="cdet" data-dk="s:retally"${openDet.has("s:retally") ? " open" : ""}><summary><span class="px lab">🔄 RETALLY WINS &amp; LOSSES${orphAll ? ` · ${orphAll} TO REMOVE` : ""}</span></summary>
+${ACC && scV2() ? scSettingsHtml() : ""}
+${
+      orphAll
+        ? `<details class="cdet" data-dk="s:retally"${openDet.has("s:retally") ? " open" : ""}><summary><span class="px lab">🔄 RETALLY WINS &amp; LOSSES${orphAll ? ` · ${orphAll} TO REMOVE` : ""}</span></summary>
 ${state.players
       .map((P) => [P, orphanBattles(P.id).length, bstats(P.id)])
       .map(([P, n, b]) => `<div class="brow"><span>${miniHtml(P)} ${esc(P.name)} · ${b.w} W · ${b.l} L${n ? ` · <b style="color:#e5484d">${n} to remove</b>` : ""}</span><button class="ghost px tiny" data-retallyone="${P.id}"${n ? "" : " disabled"}>🔄 RETALLY</button></div>`)
       .join("")}
 <div class="row2" style="justify-content:flex-start;margin-top:6px"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
 <div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} (Battles fought while “Battles give XP” was off never had log lines, so retally would remove them too.)</div>
-</details>
+</details>`
+        : ""
+    }
 <details class="cdet" data-dk="s:ann"${openDet.has("s:ann") ? " open" : ""}><summary><span class="px lab">📢 MAKE AN ANNOUNCEMENT</span></summary>
 <input id="annTitle" maxlength="80" placeholder="Header" value="${qa(annDraft.t)}" autocomplete="off" style="width:100%;margin:6px 0">
 <textarea id="annBody" maxlength="1000" rows="3" placeholder="Announcement text" style="width:100%;resize:vertical">${esc(annDraft.b)}</textarea>
@@ -6767,7 +6818,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
       const k = e.target.dataset.sck;
-      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn" || k === "ddOn" || k === "friAuto" || k === "dnOn" || (ACC && k === "bshow")) && !adminOn) return; // admin-only switches
+      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn" || k === "ddOn" || k === "friAuto" || k === "dnOn" || k === "graveOn" || (ACC && k === "bshow")) && !adminOn) return; // admin-only switches
       state.settings[k] = e.target.checked;
       if (k === "bdayOn") setCapTz();
       persist();
@@ -7245,6 +7296,341 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       return;
     }
     if (e.target.id === "btnFight") fight();
+  });
+
+  /* ==== 18c. PROTECTED LEADERBOARD SCORES (sign-in version) ===============
+     After the one-time move (settings.sv2, done by the first admin to open
+     the file), each character's best per game and difficulty lives in its
+     own document, files/<f>/scores/<pid>, with fixed slots:
+       ds_<diff> Cubicle Dash · fs_<diff> Corporate Flyer ·
+       kw_<diff> Keyboard Warriors · tr_<role> Office Trail
+         { s, t, x }    the best score on the leaderboard (x: extra details)
+         { q, qt, qx }  a higher score over the ceiling, waiting for an admin
+         n              the name it was set under
+       rd / rf / rk / rt  run tickets: { d: difficulty, t0: Firebase time }
+     The security rules (okScores) accept a new best only together with that
+     game's ticket, written when the run started, and only after enough real
+     time to earn it (each game has a top scoring speed, SCG below; the rules
+     hold the same numbers). A score above the file's ceiling for that slot
+     (settings.caps) is saved as q and appears once an admin approves it.
+     Admins can remove a score and reset a board; players can't remove.
+     The collection isn't one the older versions listen to, so a tab still
+     open on an old version can't overwrite it. Without sign-in, or before
+     the move, scores work as before (state.dashScores etc. in data/p~).  */
+  const SCG = {
+    // a1: seconds per point at the game's top scoring speed (with room to spare)
+    // a3: seconds added (negative = grace for the network)
+    dash: { pre: "ds", tk: "rd", n: "CUBICLE DASH", diffs: ["easy", "normal", "hard", "insane"], max: 500000, a1: { easy: 0.01, normal: 0.007, hard: 0.0054, insane: 0.004 }, a3: -3, floor: 5000 },
+    flap: { pre: "fs", tk: "rf", n: "CORPORATE FLYER", diffs: ["easy", "normal", "hard"], max: 10000, a1: { easy: 1.25, normal: 1, hard: 0.83 }, a3: -3, floor: 60 },
+    kw: { pre: "kw", tk: "rk", n: "KEYBOARD WARRIORS", diffs: ["easy", "normal", "hard", "insane"], max: 3000, a1: 0, a3: { easy: 12, normal: 16, hard: 24, insane: 32 }, floor: 1200 },
+    trail: { pre: "tr", tk: "rt", n: "OFFICE TRAIL", diffs: ["vp", "mgr", "intern"], max: 20000, a1: 0, a3: 8, floor: { vp: 4000, mgr: 8000, intern: 12000 } },
+  };
+  const SC_DN = { easy: "EASY", normal: "NORMAL", hard: "HARD", insane: "INSANE", vp: "VICE PRESIDENT", mgr: "MIDDLE MANAGER", intern: "INTERN" };
+  let scCache = {}, // pid → its scores document
+    scLoaded = false,
+    scW = null,
+    scTk = {}, // game → the ticket write for the run in progress
+    scMoving = false,
+    scSure = "", // the remove / reset button waiting for its second tap
+    scSureT = 0;
+  /** Is this remove/reset button on its "tap again" step? (survives redraws) */
+  const scSureOn = (key) => scSure === key && Date.now() < scSureT;
+  const scV2 = () => ACC && !!(state && state.settings && state.settings.sv2);
+  const scKey = (g, d) => SCG[g].pre + "_" + d;
+  const scParse = (k) => {
+    const i = String(k).indexOf("_"),
+      pre = k.slice(0, i),
+      d = k.slice(i + 1),
+      g = Object.keys(SCG).find((x) => SCG[x].pre === pre);
+    return g && SCG[g].diffs.indexOf(d) >= 0 ? { g, d } : null;
+  };
+  const scSlots = () => [].concat(...Object.keys(SCG).map((g) => SCG[g].diffs.map((d) => scKey(g, d))));
+  const scFloor = (g, d) => (typeof SCG[g].floor === "object" ? SCG[g].floor[d] : SCG[g].floor);
+  /** The ceiling for a slot: above it, a score waits for an admin. */
+  function scCap(k) {
+    const p = scParse(k),
+      c = +(((state.settings || {}).caps || {})[k] || 0);
+    return c > 0 ? c : p ? scFloor(p.g, p.d) : 0;
+  }
+  const tsMs = (v) => (v == null ? 0 : typeof v === "number" ? v : typeof v.toMillis === "function" ? v.toMillis() : v.seconds != null ? v.seconds * 1000 : v.__ts != null ? v.__ts : +v || 0);
+  const scName = (s, pid, v) => {
+    const pl = (s.players || []).find((x) => x.id === pid);
+    return (pl && pl.name) || (v && v.n) || "?";
+  };
+  /** Rebuild the leaderboard lists in a state from the scores documents. */
+  function scFill(s) {
+    if (!(ACC && s && s.settings && s.settings.sv2)) return s;
+    s.dashScores = [];
+    s.flapScores = [];
+    s.typeScores = [];
+    s.trailTop = [];
+    s.scPend = [];
+    Object.keys(scCache).forEach((pid) => {
+      const doc = scCache[pid] || {};
+      Object.keys(doc).forEach((k) => {
+        const p = scParse(k),
+          v = doc[k];
+        if (!p || !v || typeof v !== "object") return;
+        const name = scName(s, pid, v);
+        if (v.q > 0) s.scPend.push({ pid, k, g: p.g, d: p.d, score: v.q, ts: tsMs(v.qt) || Date.now(), x: v.qx || {}, name });
+        if (!(v.s > 0)) return;
+        const x = v.x || {},
+          e = { id: k + "~" + pid, slot: k, pid, name, score: v.s, ts: tsMs(v.t) || Date.now(), diff: p.d };
+        if (p.g === "dash") s.dashScores.push(e);
+        if (p.g === "flap") s.flapScores.push(e);
+        if (p.g === "kw") s.typeScores.push(Object.assign(e, { wpm: x.wpm, acc: x.acc, secs: x.secs }));
+        if (p.g === "trail") s.trailTop.push(Object.assign(e, { role: p.d, team: x.team || [name], day: x.day, won: true, late: false, by: pid, pids: [pid] }));
+      });
+    });
+    s.scPend.sort((a, b) => a.ts - b.ts);
+    return s;
+  }
+  /** Redraw what shows scores (just the game's board while a game is open). */
+  function scRefresh() {
+    acBadge();
+    render();
+    // redraw Admin settings only while its Leaderboard box is open and nobody is typing (it would reset half-done taps)
+    const ae = document.activeElement;
+    if (adminOn && $("#smod").classList.contains("open") && openDet.has("s:lb") && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) drawSettings();
+  }
+  /** Listen to the scores documents (started with the other listeners). */
+  function scListen() {
+    if (!ACC || scW || !fb) return;
+    scW = fb.root.collection("scores").onSnapshot(
+      (snap) => {
+        snap.docChanges().forEach((ch) => {
+          if (ch.type === "removed") delete scCache[ch.doc.id];
+          else scCache[ch.doc.id] = ch.doc.data() || {};
+        });
+        scLoaded = true;
+        if (!state || !fbReady) return;
+        scFill(state);
+        scRefresh();
+        scMove();
+      },
+      () => {},
+    );
+  }
+  /**
+   * The one-time move (first admin to open the file on this version): each
+   * character's best per slot goes into its scores document. Ceilings start
+   * at 1.5 × the second-best score in each slot (at least the game's floor),
+   * so a lone outlier waits for approval instead of going straight up.
+   */
+  async function scMove() {
+    if (scMoving || !ACC || !adminOn || !fbReady || !scLoaded || !state || state.settings.sv2) return;
+    scMoving = true;
+    const best = {},
+      put = (pid, k, sc, ts, name, x) => {
+        if (!pid || !(sc > 0) || !scParse(k)) return;
+        sc = Math.min(Math.round(sc), SCG[scParse(k).g].max);
+        const o = (best[pid] = best[pid] || {});
+        if (!o[k] || sc > o[k].s) o[k] = { s: sc, t: ts || Date.now(), n: name || "", x };
+      };
+    (state.dashScores || []).forEach((e) => put(e.pid, scKey("dash", DASH_DIFF[e.diff] ? e.diff : "normal"), e.score, e.ts, e.name));
+    (state.flapScores || []).forEach((e) => put(e.pid, scKey("flap", flapDiffOf(e)), e.score, e.ts, e.name));
+    (state.typeScores || []).forEach((e) => put(e.pid, scKey("kw", kwDiffOf(e)), e.score, e.ts, e.name, { wpm: e.wpm, acc: e.acc, secs: e.secs }));
+    (state.trailRuns || [])
+      .filter((r) => r.won && r.score > 0 && "late" in r)
+      .forEach((r) => {
+        const pid = r.by || (r.pids || [])[0];
+        put(pid, scKey("trail", TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr"), r.score, r.ts, scName(state, pid), { team: r.team, day: r.day });
+      });
+    const caps = Object.assign({}, state.settings.caps || {});
+    scSlots().forEach((k) => {
+      const p = scParse(k),
+        v = Object.keys(best)
+          .map((pid) => best[pid][k] && best[pid][k].s)
+          .filter(Boolean)
+          .sort((a, b) => b - a);
+      if (!(+caps[k] > 0)) caps[k] = Math.max(scFloor(p.g, p.d), Math.ceil((v[1] || 0) * 1.5));
+    });
+    let held = 0;
+    try {
+      const batch = fb.db.batch();
+      Object.keys(best).forEach((pid) => {
+        const doc = {};
+        Object.keys(best[pid]).forEach((k) => {
+          const e = best[pid][k];
+          if (e.s > caps[k]) held++;
+          doc[k] = fbClean(e.s > caps[k] ? { q: e.s, qt: e.t, n: e.n, qx: e.x } : { s: e.s, t: e.t, n: e.n, x: e.x });
+        });
+        batch.set(fb.root.collection("scores").doc(pid), doc, { merge: true });
+      });
+      await batch.commit();
+    } catch (e) {
+      scMoving = false;
+      return setStatus("Couldn’t move the leaderboard to protected scores: " + acErrText(e));
+    }
+    state.settings.caps = caps;
+    state.settings.sv2 = Date.now();
+    scFill(state);
+    persist();
+    scRefresh();
+    toast(`🏆 LEADERBOARD PROTECTED<br>Scores are now checked when they're saved.${held ? `<br>${held} score${held === 1 ? " is" : "s are"} above the ceiling and waiting for you: Admin settings → Leaderboard.` : ""}`);
+  }
+  /** A run is starting: stamp its ticket with Firebase's clock. */
+  function scTicket(g, pid, d) {
+    if (!scV2() || !pid || !fb || !(adminOn || me.pids.indexOf(pid) >= 0)) return;
+    const FV = firebase.firestore.FieldValue;
+    scTk[g] = fb.root
+      .collection("scores")
+      .doc(pid)
+      .set({ [SCG[g].tk]: { d, t0: FV.serverTimestamp() } }, { merge: true })
+      .catch(() => {});
+  }
+  /**
+   * A run ended: save it if it's a new best. Returns right away with
+   * "first" / "best" (on the board), "pend" (over the ceiling: waits for an
+   * admin) or "low" (not a new best); the write finishes in the background.
+   */
+  function scSave(g, pid, d, sc, x) {
+    sc = Math.round(sc);
+    const k = scKey(g, d),
+      cur = (scCache[pid] || {})[k] || {},
+      cap = scCap(k),
+      over = sc > cap;
+    if (!(sc > 0) || sc > SCG[g].max || sc <= (cur.s || 0) || (over && sc <= (cur.q || 0))) return "low";
+    const pl = state.players.find((p) => p.id === pid),
+      n = pl ? pl.name : cur.n || "",
+      FV = firebase.firestore.FieldValue,
+      xx = x ? fbClean(x) : null,
+      slot = over ? { q: sc, qt: FV.serverTimestamp(), qx: xx || FV.delete(), n } : { s: sc, t: FV.serverTimestamp(), x: xx || FV.delete(), n },
+      before = scCache[pid];
+    // show it right away; the listener confirms (or puts it back)
+    scCache[pid] = Object.assign({}, before || {}, { [k]: Object.assign({}, cur, over ? { q: sc, qt: Date.now(), qx: x, n } : { s: sc, t: Date.now(), x, n }) });
+    scFill(state);
+    Promise.resolve(scTk[g])
+      .then(() =>
+        fb.root
+          .collection("scores")
+          .doc(pid)
+          .set({ [k]: slot, [SCG[g].tk]: FV.delete() }, { merge: true }),
+      )
+      .catch((e) => {
+        if (before) scCache[pid] = before;
+        else delete scCache[pid];
+        scFill(state);
+        scRefresh();
+        toast("Couldn’t save that score<br>" + (e.code === "permission-denied" ? "The run didn’t check out. Start a new run and try again." : acErrText(e)));
+      });
+    if (over) setTimeout(() => toast(`🏆 New best: ${sc.toLocaleString()}!<br>It's above the team's ceiling, so an admin will check it before it shows on the leaderboard.`), 900);
+    return over ? "pend" : cur.s ? "best" : "first";
+  }
+  /** Admin: approve / reject a waiting score, remove a score, or reset a whole board. */
+  async function scAdmin(op, pid, k) {
+    if (!adminOn || !scV2()) return;
+    const FV = firebase.firestore.FieldValue,
+      col = fb.root.collection("scores");
+    try {
+      if (op === "reset") {
+        const batch = fb.db.batch();
+        let n = 0;
+        Object.keys(scCache).forEach((id) => {
+          if (!scCache[id][k]) return;
+          n++;
+          batch.set(col.doc(id), { [k]: FV.delete() }, { merge: true });
+          scCache[id] = Object.assign({}, scCache[id]);
+          delete scCache[id][k];
+        });
+        if (n) await batch.commit();
+        toast(`🧹 ${SCG[scParse(k).g].n} · ${SC_DN[scParse(k).d]} board reset`);
+      } else {
+        const cur = Object.assign({}, (scCache[pid] || {})[k] || {});
+        let w, local;
+        if (op === "ok") {
+          if (!(cur.q > 0)) return;
+          const keep = (cur.s || 0) > cur.q;
+          w = { s: keep ? cur.s : cur.q, t: tsMs(keep ? cur.t : cur.qt) || Date.now(), x: (keep ? cur.x : cur.qx) || FV.delete(), q: FV.delete(), qt: FV.delete(), qx: FV.delete() };
+          local = Object.assign({}, cur, { s: w.s, t: w.t, x: keep ? cur.x : cur.qx });
+          delete local.q;
+          delete local.qt;
+          delete local.qx;
+          // the ceiling rises to an approved score, so the same score isn't asked about again
+          state.settings.caps = Object.assign({}, state.settings.caps || {}, { [k]: Math.max(scCap(k), cur.q) });
+          persist();
+        } else if (op === "no" || op === "rm") {
+          const keepOther = op === "no" ? cur.s > 0 : cur.q > 0;
+          w = !keepOther ? FV.delete() : op === "no" ? { q: FV.delete(), qt: FV.delete(), qx: FV.delete() } : { s: FV.delete(), t: FV.delete(), x: FV.delete() };
+          local = keepOther ? Object.assign({}, cur) : null;
+          if (local) (op === "no" ? ["q", "qt", "qx"] : ["s", "t", "x"]).forEach((f) => delete local[f]);
+        } else return;
+        await col.doc(pid).set({ [k]: w }, { merge: true });
+        scCache[pid] = Object.assign({}, scCache[pid] || {});
+        if (local) scCache[pid][k] = local;
+        else delete scCache[pid][k];
+        toast(op === "ok" ? "✓ Score approved" : op === "no" ? "✓ Score rejected" : "🗑 Score removed");
+      }
+    } catch (e) {
+      return toast("Couldn’t change the leaderboard<br>" + acErrText(e));
+    }
+    scFill(state);
+    scRefresh();
+  }
+  /** Admin settings → LEADERBOARD: waiting scores, ceilings, reset a board. */
+  function scSettingsHtml() {
+    const P = state.scPend || [],
+      top = (k) => {
+        const p = scParse(k),
+          L = p.g === "dash" ? state.dashScores : p.g === "flap" ? state.flapScores : p.g === "kw" ? state.typeScores : state.trailTop;
+        return Math.max(0, ...(L || []).filter((e) => e.slot === k).map((e) => e.score));
+      },
+      pend = P.length
+        ? P.map(
+            (e) =>
+              `<div class="brow"><span>${plOf(e.pid) ? miniHtml(plOf(e.pid)) : ""} ${esc(e.name)} · ${SCG[e.g].n} · ${SC_DN[e.d]} · <b>${e.score.toLocaleString()}</b> <span class="sub" style="margin:0">(ceiling ${scCap(e.k).toLocaleString()} · ${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })})</span></span><span><button class="px tiny" data-scok="${e.pid}|${e.k}">✓ APPROVE</button> <button class="ghost px tiny" data-scno="${e.pid}|${e.k}">✕ REJECT</button></span></div>`,
+          ).join("")
+        : '<div class="sub" style="margin:4px 0 8px">Nothing waiting.</div>',
+      caps = Object.keys(SCG)
+        .map(
+          (g) =>
+            `<div class="px lab" style="margin:10px 0 4px">${SCG[g].n}</div>` +
+            SCG[g].diffs
+              .map((d) => {
+                const k = scKey(g, d),
+                  t = top(k);
+                return `<div class="row2" style="justify-content:flex-start;gap:10px;margin:2px 0"><span style="min-width:9.5em">${SC_DN[d]}</span><span class="sub" style="margin:0;min-width:7.5em">#1: ${t ? t.toLocaleString() : "—"}</span><span>ceiling <input type="number" min="1" step="1" data-cap="${k}" value="${scCap(k)}" style="width:100px"></span></div>`;
+              })
+              .join(""),
+        )
+        .join(""),
+      opts = scSlots()
+        .map((k) => `<option value="${k}">${SCG[scParse(k).g].n} · ${SC_DN[scParse(k).d]}</option>`)
+        .join("");
+    return `<details class="cdet" data-dk="s:lb"${openDet.has("s:lb") ? " open" : ""}><summary><span class="px lab">🏆 LEADERBOARD${P.length ? ` · ${P.length} WAITING` : ""}</span></summary>
+<div class="sub" style="margin:6px 0">A score above its game's ceiling waits here until you approve it. Approving raises that ceiling to the score. To remove one score, use the ✕ next to it on the Leaderboard tab.</div>
+<div class="px lab">WAITING FOR APPROVAL</div>${pend}
+<div class="px lab" style="margin-top:12px">CEILINGS</div><div class="sub" style="margin:2px 0">Type a number, then press Enter or click away to save.</div>${caps}
+<div class="px lab" style="margin-top:12px">RESET A BOARD</div><div class="row2" style="justify-content:flex-start;gap:8px;margin:4px 0 8px"><select id="scResetSel">${opts}</select><button class="ghost px tiny" data-screset="1">${scSure.indexOf("reset:") === 0 && scSureOn(scSure) ? "TAP AGAIN TO RESET" : "🧹 RESET THIS BOARD"}</button></div></details>`;
+  }
+  // admin clicks: approve, reject, reset (two taps), remove from the Leaderboard tab (two taps)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-scok],[data-scno],[data-screset],[data-lbrm]");
+    if (!b || !adminOn) return;
+    const two = b.dataset.lbrm ? "rm:" + b.dataset.lbrm : b.dataset.screset ? "reset:" + $("#scResetSel").value : "";
+    if (two && !scSureOn(two)) {
+      scSure = two;
+      scSureT = Date.now() + 3000;
+      b.textContent = b.dataset.lbrm ? "SURE?" : "TAP AGAIN TO RESET";
+      setTimeout(() => {
+        if (scSure === two && !scSureOn(two)) (scSure = ""), b.isConnected && (b.textContent = b.dataset.lbrm ? "✕" : "🧹 RESET THIS BOARD");
+      }, 3100);
+      return;
+    }
+    scSure = "";
+    if (b.dataset.screset) return scAdmin("reset", null, $("#scResetSel").value);
+    const [pid, k] = String(b.dataset.scok || b.dataset.scno || b.dataset.lbrm).split("|");
+    scAdmin(b.dataset.scok ? "ok" : b.dataset.scno ? "no" : "rm", pid, k);
+  });
+  // ceilings save on change
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (!el || !el.dataset || !el.dataset.cap || !adminOn) return;
+    const v = Math.round(+el.value);
+    if (!(v > 0)) return (el.value = scCap(el.dataset.cap));
+    state.settings.caps = Object.assign({}, state.settings.caps || {}, { [el.dataset.cap]: v });
+    persist();
+    toast(`✓ Ceiling saved: ${v.toLocaleString()}`);
   });
 
 
@@ -8853,6 +9239,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     fallen.forEach((m) => state.trailFallen.push(Object.assign({ id: uid(), name: m.name, cause: m.gone, day: m.goneDay, ts, role: g.role, won }, by)));
     state.trailRuns = state.trailRuns.slice(-200);
     state.trailFallen = state.trailFallen.slice(-500);
+    if (won && g.score > 0 && scV2() && myPid()) scSave("trail", myPid(), g.role, g.score, { team: g.party.map((m) => m.name), day: g.day });
     persist();
     g.screen = "end";
     sfx(won ? "level" : "down");
@@ -8975,7 +9362,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       roleName = (id) => (TRAIL_ROLES.find((r) => r.id === id) || {}).n || "";
     const stats = `<div class="tstat">
       <span>Journeys: <b>${runs.length}</b></span><span>Made it: <b>${wins.length}${runs.length ? ` (${Math.round((wins.length / runs.length) * 100)}%)` : ""}</b></span>
-      <span>Team members lost: <b>${F.length}</b></span><span>Best score: <b>${runs.length ? Math.max(...runs.map((r) => r.score || 0)) : "—"}</b></span>
+      <span>Team members lost: <b>${F.length}</b></span><span>Best score: <b>${(() => {
+        const L = scV2() ? (state.trailTop || []).map((r) => r.score) : runs.map((r) => r.score || 0);
+        return L.length ? Math.max(...L) : "—";
+      })()}</b></span>
       <span>Fastest arrival: <b>${wins.length ? Math.min(...wins.map((r) => r.day)) + " days" : "—"}</b></span>
       <span>Top cause: <b>${top("cause")}</b></span><span>Quit most often: <b>${top("name")}</b></span></div>`;
     const list = F.length
@@ -9131,6 +9521,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         g.shopPrice = 1;
         g.cart = { snacks: 0, coffee: 0, chairs: 0, toner: 0 };
         g.screen = "shop";
+        scTicket("trail", myPid(), g.role); // the run starts now
         break;
       }
       case "shophere":
@@ -9385,6 +9776,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       rot: 0, obs: [], cups: [], nextAt: 760, bonus: 0, hold: false,
     });
     if (running) dash.attempts++;
+    if (running) scTicket("dash", dash.pid, dash.diff);
   }
   const dashScore = () => Math.floor(dash.x / 10) + dash.bonus;
 
@@ -9498,6 +9890,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const d = dash,
       p = state.players.find((x) => x.id === d.pid);
     if (!p || sc <= 0) return;
+    if (scV2()) {
+      const r = scSave("dash", p.id, d.diff, sc);
+      if (r === "first" || r === "best") (d.lbView = d.diff), (d.lbNew = p.id + d.diff);
+      return dashBoard();
+    }
     const L = state.dashScores,
       mine = L.find((e) => e.pid === p.id && e.diff === d.diff);
     if (mine && mine.score >= sc) return;
@@ -10043,6 +10440,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (f.mode === "ready") {
       f.mode = "play";
       f.attempts++;
+      scTicket("flap", f.pid, f.diff);
     }
     f.vy = FLAP.KICK;
     f.wing = 1;
@@ -10145,6 +10543,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function flapRecord(sc) {
     const p = state.players.find((x) => x.id === flap.pid);
     if (!p || sc <= 0) return;
+    if (scV2()) {
+      const r = scSave("flap", p.id, flap.diff, sc);
+      if (r === "first" || r === "best") flap.lbNew = p.id;
+      return flapBoard();
+    }
     const d = flap.diff,
       L = state.flapScores,
       mine = L.find((e) => e.pid === p.id && flapDiffOf(e) === d);
@@ -10698,6 +11101,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       from: me ? me.name : "You",
       i: 0, pos: 0, err: null, correct: 0, mistakes: 0, t0: 0, t1: 0, n: 3, lbNew: null,
     });
+    scTicket("kw", kw.pid, kw.diff);
     kwFocus(); // now, while it's still a tap/click: phones only open the keyboard then
     kwDraw();
     const step = () => {
@@ -10770,6 +11174,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (!p) return "none";
     if (st.acc < KW_MIN_ACC) return "acc";
     if (st.wpm > KW_MAX_WPM) return "fast";
+    if (scV2()) {
+      const r = scSave("kw", p.id, kw.diff, st.score, { wpm: Math.round(st.wpm), acc: Math.round(st.acc * 100), secs: Math.round(st.ms / 100) / 10 });
+      if (r === "first" || r === "best") kw.lbNew = p.id;
+      kwBoard();
+      return r;
+    }
     const d = kw.diff,
       L = state.typeScores,
       mine = L.find((e) => e.pid === p.id && kwDiffOf(e) === d);
@@ -10862,6 +11272,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       mine = state.typeScores.find((e) => e.pid === kw.pid && kwDiffOf(e) === kw.diff);
     const msg = {
       first: "🏆 Saved to the team leaderboard!",
+      pend: "🏆 NEW PERSONAL BEST! It's above the team's ceiling, so an admin will check it before it shows on the leaderboard.",
       best: "🏆 NEW PERSONAL BEST! Saved to the team leaderboard.",
       low: `Your best at ${D.n} is still ${mine ? mine.score : "?"}. So close!`,
       acc: `Under ${KW_MIN_ACC * 100}% accuracy, so this one isn’t saved. Slow down a little!`,
@@ -10967,8 +11378,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
      tab shows every game's team board: one collapsible box per game, each
      with its own filter (Office Trail filters by role, the others by
      difficulty).
-     Per browser: xpq_lbf (each box's filter), xpq_lbcol (collapsed boxes),
-     xpq_lbold (show Office Trail runs from before the Dec 3 rules change). */
+     Per browser: xpq_lbf (each box's filter), xpq_lbcol (collapsed boxes).
+     Office Trail runs from before the Dec 3 rules change (no "late" field)
+     aren't shown. */
   const GAMES = [
     { k: "trail", e: "🪑", n: "OFFICE TRAIL", d: "Lead your team to the Corner Office before the quarterly review.", open: () => trailOpen() },
     { k: "dash", e: "🏃", n: "CUBICLE DASH", d: "Jump boxes and filing cabinets, dodge the pushpins.", open: () => dashOpen() },
@@ -10995,7 +11407,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     } catch (e) {}
   };
   let lbF = {},
-    lbOld = lbGet("xpq_lbold", "0") === "1",
     lbCol = new Set();
   try {
     lbF = JSON.parse(lbGet("xpq_lbf", "{}")) || {};
@@ -11010,12 +11421,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function lbRows(k) {
     let rows = [];
     if (k === "trail")
-      rows = (state.trailRuns || [])
-        .filter((r) => r.won && r.score > 0 && (lbOld || "late" in r))
-        .map((r) => ({ pids: r.pids || [], name: (r.team || []).join(", ") || "?", score: r.score, diff: TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr", ts: r.ts, sub: `Day ${r.day}` }));
-    if (k === "dash") rows = (state.dashScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: DASH_DIFF[e.diff] ? e.diff : "normal", ts: e.ts, sub: "" }));
-    if (k === "flap") rows = (state.flapScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: flapDiffOf(e), ts: e.ts, sub: "" }));
-    if (k === "kw") rows = (state.typeScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: kwDiffOf(e), ts: e.ts, sub: `${e.wpm} WPM · ${e.acc}%` }));
+      rows = scV2()
+        ? (state.trailTop || []).map((r) => ({ pids: [r.pid], name: (r.team || []).join(", ") || r.name, score: r.score, diff: r.role, ts: r.ts, sub: r.day ? `Day ${r.day}` : "", slot: r.slot }))
+        : (state.trailRuns || [])
+            .filter((r) => r.won && r.score > 0 && "late" in r)
+            .map((r) => ({ pids: r.pids || [], name: (r.team || []).join(", ") || "?", score: r.score, diff: TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr", ts: r.ts, sub: `Day ${r.day}` }));
+    if (k === "dash") rows = (state.dashScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: DASH_DIFF[e.diff] ? e.diff : "normal", ts: e.ts, sub: "", slot: e.slot }));
+    if (k === "flap") rows = (state.flapScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: flapDiffOf(e), ts: e.ts, sub: "", slot: e.slot }));
+    if (k === "kw") rows = (state.typeScores || []).map((e) => ({ pids: [e.pid], name: e.name, score: e.score, diff: kwDiffOf(e), ts: e.ts, sub: `${e.wpm} WPM · ${e.acc}%`, slot: e.slot }));
     return rows.sort((a, b) => b.score - a.score || a.ts - b.ts);
   }
   /** Colored tag naming a row's difficulty (or role, for Office Trail). */
@@ -11028,7 +11441,16 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const p = state.players.find((x) => x.id === r.pids[0]);
     const nm = k === "trail" ? esc(r.name) : esc(p ? p.name : r.name);
     const when = new Date(r.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `<div class="lbrow"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${nm}${r.sub ? `<span class="lbteam">${esc(r.sub)}</span>` : ""}</span><span class="lbsub">${when}</span><span>${showTag ? dtag(k, r.diff) : ""}</span><span class="px lbscore">${r.score}</span></div>`;
+    const rm = adminOn && r.slot && scV2(); // admins can remove a score
+    return `<div class="lbrow${rm ? " adm" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${nm}${r.sub ? `<span class="lbteam">${esc(r.sub)}</span>` : ""}</span><span class="lbsub">${when}</span><span>${showTag ? dtag(k, r.diff) : ""}</span><span class="px lbscore">${r.score}</span>${rm ? `<button class="ghost px tiny lbx" data-lbrm="${r.pids[0]}|${r.slot}" title="Remove this score" aria-label="Remove this score">${scSureOn("rm:" + r.pids[0] + "|" + r.slot) ? "SURE?" : "✕"}</button>` : ""}</div>`;
+  }
+  /** Waiting scores under a game's board: your own, and (for admins) how many need a look. */
+  function lbWaitHtml(k) {
+    if (!scV2()) return "";
+    const P = (state.scPend || []).filter((e) => e.g === k),
+      mine = P.filter((e) => me.pids.indexOf(e.pid) >= 0).map((e) => `<p class="sub lbwait">⏳ Your ${e.score.toLocaleString()} (${SC_DN[e.d]}) is waiting for an admin to approve it.</p>`);
+    if (adminOn && P.length) mine.push(`<p class="sub lbwait">⏳ ${P.length} score${P.length === 1 ? "" : "s"} waiting for approval: Admin settings → Leaderboard.</p>`);
+    return mine.join("");
   }
   function renderLB() {
     let h = "";
@@ -11037,15 +11459,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         all = lbRows(g.k),
         rows = all.filter((r) => f === "all" || r.diff === f).slice(0, 10);
       const chips = [["all", "ALL"]].concat(LB_FILTERS[g.k]()).map(([k, n]) => `<span class="chip${f === k ? " on" : ""}" data-lbg="${g.k}" data-lbd="${k}">${n}</span>`).join("");
-      let extra = "";
-      if (g.k === "trail") {
-        const hidden = (state.trailRuns || []).filter((r) => r.won && r.score > 0 && !("late" in r)).length;
-        if (hidden || lbOld)
-          extra = `<label class="chk" style="margin:8px 0 0"><input type="checkbox" data-lbold="1"${lbOld ? " checked" : ""}> Include ${hidden} run${hidden === 1 ? "" : "s"} from before the Dec 3 rules change</label>`;
-      }
       h += `<div class="box col${lbCol.has(g.k) ? " cl" : ""}" data-lbk="${g.k}"><h2 class="px">${g.e} ${g.n}</h2>
 <div class="pick lbf">${chips}</div>
-<div>${rows.length ? rows.map((r, i) => lbRowHtml(r, i, g.k, f === "all")).join("") : `<p class="sub" style="margin:4px 0">${all.length ? "No scores for this filter yet." : "No scores yet. Be the first!"}</p>`}</div>${extra}</div>`;
+<div>${rows.length ? rows.map((r, i) => lbRowHtml(r, i, g.k, f === "all")).join("") : `<p class="sub" style="margin:4px 0">${all.length ? "No scores for this filter yet." : "No scores yet. Be the first!"}</p>`}</div>${lbWaitHtml(g.k)}</div>`;
     });
     $("#lbs").innerHTML = h;
   }
@@ -11054,12 +11470,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (!d) return;
     lbF[d.dataset.lbg] = d.dataset.lbd;
     lbSet("xpq_lbf", JSON.stringify(lbF));
-    renderLB();
-  });
-  $("#lbs").addEventListener("change", (e) => {
-    if (!e.target.dataset.lbold) return;
-    lbOld = e.target.checked;
-    lbSet("xpq_lbold", lbOld ? "1" : "0");
     renderLB();
   });
   // Remember collapsed boxes (runs after the shared .col toggle, which is registered earlier)
@@ -11500,3 +11910,5 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 </script>
 </body>
 </html>
+
+</body></html>
