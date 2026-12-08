@@ -799,8 +799,6 @@ body.locked { overflow: hidden }
   .pst small.lg { display: inline }
   .pst small.sh { display: none }
 }
-.pst .pnum { position: relative }
-.pst .pws .fl { position: absolute; right: 100%; top: 50%; margin: -.5em 4px 0 0; font-size: .9em; line-height: 1; height: 1em }
 .pst .pws.hot b { color: #ff6a1f }
 .pst .pbl.out b { color: #e5484d }
 .pmotto:empty { display: none }
@@ -1209,7 +1207,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 v";
+  const APP_VERSION = "2026-12-07 w";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -6471,13 +6469,12 @@ body.locked { overflow: hidden }
       tile = (lab, val, extra, cls, n) => `<div${cls ? ` class="${cls}"` : ""}><span class="px">${lab}</span><b class="px"${fit(n || String(val).length)}>${val}</b>${extra || ""}</div>`;
     const stats = `<div class="pst">${tile("LEVEL", c.lvl)}${tile("TOTAL XP", t)}${state.settings.bshow !== false ? tile("BATTLES", `${bs.w}W · ${bs.l}L`, "", "", `${bs.w}W · ${bs.l}L`.length) : ""}${tile(
       '<small class="lg">CURRENT WIN STREAK</small><small class="sh">WIN STREAK</small>',
-      // the flame hangs to the left of the number, so the number itself stays centered
-      ws.cur ? `<span class="pnum">${ws.cur}<span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - ws.cur * 0.07).toFixed(2)}s">🔥</span></span>` : "0",
+      ws.cur,
       "",
       "pws" + (ws.cur >= 10 ? " hot" : ""),
       String(ws.cur).length,
     )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max)}${
-      bl ? tile("BATTLES LEFT", bl.max ? `${bl.h}/${bl.max}` : `${bl.d}/${bl.dmax}`, `<i>${bl.max ? "this hour" + (bl.dmax ? ` · ${bl.d}/${bl.dmax} today` : "") : "today"}</i>`, "pbl" + (bl.left ? "" : " out")) : ""
+      bl ? tile("BATTLES LEFT", bl.max ? `${bl.h}/${bl.max}` : `${bl.d}/${bl.dmax}`, "", "pbl" + (bl.left ? "" : " out")).replace("<div", `<div title="${leftHtml(p.id).replace(/<[^>]+>/g, "")}"`) : ""
     }</div>`;
     // Skills: always shown, in a box under the XP bar
     const skills = `<div class="psk"><div class="px pskh">SKILLS</div><div class="pskbox">${
