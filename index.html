@@ -151,7 +151,18 @@ button.ico[data-badge]::after { content: attr(data-badge); position: absolute; t
 .acicons { margin: 0 0 10px }
 #gate .sub { font-size: .8em; line-height: 1.5 }
 .acwho { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 10px; border: 3px solid var(--line); background: var(--bg); word-break: break-all }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 2px rgba(47,191,113,.3); margin-right: 6px; vertical-align: middle }
+.pdot { display: none; width: 9px; height: 9px; border-radius: 50%; margin: 0 6px 0 0; vertical-align: middle; flex: none }
+.pdot.on, .pdot.away, .pdot.game, .pdot.duel { display: inline-block }
+.pdot.on { background: #2fbf71; box-shadow: 0 0 0 2px rgba(47,191,113,.3) }
+.pdot.away { background: #f5b301; box-shadow: 0 0 0 2px rgba(245,179,1,.3) }
+.pdot.game, .pdot.duel { background: linear-gradient(#fff, #fff) center / 5px 2px no-repeat, #e5484d; box-shadow: 0 0 0 2px rgba(229,72,77,.3) }
+.name .pdot { margin-right: 7px; position: relative; top: -2px }
+.chip.dbusy { opacity: .55; cursor: not-allowed }
+.dmode { text-align: center; margin: 4px 0 0 }
+.dmode .pick { justify-content: center }
+.dleg { margin: 2px 0 8px; font-size: .8em }
+.dleg .pdot { margin: 0 4px 0 10px }
+.dleg .pdot:first-child { margin-left: 0 }
 .dwait, .dlast { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px; border: 3px dashed var(--hl); font-size: 10px; line-height: 1.6 }
 .dlast { border-style: solid; font-size: .95em }
 .dmsg { text-align: center; min-height: 1.6em; line-height: 1.7; margin: 6px 0 }
@@ -1011,7 +1022,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 j";
+  const APP_VERSION = "2026-12-07 k";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3381,6 +3392,7 @@ body.locked { overflow: hidden }
   /** A game just closed: catch up on everything that arrived while it was open. */
   function renderResume() {
     if (gameOpen()) return;
+    if (ACC) presBeat(); // a game just closed: green again (and any challenges missed)
     if (lsHeld && SAVE)
       try {
         localStorage.setItem(SAVE.ls, JSON.stringify(state));
@@ -3406,7 +3418,7 @@ body.locked { overflow: hidden }
       } catch (e) {}
     }
     fbReady = true;
-    if (ACC) setTimeout(() => presenceBeat(true), 1500);
+    if (ACC) setTimeout(presBeat, 1500);
     prevLevels = null;
     prevAch = null;
     if (remote) {
@@ -4243,8 +4255,9 @@ body.locked { overflow: hidden }
     try {
       sessionStorage.removeItem("xpq_aclist");
     } catch (e) {}
-    acAuth()
-      .signOut()
+    // take this tab's online dot down first (at most a second), then sign out
+    Promise.race([presStop(), new Promise((r) => setTimeout(r, 1000))])
+      .then(() => acAuth().signOut())
       .then(() => location.reload());
   }
   /** JOIN: look the code up (codes/<CODE>). */
@@ -4999,7 +5012,7 @@ body.locked { overflow: hidden }
         <div class="who">
           <div class="av" data-prof="${p.id}"${bgStyle(p)} title="Open profile">${avHtml(p, "board")}</div>
           <div>
-            <div class="name px" data-prof="${p.id}" title="Open profile">${esc(p.name)}${gi(p.id)}${youTag(p.id)}</div>
+            <div class="name px" data-prof="${p.id}" title="Open profile">${presDot(p.id)}${esc(p.name)}${gi(p.id)}${youTag(p.id)}</div>
             <div class="ttl">${esc(titleFor(p, r.c.lvl))} ${badges(p.id)}</div>
             ${streakHtml(p.id, false)}
             <div class="lvl px">LV ${r.c.lvl}${medalStr(r.c.lvl)}</div>
@@ -5768,7 +5781,7 @@ body.locked { overflow: hidden }
       h += `<div class="box gd" data-g="${g.id}"><div><div class="banner" style="--bc:${okc(g.bc, "#3e8bff")};--tc:${okc(g.tc, okc(g.bc, "#3e8bff"))};--bp:${BP[g.bs] || BP.pennant}"><div class="bi"></div><div class="shield" style="--sc:${okc(g.sc, "#e5484d")}">${crestHtml(g.crest)}</div><span class="px">${esc(g.name)}</span></div></div><div>
  <div class="row2">${ed ? `<input data-gf="name" class="px gname-in" maxlength="24" placeholder="Guild name" value="${qa(g.name)}" aria-label="Guild name">` : `<h2 class="px" style="margin:0">${esc(g.name)}</h2>`}${can ? `<button class="ghost px" style="font-size:9px" data-gedit="1">${ed ? "DONE" : "✎ EDIT"}</button>` : ""}</div>
  <div class="px lab">MISSION</div>${ed ? `<textarea data-gd="1" rows="3" maxlength="400" placeholder="What is this guild about?" style="width:100%;resize:vertical">${esc(g.desc || "")}</textarea>` : `<div style="white-space:pre-wrap;margin-bottom:4px">${g.desc ? esc(g.desc) : '<span class="sub">No mission written yet. Press Edit to add one.</span>'}</div>`}
- <div class="px lab">MEMBERS</div>${mem.length ? `<div class="pick">${mem.map((p) => `<span class="chip">${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : '<div class="sub" style="margin:0">No members yet.</div>'}${
+ <div class="px lab">MEMBERS</div>${mem.length ? `<div class="pick">${mem.map((p) => `<span class="chip">${presDot(p.id)}${miniHtml(p)} ${esc(p.name)}</span>`).join("")}</div>` : '<div class="sub" style="margin:0">No members yet.</div>'}${
    ACC && myPid() ? `<div style="margin-top:8px"><button class="ghost px tiny" data-gjoin="1">${g.members.indexOf(myPid()) >= 0 ? "LEAVE GUILD" : "⚔ JOIN GUILD"}</button></div>` : ""
  }
  ${
@@ -7236,7 +7249,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 
   /* ==== 18b. CHALLENGES (sign-in version) =================================
      Each person battles from their own device, always as themselves. The
-     challenger picks a teammate and the mode (d20 or Rock Paper Scissors);
+     challenger picks a teammate and the mode (🎲 LUCK = d20, ✊ SKILL = Rock
+     Paper Scissors);
      the teammate gets a pop-up to accept or decline (2 minutes). Both
      screens then show the same arena.
 
@@ -7260,7 +7274,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
            only its own half. Per round: c fingerprint → s/p secret and pick →
            w the winner it worked out (+ the faces, and A's time t). Both w's
            must agree. dev = the tab playing it (other tabs just watch).
-       files/<f>/presence/<pid>  { t }   green dots: "in the app" (every 5 minutes)
+       Online dots live in the Realtime Database instead (see ONLINE DOTS below).
        battles/<YYYY-MM>~<winner>  the record, written by the winner and
            accepted by the rules only if both devices agreed on that winner.
      Each player writes their own XP line (id <duel>_<pid>), so a reload
@@ -7268,9 +7282,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   let duels = {}, // my challenges (as challenger or opponent): id → doc + id
     duelW = null, // their two listeners
     duelPids = "", // the characters those listeners cover
-    pres = {}, // pid → last "in the app" time (Firebase clock)
-    presW = null, // presence listener (only while the Battle tab is open)
-    presT = 0, // when this device last said it's in the app
+    pres = {}, // pid → on | away | game | duel (online dots)
     dsel = { b: null, mode: "d20" }, // the challenge form
     dPick = {}, // duel id → Rock Paper Scissors pick before locking in
     dSeen = {}, // duel id → { c: first fingerprints seen, at: timers, told: messages shown, anim: rounds shown }
@@ -7285,7 +7297,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   } catch (e) {
     DTAB = uid();
   }
-  const DMODES = { d20: "🎲 d20", rps: "✊ ROCK PAPER SCISSORS" },
+  const DMODES = { d20: "🎲 LUCK", rps: "✊ SKILL" },
+    DMODE_SUB = { d20: "Roll a d20 · higher roll wins", rps: "Rock, paper, scissors" },
     RPS = { r: ["✊", "rock"], p: ["✋", "paper"], s: ["✌", "scissors"] },
     RPS_BEATS = { r: "s", s: "p", p: "r" };
   const dnOn = () => state.settings.dnOn !== false,
@@ -7443,6 +7456,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   /** Listen to the challenges I'm in (re-run when my characters change). */
   function duelStart() {
     if (!ACC || !fb) return;
+    presStart();
     const ids = me.pids.slice(0, 10),
       key = ids.join(",");
     if (key === duelPids) return;
@@ -7464,47 +7478,204 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         () => {},
       ),
     );
-    presenceBeat(true);
   }
-  /** "I'm in the app": refreshed every 5 minutes while the page is showing. */
-  function presenceBeat(force) {
-    if (!ACC || !fb || !fbReady || !myPid() || document.hidden) return;
-    if (!force && Date.now() - presT < 120000) return;
-    presT = Date.now();
-    fb.root
-      .collection("presence")
-      .doc(myPid())
-      .set({ t: firebase.firestore.FieldValue.serverTimestamp() })
-      .catch(() => {});
+
+  /* ---------- ONLINE DOTS (Firebase Realtime Database) ----------
+     presence/<file>/<account>/<tab> = { p: character, s: status, t: Firebase time }
+     Every open tab writes its own entry, and Firebase deletes it by itself
+     when the tab closes or loses its connection (onDisconnect). Everyone in
+     the file listens to that one list, so a dot changes within a second or
+     two and costs no Firestore reads.
+       s: on   = looking at the app            → green
+          away = app open in the background    → yellow
+          game = playing a game                → red (challenges wait)
+          duel = in a battle                   → red
+     Needs a Realtime Database in the Firebase project with the dots rules
+     (cubicle-quest-dots-rules.json). Without one there are simply no dots,
+     and battles work as before. */
+  let rtdb = null, // the Realtime Database (once its SDK has loaded)
+    presBase = null, // presence/<file>
+    presMine = null, // presence/<file>/<me>/<this tab>
+    presKey = "", // file|account the listener is for
+    presLast = "", // the entry this tab last wrote
+    presAt = 0, // when it was written (refreshed every 20 minutes)
+    presOff0 = 0, // Firebase clock minus this device's clock
+    presConn = false, // connected right now
+    presOk = "", // "" checking · "ok" working · "no" not set up or refused
+    presWhy = "", // why not
+    presGame = false, // a game was open at the last check
+    presRaw = null, // the last list from Firebase
+    presSdk = null, // loading the database SDK
+    dMissed = []; // who challenged me while I was playing a game
+  const PTAB = Math.random().toString(36).slice(2, 12), // this page load (a duplicated tab gets its own)
+    PRES_T = { on: "Online", away: "Away (app open in the background)", game: "Playing a game", duel: "In a battle" },
+    presRed = (pid) => pres[pid] === "game" || pres[pid] === "duel",
+    presBusyText = (pid) => (pres[pid] === "game" ? `🎮 ${nmOf(pid)} is playing a game right now` : `⚔ ${nmOf(pid)} is in a battle right now`);
+  /** The status dot next to a name (hidden until that person is online). */
+  function presDot(pid) {
+    if (!ACC) return "";
+    const s = pres[pid] || "";
+    return `<i class="pdot ${s}" data-pres="${pid}"${s ? ` title="${PRES_T[s]}" aria-label="${PRES_T[s]}"` : ""}></i>`;
   }
-  setInterval(() => presenceBeat(true), 300000);
-  document.addEventListener("visibilitychange", () => presenceBeat(false));
-  /** Green dots: only listened to while the Battle tab is open. */
-  function presWatch(on) {
-    if (!ACC || !fb) return;
-    if (on && !presW) {
-      presenceBeat(true);
-      presW = fb.root.collection("presence").onSnapshot(
-        (q) => {
-          q.forEach((x) => {
-            const t = (x.data() || {}).t;
-            pres[x.id] = t && typeof t.toMillis === "function" ? t.toMillis() : srvNow();
-          });
-          if (tab === "battle") duelRender();
-        },
-        () => {},
-      );
+  /** Update every dot on the screen in place (no redraw, so games aren't disturbed). */
+  function presPaint() {
+    document.querySelectorAll("[data-pres]").forEach((el) => {
+      const s = pres[el.dataset.pres] || "";
+      if (el.className === "pdot " + s) return;
+      el.className = "pdot " + s;
+      if (s) {
+        el.title = PRES_T[s];
+        el.setAttribute("aria-label", PRES_T[s]);
+      } else {
+        el.removeAttribute("title");
+        el.removeAttribute("aria-label");
+      }
+    });
+  }
+  /** The Realtime Database SDK, loaded only when needed (Google's CDN, then jsDelivr). */
+  function presLoadSdk() {
+    if (window.firebase && firebase.database) return Promise.resolve();
+    return (presSdk =
+      presSdk ||
+      (async () => {
+        for (const base of [`https://www.gstatic.com/firebasejs/${FB_SDK}/`, `https://cdn.jsdelivr.net/npm/firebase@${FB_SDK}/`]) {
+          try {
+            await fbScript(base + "firebase-database-compat.js");
+            if (firebase.database) return;
+          } catch (e) {}
+        }
+        throw new Error("no database SDK");
+      })());
+  }
+  /** Start (or move) the online dots for this save file and account. */
+  async function presStart() {
+    if (!ACC || !fb || !me.uid) return;
+    const key = SAVE.id + "|" + me.uid;
+    if (key === presKey) return;
+    presStop();
+    presKey = key;
+    try {
+      await presLoadSdk();
+      if (!rtdb) {
+        const c = FIREBASE.config || {};
+        rtdb = firebase.app().database(c.databaseURL || `https://${c.projectId}-default-rtdb.firebaseio.com`);
+        rtdb.ref(".info/serverTimeOffset").on("value", (x) => (presOff0 = +x.val() || 0));
+        rtdb.ref(".info/connected").on("value", (x) => {
+          presConn = x.val() === true;
+          if (presConn) presHello();
+        });
+        setTimeout(() => {
+          if (!presConn && !presOk) presFail("can’t reach it");
+        }, 25000);
+      }
+    } catch (e) {
+      return presFail("couldn’t start");
     }
-    if (!on && presW) {
-      presW();
-      presW = null;
-    }
+    if (presKey !== key) return;
+    presBase = rtdb.ref("presence/" + SAVE.id);
+    presMine = presBase.child(me.uid + "/" + PTAB);
+    presBase.on(
+      "value",
+      (x) => {
+        presOk = "ok";
+        presRaw = x.val() || {};
+        presRead();
+      },
+      () => presFail("refused"),
+    );
+    if (presConn) presHello();
   }
-  const isOn = (pid) => !!pres[pid] && srvNow() - pres[pid] < 390000;
-  /** Tab switch: green dots only on the Battle tab; a spin left half-way counts as shown. */
+  /** (Re)connected: ask Firebase to delete this tab's entry if it disconnects, then write it. */
+  function presHello() {
+    const m = presMine;
+    if (!m) return;
+    m.onDisconnect()
+      .remove()
+      .then(() => {
+        if (m !== presMine) return;
+        presLast = "";
+        presBeat();
+      })
+      .catch(() => presFail("refused"));
+  }
+  function presFail(why) {
+    if (presOk === "ok" && why === "can’t reach it") return;
+    presOk = "no";
+    presWhy = why;
+    pres = {};
+    presPaint();
+    if (tab === "battle") duelRender();
+    if (adminOn && $("#smod").classList.contains("open")) drawSettings();
+  }
+  /** Stop the dots (another file, or signing out): removes this tab's entry. */
+  function presStop() {
+    const m = presMine;
+    if (presBase) presBase.off();
+    presBase = presMine = null;
+    presKey = presLast = "";
+    pres = {};
+    presRaw = null;
+    if (!m) return Promise.resolve();
+    m.onDisconnect().cancel().catch(() => {});
+    return m.remove().catch(() => {});
+  }
+  /** What this tab is doing right now. */
+  const presStatus = () => (dBusy() ? "duel" : gameOpen() ? "game" : document.hidden ? "away" : "on");
+  /** Every 2 seconds (and on tab switches): write this tab's status when it changes. */
+  function presBeat() {
+    const g = gameOpen();
+    if (presGame && !g && dMissed.length) {
+      const who = [...new Set(dMissed)].map(nmOf);
+      dMissed = [];
+      setTimeout(() => toast(`⚔ ${who.join(", ")} challenged you while you were playing.<br>Head to the Battle tab to battle back.`), 400);
+    }
+    presGame = g;
+    if (!presMine || !presConn || presOk === "no") return;
+    const p = myPid();
+    if (!p) {
+      if (presLast) presMine.remove().catch(() => {});
+      presLast = "";
+      return;
+    }
+    const st = presStatus(),
+      v = p + "|" + st;
+    if (v === presLast && Date.now() - presAt < 1200000) return;
+    presLast = v;
+    presAt = Date.now();
+    presMine.set({ p, s: st, t: firebase.database.ServerValue.TIMESTAMP }).catch(() => presFail("refused"));
+  }
+  setInterval(presBeat, 2000);
+  setInterval(() => presRaw && presRead(), 60000); // drop entries that went stale
+  document.addEventListener("visibilitychange", presBeat);
+  /** The list from Firebase → one status per character (the busiest of their tabs). */
+  function presRead() {
+    const rank = { away: 1, on: 2, duel: 3, game: 4 },
+      now = Date.now() + presOff0,
+      out = {};
+    Object.values(presRaw || {}).forEach((tabs) =>
+      Object.values(tabs || {}).forEach((e) => {
+        if (!e || !rank[e.s] || typeof e.p !== "string" || now - (+e.t || 0) > 2700000) return; // over 45 minutes old: a frozen tab
+        if (rank[e.s] > (rank[out[e.p]] || 0)) out[e.p] = e.s;
+      }),
+    );
+    if (JSON.stringify(out) === JSON.stringify(pres)) return;
+    pres = out;
+    presPaint();
+    if (tab === "battle") duelRender();
+  }
+  /** Admin settings: whether the dots work. */
+  function presSettingsHtml() {
+    const st =
+      presOk === "ok"
+        ? "🟢 ON · green = online, yellow = away, red = playing a game or in a battle"
+        : presOk === "no"
+          ? `⚪ NOT SET UP (${presWhy}) · needs a Realtime Database in Firebase with the dots rules. Until then nobody shows a dot; battles still work.`
+          : "checking…";
+    return `<div class="sub" style="margin:8px 0 4px"><b class="px" style="font-size:.85em">ONLINE DOTS:</b> ${st}</div>`;
+  }
+  /** Tab switch: a spin left half-way counts as shown. */
   function duelTab(t) {
     if (!ACC) return;
-    presWatch(t === "battle");
     if (dAnim) {
       Object.values(dSeen).forEach((S) => Object.keys(S.anim || {}).forEach((k) => S.anim[k] === "run" && (S.anim[k] = "done")));
       dAnim = null;
@@ -7544,6 +7715,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
               S.told.busy = 1;
               dRef(d.id).set({ st: "no", B: { busy: true } }, { merge: true }).catch(() => {});
             }
+          } else if (gameOpen() && !$("#dmod").classList.contains("open")) {
+            // playing a game: no pop-up over it. Decline for them and say so when the game closes.
+            if (!S.told.busy) {
+              S.told.busy = 1;
+              dMissed.push(d.a);
+              dRef(d.id).set({ st: "no", B: { busy: "game" } }, { merge: true }).catch(() => {});
+            }
           } else {
             need = true;
             dPop(d);
@@ -7555,11 +7733,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         if (side === "B") dPopClose(d.id);
         if (!S.told.end) {
           S.told.end = 1;
-          if (d.st === "no" && side === "A") dLast = (d.B || {}).busy ? `⚔ ${nmOf(d.b)} is in another battle right now.` : `🙅 ${nmOf(d.b)} declined the challenge.`;
+          if (d.st === "no" && side === "A") dLast = (d.B || {}).busy === "game" ? `🎮 ${nmOf(d.b)} is playing a game right now. Try again when they’re done.` : (d.B || {}).busy ? `⚔ ${nmOf(d.b)} is in another battle right now.` : `🙅 ${nmOf(d.b)} declined the challenge.`;
           if (d.st === "off" && S.told.go && !mine.end) dLast = "⚔ That battle was called off.";
           if (dLast) toast(dLast);
         }
-        if (side === "A") setTimeout(() => dRef(d.id).delete().catch(() => {}), 1500);
+        if (side === "A" && !S.told.del0) {
+          S.told.del0 = 1; // once (deleting it twice is refused: it's gone)
+          setTimeout(() => dRef(d.id).delete().catch(() => {}), 1500);
+        }
         return;
       }
       if (d.st !== "go") return;
@@ -7661,7 +7842,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         ts: won ? T : T + 1,
         pid: me1,
         by: me1,
-        text: `⚔ Battle ${won ? "win" : "loss"} vs ${(plOf(otherId) || { name: "?" }).name} (${word(mineV)}-${word(theirV)})${d.mode === "rps" ? " · ✊ RPS" : ""}${tag}` + (m !== 1 ? ` [×${m} buff]` : ""),
+        text: `⚔ Battle ${won ? "win" : "loss"} vs ${(plOf(otherId) || { name: "?" }).name} (${word(mineV)}-${word(theirV)})${d.mode === "rps" ? " · ✊ Skill" : ""}${tag}` + (m !== 1 ? ` [×${m} buff]` : ""),
         pts: Math.round(pts * m),
       });
       persist();
@@ -7711,6 +7892,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       return toast("⏳ Checking the time with Firebase…<br>Try again in a moment.");
     }
     if (dBusy()) return toast("Finish your current battle first");
+    if (presRed(B.id)) return toast(presBusyText(B.id));
     const over = overLimit(A, B);
     if (over) {
       if ([A, B].some((P) => houseOdds(P) != null && (battlesLeft(P.id) || { left: 1 }).left === 0)) surprise();
@@ -7775,7 +7957,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if ($("#dmod").dataset.id !== d.id || !$("#dmod").classList.contains("open")) {
       $("#dmod").dataset.id = d.id;
       $("#dbox").innerHTML = `<div class="px gbw" style="color:var(--gold);margin:4px 0 10px">⚔ ${nmOf(d.a)} challenges you to a battle</div>
-<div class="dmline">${plOf(d.a) ? `<span class="dmav">${miniHtml(plOf(d.a))}</span>` : ""}<div class="px">${DMODES[d.mode] || d.mode}</div></div>
+<div class="dmline">${plOf(d.a) ? `<span class="dmav">${miniHtml(plOf(d.a))}</span>` : ""}<div><div class="px">${DMODES[d.mode] || d.mode}</div><div class="sub" style="margin:4px 0 0">${DMODE_SUB[d.mode] || ""}</div></div></div>
 <div class="sub" style="margin:8px 0 12px">Answer within <span id="dpopc">${mmss(left)}</span></div>
 <div class="row2" style="justify-content:center"><button class="px" data-dacc="${d.id}">⚔ ACCEPT</button><button class="ghost px" data-ddec="${d.id}">DECLINE</button></div>`;
       $("#dmod").classList.add("open");
@@ -7820,7 +8002,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       others = state.players.filter((p) => !owns(p.id));
     if (!others.some((p) => p.id === dsel.b)) dsel.b = null;
     const chips = others
-      .map((p) => `<span class="chip${p.id === dsel.b ? " on" : ""}" data-dopp="${p.id}">${isOn(p.id) ? '<i class="dot" title="In the app now"></i>' : ""}${miniHtml(p)} ${esc(p.name)}</span>`)
+      .map((p) => `<span class="chip${p.id === dsel.b ? " on" : ""}${presRed(p.id) ? " dbusy" : ""}" data-dopp="${p.id}">${presDot(p.id)}${miniHtml(p)} ${esc(p.name)}</span>`)
       .join("");
     const win = xpNum(s.bWin, 20),
       rules = [
@@ -7835,11 +8017,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       ? `<div class="dwait"><span class="px">⏳ WAITING FOR ${nmOf(out.b).toUpperCase()} · <span class="dcount" data-until="${t0ms(out) + 120000}"></span></span><button class="ghost px tiny" data-dcancel="${out.id}">CANCEL</button></div>`
       : "";
     return {
-      sig: "form|" + (out ? out.id : "") + "|" + dsel.b + dsel.mode + "|" + others.map((p) => p.id + p.name + isOn(p.id)).join() + "|" + dLast + "|" + state.battles.length + "|" + JSON.stringify(battlesLeft(me1)),
-      html: `<div class="box"><h2 class="px">⚔ CHALLENGE A TEAMMATE</h2>${dLast ? `<div class="dlast">${dLast}</div>` : ""}${pending}
-<div class="px lab">OPPONENT</div><div class="pick">${chips || '<span class="sub">No teammates yet.</span>'}</div><div class="sub" style="margin:2px 0 8px"><i class="dot"></i>= in the app now</div>
-<div class="px lab">MODE</div><div class="pick">${Object.keys(DMODES).map((k) => `<span class="chip${dsel.mode === k ? " on" : ""}" data-dmode="${k}">${DMODES[k]}</span>`).join("")}</div>
-<div style="text-align:center;margin-top:12px"><button class="px" id="btnChal"${dsel.b && !out ? "" : " disabled"}>⚔ CHALLENGE</button></div>
+      sig: "form|" + (out ? out.id : "") + "|" + dsel.b + dsel.mode + "|" + others.map((p) => p.id + p.name + (pres[p.id] || "")).join() + presOk + "|" + dLast + "|" + state.battles.length + "|" + JSON.stringify(battlesLeft(me1)),
+      html: `<div class="box"><h2 class="px">⚔ BATTLE A TEAMMATE</h2>${dLast ? `<div class="dlast">${dLast}</div>` : ""}${pending}
+<div class="px lab">OPPONENT</div><div class="pick">${chips || '<span class="sub">No teammates yet.</span>'}</div>${
+        presOk === "ok" ? `<div class="sub dleg"><i class="pdot on"></i>online<i class="pdot away"></i>away<i class="pdot game"></i>playing a game or battling</div>` : ""
+      }
+<div class="dmode"><div class="px lab">MODE</div><div class="pick">${Object.keys(DMODES).map((k) => `<span class="chip${dsel.mode === k ? " on" : ""}" data-dmode="${k}" title="${DMODE_SUB[k]}">${DMODES[k]}</span>`).join("")}</div></div>
+<div style="text-align:center;margin-top:12px"><button class="px" id="btnChal"${dsel.b && !out && !presRed(dsel.b) ? "" : " disabled"}>⚔ BATTLE</button></div>
 <div class="sub" style="text-align:center;margin:8px 0 0">${rules}</div><div style="text-align:center">${leftHtml(me1)}</div></div>`,
     };
   }
@@ -8001,7 +8185,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const t = e.target,
       q = (k) => t.closest("[" + k + "]");
     let el;
-    if ((el = q("data-dopp"))) return (dsel.b = el.dataset.dopp), duelRender();
+    if ((el = q("data-dopp"))) {
+      if (presRed(el.dataset.dopp)) return toast(presBusyText(el.dataset.dopp));
+      return (dsel.b = el.dataset.dopp), duelRender();
+    }
     if ((el = q("data-dmode"))) return (dsel.mode = el.dataset.dmode), duelRender();
     if (t.id === "btnChal") return dChallenge();
     if ((el = q("data-dcancel"))) return dRef(el.dataset.dcancel).set({ st: "off" }, { merge: true }).catch(() => {});
@@ -8040,7 +8227,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     return `<details class="cdet" data-dk="s:dn"${openDet.has("s:dn") ? " open" : ""}><summary><span class="px lab">🎲 DOUBLE OR NOTHING: ${dnOn() ? "ON" : "OFF"}</span></summary>
 <label class="chk"><input type="checkbox" data-sck="dnOn" ${dnOn() ? "checked" : ""}> Double or nothing on (after a win, the winner can risk it on a rematch)</label>
 <div class="row2" style="justify-content:flex-start;gap:8px">Winning it again pays Win XP × <input type="number" min="1" max="5" step="0.5" data-set="dnMul" value="${dnMul()}" style="width:80px">${savedTag("dnMul")}</div>
-<div class="sub" style="margin:0 0 6px">Now: win the rematch +${Math.round(win * dnMul())} XP; lose it 0, and the other side gets the comeback win (+${win}). The other side has to accept, and the rematch doesn't count toward the limits.</div></details>`;
+<div class="sub" style="margin:0 0 6px">Now: win the rematch +${Math.round(win * dnMul())} XP; lose it 0, and the other side gets the comeback win (+${win}). The other side has to accept, and the rematch doesn't count toward the limits.</div></details>${presSettingsHtml()}`;
   }
 
   /* ==== 19. GRAVEYARD ====================================================
