@@ -753,6 +753,142 @@ body.locked { overflow: hidden }
 .linkbtn:hover { color: var(--gold) }
 .linkbtn:active { transform: none; box-shadow: none }
 
+/* ---------- 14b. PROFILE OFFICE (square scene behind the player) ----- */
+.ofc { position: relative; width: min(100%, 440px); aspect-ratio: 1 / 1; margin: 6px auto 10px; border: var(--bw) solid var(--line); border-radius: var(--r); overflow: hidden; container-type: inline-size; background: #e8dcc2; box-shadow: var(--sh) }
+.ofc > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.ofc .ofb { z-index: 0 }
+.ofc .off { z-index: 2; pointer-events: none }
+.oav { position: absolute; left: 50%; transform: translateX(-50%); z-index: 1; display: flex; align-items: center; justify-content: center; line-height: 1 }
+.oav.ch { width: 56%; height: 56%; top: 15% }
+.oav.pic { width: 34%; height: 34%; top: 23%; font-size: 27cqw }
+.oav.pic img { width: 100%; height: 100%; object-fit: cover; border: 1.4cqw solid #2b2b33; box-shadow: 0 1cqw 0 rgba(0,0,0,.25) }
+.oav.pic svg { width: 100%; height: 100% }
+.ofc.nodesk .oav.ch { top: 31% }
+.ofc.nodesk .oav.pic { top: 42% }
+.ofc.standd .oav.ch { top: 11% }
+.ofn { position: absolute; left: 50%; bottom: 3.5%; transform: translateX(-50%); z-index: 3; background: linear-gradient(#f3d27a, #c99a2e); color: #3b2a08; border: max(2px, .6cqw) solid #6b4f12; border-radius: 1cqw; padding: 1cqw 3cqw; text-align: center; max-width: 82%; box-shadow: 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn b { display: block; font-size: max(9px, 3.3cqw); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: normal }
+.ofn span { display: block; font-size: max(10px, 3.2cqw); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ofd { position: absolute; top: 2%; right: 2%; z-index: 3; margin: 0 !important; transform: scale(.6); transform-origin: top right }
+.pmotto { text-align: center; font-style: italic; margin: 0 0 4px }
+.pguild { text-align: center; margin: 0 0 6px }
+.pst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px }
+.pst > div { min-width: 0; background: var(--hl); border: var(--bw) solid var(--line); border-radius: var(--r); padding: 7px 8px 6px; text-align: center }
+.pst span { display: block; font-size: 9px; opacity: .75; letter-spacing: .5px }
+.pst b { display: block; font-size: 17px; line-height: 1.5; font-weight: normal; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pst + .bar { margin-top: 0 }
+/* every box: label, number, then a small line, all centered */
+.pst > div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; container-type: inline-size }
+.pst > div > span, .pst > div > b { width: 100%; text-align: center }
+.pst > div > span { line-height: 1.35 }
+.pst > div > b { overflow: visible; text-overflow: clip; height: 26px; line-height: 26px }
+.pst > div > i, .pst .pips { height: 16px; display: flex; align-items: center; justify-content: center; width: 100% }
+.pst > div > i { font-style: normal; font-size: 13px; line-height: 1; color: var(--mute); white-space: nowrap }
+@container (max-width: 150px) {
+  /* narrow boxes (phones): labels may take two lines, so every label gets two lines' room and the numbers line up */
+  .pst > div > span { min-height: 2.7em; display: flex; align-items: flex-end; justify-content: center }
+  .pst > div > i { font-size: 12px }
+}
+.pst .pips { gap: 2px; font-style: normal }
+/* the streak boxes use the longer names only where they fit on one line */
+.pst small { font-size: inherit; letter-spacing: inherit }
+.pst small.lg { display: none }
+@container (min-width: 176px) {
+  .pst small.lg { display: inline }
+  .pst small.sh { display: none }
+}
+.pst .pips i { width: 7px; height: 6px; border-width: 1px }
+.pst .pws .fl { display: inline-block; margin-right: 3px; font-size: .9em }
+.pst .pws.hot b { color: #ff6a1f }
+.pst .pbl.out b { color: #e5484d }
+.pmotto:empty { display: none }
+.psk { margin: 14px 0 4px }
+.pskh { text-align: center; font-size: 11px; margin: 0 0 6px }
+.pskbox { border: var(--bw) solid var(--line); background: var(--hl); border-radius: var(--r); padding: 6px 12px; min-height: 40px }
+.pskbox .ulist { margin: 2px 0 }
+.pskno { margin: 4px 0; text-align: center }
+/* edit mode: the window and the settings panel */
+.pwin { display: contents }
+.psethead { margin-bottom: 4px }
+#modbox.pedit2 { display: flex; flex-direction: column }
+#modbox.pedit2 .pvh { order: 0 }
+#modbox.pedit2 .pvt { order: 1 }
+#modbox.pedit2 .pset { order: 2; border-top: 2px dashed var(--hl); border-bottom: 2px dashed var(--hl); padding: 10px 0; margin: 4px 0 6px }
+#modbox.pedit2 .pvr { order: 3 }
+.pset .pedit { grid-template-columns: 130px minmax(0, 1fr) }
+.pset { container-type: inline-size }
+.pset .pedit input { width: 100% }
+@container (max-width: 430px) {
+  .pset .charbox { grid-template-columns: 1fr }
+  .pset .charprev { width: 120px; height: 120px; position: static; margin: 0 auto }
+  .pset .pedit { grid-template-columns: 1fr }
+  .pset .ptools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end }
+  .pset .ptools button { margin: 0 }
+  .pset .ptools .lab { grid-column: 1 / -1; margin: 2px 0 0 !important }
+}
+/* wide screens and phones held sideways: the settings pop out to the right of the profile */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
+  #modbox.pedit2 { flex-direction: row; align-items: flex-start; gap: 16px; max-width: min(1220px, 100%); padding: 0; background: none; border: 0; box-shadow: none }
+  #modbox.pedit2 > .pwin { display: block; flex: 1 1 0; min-width: 0; max-width: 680px; background: var(--panel); border: var(--bw) solid var(--line); border-left: 10px solid var(--c, var(--gold)); box-shadow: var(--sh); border-radius: var(--r); padding: 12px }
+  #modbox.pedit2.fx > .pwin { box-shadow: 0 0 0 4px var(--bd, transparent), inset 0 0 0 4px var(--tr, transparent), var(--sh) }
+  #modbox.pedit2 > .pset { order: 0; flex: 0 1 470px; min-width: 300px; margin: 0; position: sticky; top: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: var(--bw) solid var(--line); box-shadow: var(--sh); border-radius: var(--r); padding: 12px }
+  #modbox.pedit2 .pset .ofpv .ofc { display: none }
+  #modbox.pedit2 .pset .ofdz { grid-template-columns: 150px minmax(0, 1fr) }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* phones held sideways: two even halves, smaller text */
+  #modbox.pedit2 { font-size: 15px }
+  #modbox.pedit2 > .pset { flex: 1 1 0; min-width: 0; padding: 10px }
+  #modbox.pedit2 > .pwin { padding: 10px }
+}
+/* breakroom post formatting */
+.brfmt { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px }
+.brfmt button { min-width: 34px; height: 32px; padding: 0 8px; font-family: var(--f2); font-size: 17px; line-height: 1; text-transform: none; letter-spacing: 0 }
+.brfmt button mark { padding: 0 2px }
+.brbody b { font-weight: 700 }
+.brbody mark, .brfmt mark { background: #ffd24a; color: #1a1530; padding: 0 2px }
+.brul { margin: 2px 0; padding-left: 22px; white-space: normal }
+.brul li { margin: 1px 0; white-space: pre-wrap }
+.brq { margin: 4px 0; padding: 2px 0 2px 10px; border-left: 4px solid var(--gold); color: var(--mute) }
+.brh { font-size: 1.5em; line-height: 1.15; margin: 4px 0; color: var(--gold) }
+.brprev { margin: 6px 0 0; padding: 8px 10px; border: 2px dashed var(--hl) }
+.brprev:empty { display: none }
+.brprev .brbody { margin: 0 }
+.brfemo { margin: 0 0 6px }
+#modbox .bleft { margin-top: 8px }
+.pedit { display: grid; grid-template-columns: 150px 1fr; gap: 12px; margin: 8px 0 }
+.ptools button { display: block; width: 100%; margin: 0 0 6px }
+.ofdz { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start }
+.ofpv { position: sticky; top: 8px; display: grid; gap: 8px; align-items: start }
+.ofpv .ofc { width: 100%; margin: 0; box-shadow: none }
+.ofside { display: grid; gap: 8px }
+.oftabs { display: grid; grid-template-columns: 1fr; gap: 4px }
+.oftabs .chip { font-size: .85em }
+.ofbtn { display: flex; flex-wrap: wrap; gap: 6px }
+.ofbtn button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; white-space: nowrap }
+.ofch > .lab:first-child { margin-top: 0 }
+.ofsw { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(0,0,0,.35); margin-right: 5px; vertical-align: -1px }
+
+/* ---------- 14c. GAMES ON PHONES & FULL SCREEN ----------------------- */
+.gfs { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: 66px; width: 44px; height: 44px; padding: 0; font-size: 18px; z-index: 46 }
+.gfs[hidden] { display: none }
+.dbox .row2 { padding-right: 112px }
+#dash, #flap { touch-action: manipulation; -webkit-user-select: none; user-select: none }
+.rotnote { display: none; margin: 0 0 6px; font-size: 13px; color: var(--gold); text-align: center }
+#flapCv { width: min(100%, calc((100vh - 190px) * 9 / 16), 420px); width: min(100%, calc((100dvh - 190px) * 9 / 16), 420px) }
+#dash:fullscreen .dbox, #flap:fullscreen .dbox { max-width: none }
+#dash:fullscreen #dashCv { width: min(100%, calc((100vh - 90px) * 2.5)); margin: 0 auto }
+#flap:fullscreen #flapCv { width: min(100%, calc((100vh - 90px) * 9 / 16)) }
+
+/* ---------- 14d. WIDE SCREENS --------------------------------------- */
+@media (min-width: 1360px) {
+  .wrap { max-width: min(1560px, 94vw) }
+  #t-board:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(400px, 32vw, 540px); gap: 0 22px; align-items: start }
+  #lbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start }
+  #t-battle > div, #t-br > div, #t-recap > div { max-width: 1100px; margin-left: auto; margin-right: auto }
+  .mod .box { max-width: 760px }
+}
+
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
   .bub.d { display: none }
@@ -787,6 +923,39 @@ body.locked { overflow: hidden }
   .fn { font-size: 15px }
   .d20 { width: 88px; height: 96px; font-size: 24px; padding-top: 11px }
   .d20.pd { width: 64px; height: 70px; font-size: 18px; padding-top: 8px }
+}
+@media (max-width: 640px) {
+  .pedit { grid-template-columns: 1fr }
+  /* phones: preview and tabs stay in view at the top, the choices full width below */
+  .ofdz { grid-template-columns: 1fr; gap: 6px }
+  .ofpv { grid-template-columns: 116px 1fr; gap: 10px; top: 0; z-index: 4; background: var(--panel); padding: 6px 0 8px; border-bottom: 2px dashed var(--hl); box-shadow: 0 -24px 0 var(--panel) }
+  .oftabs { grid-template-columns: 1fr 1fr }
+  .oftabs .chip { font-size: .72em; padding: 5px 6px; text-align: center }
+  .ofbtn button { min-height: 34px }
+  #dash, #flap, #kw, #trail { font-size: 15px; padding-left: 10px; padding-right: 10px }
+  .dbox .row2 { padding-right: 104px }
+  .kwhead { font-size: 14px }
+  #kw .kwtxt { font-size: 16px }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .rotnote { display: block }
+  #dashCv { width: calc(100% + 20px); margin: 0 -10px }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #dashX, #flapX, #kwX, #trailX, .gfs { top: 6px; width: 38px; height: 38px; font-size: 15px }
+  .gfs { right: 54px }
+  .dbox .row2 { padding-right: 96px }
+  #dash, #flap, #kw { padding-top: 6px; padding-bottom: 12px; font-size: 15px }
+  #dash .tlogo, #flap .tlogo { font-size: 14px !important }
+  #dash .dbox > p.tdim, #flap .dbox > p.tdim { display: none }
+  #dash .dbox > .row2, #flap .dbox > .row2 { margin-bottom: 4px }
+  #dashCv { width: min(100%, calc((100vh - 64px) * 2.5)); width: min(100%, calc((100dvh - 64px) * 2.5)); margin: 0 auto }
+  /* Corporate Flyer is tall: game on the left, everything else beside it */
+  #flap .dbox { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: start }
+  #flap .dbox > * { grid-column: 2 }
+  #flap .dbox > .row2 { flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px }
+  #flapCv { grid-column: 1 !important; grid-row: 1 / span 4; margin: 0; width: calc((100vh - 24px) * 9 / 16); width: calc((100dvh - 24px) * 9 / 16) }
+  #flap .dbox > p.tdim { display: block; font-size: 14px; margin: 6px 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .fl, .bub, .d20.spin, body.fri .card, .tme.go, .shake { animation: none }
@@ -825,6 +994,7 @@ body.locked { overflow: hidden }
 
   <!-- ===== BOARD TAB ===== -->
   <section id="t-board">
+   <div class="bmain"><!-- wide screens: the board on the left -->
     <div class="viewbar">
       <span class="px" style="font-size:9px;color:var(--mute)">VIEW</span>
       <button class="ghost px vb" data-v="tiles">TILES</button>
@@ -833,6 +1003,8 @@ body.locked { overflow: hidden }
     </div>
     <div id="board"></div>  <!-- player cards, drawn by render() -->
     <div style="margin-bottom:16px"><button class="px" id="btnAdd">＋ ADD PLAYER</button></div>
+   </div>
+   <div class="bside"><!-- wide screens: award XP, buffs and the quest log on the right -->
 
     <div class="box col">
       <h2 class="px">★ AWARD XP</h2>
@@ -864,6 +1036,7 @@ body.locked { overflow: hidden }
       <div class="logwrap" id="log"></div>
     </div>
 
+   </div>
     <!-- BACKUP (export / import) lives in Settings → Admin settings; this picks the file for IMPORT -->
     <input type="file" id="impIn" accept=".json,application/json" hidden>
   </section>
@@ -913,16 +1086,17 @@ body.locked { overflow: hidden }
 <div id="moveBan" class="px" hidden></div> <!-- old address: "we've moved" -->
 <!-- Office Trail mini-game overlay (opened from the Games menu) -->
 <!-- Cubicle Dash mini-game overlay (opened from the Games menu) -->
-<div id="dash" hidden><button class="px" id="dashX" title="Exit Cubicle Dash" aria-label="Exit Cubicle Dash">✕</button>
+<div id="dash" hidden><button class="px" id="dashX" title="Exit Cubicle Dash" aria-label="Exit Cubicle Dash">✕</button><button class="px gfs" data-gfs="dash" title="Full screen" aria-label="Full screen" hidden>⛶</button>
   <div class="dbox">
     <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CUBICLE DASH</span><span><label class="tdim">Runner <select id="dashWho"></select></label> <label class="tdim">Difficulty <select id="dashDiff"></select></label></span></div>
+    <p class="rotnote">↻ Turn your phone sideways for a bigger view.</p>
     <canvas id="dashCv" aria-label="Cubicle Dash game"></canvas>
     <p class="tdim">Tap, click, Space or ↑ to jump; hold to keep jumping. Land on boxes and filing cabinets, dodge the pushpins, grab ☕ for bonus points. The runner looks the way their board card does.</p>
     <div id="dashLb"></div>
   </div>
 </div>
 <!-- Corporate Flyer mini-game overlay (opened from the Games menu) -->
-<div id="flap" hidden><button class="px" id="flapX" title="Exit Corporate Flyer" aria-label="Exit Corporate Flyer">✕</button>
+<div id="flap" hidden><button class="px" id="flapX" title="Exit Corporate Flyer" aria-label="Exit Corporate Flyer">✕</button><button class="px gfs" data-gfs="flap" title="Full screen" aria-label="Full screen" hidden>⛶</button>
   <div class="dbox">
     <div class="row2"><span class="tlogo" style="margin:0;font-size:clamp(16px,3.5vw,24px)">CORPORATE FLYER</span><span><label class="tdim">Flyer <select id="flapWho"></select></label> <label class="tdim">Difficulty <select id="flapDiff"></select></label></span></div>
     <canvas id="flapCv" aria-label="Corporate Flyer game"></canvas>
@@ -1033,7 +1207,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 q";
+  const APP_VERSION = "2026-12-07 u";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -5121,7 +5295,7 @@ body.locked { overflow: hidden }
     $("#buffNote").innerHTML = limited
       ? "One buff or debuff a day, on a teammate, for 30 minutes.<br>Double XP and a debuff cancel out.<br>Fridays give everyone ×2 automatically."
       : "Buffs multiply XP gained while active.<br>" + (ACC ? "Double XP and a debuff cancel out." : "Same kinds stack. Double XP and a debuff cancel out.") + "<br>Fridays give everyone ×2 automatically.";
-    pick("filter", "All players");
+    pick("filter", "👥 Whole team");
     renderLog();
     renderBuffs();
     sig = sigOf();
@@ -5558,6 +5732,19 @@ body.locked { overflow: hidden }
     render();
     return ids.size;
   }
+  // The profile's COLORS box (edit mode) remembers being collapsed (per browser; starts collapsed)
+  let colHidden = true;
+  try {
+    colHidden = localStorage.getItem("xpq_colhide") !== "0";
+  } catch (e) {}
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-colsec] > h2");
+    if (!h) return;
+    colHidden = h.parentElement.classList.contains("cl");
+    try {
+      localStorage.setItem("xpq_colhide", colHidden ? "1" : "0");
+    } catch (x) {}
+  });
   // The profile's ACHIEVEMENTS section remembers being collapsed (per browser)
   let achHidden = false;
   try {
@@ -5594,7 +5781,7 @@ body.locked { overflow: hidden }
       }
       this.dataset.v = c.dataset.v;
       if (id === "btarget") return pickBT();
-      pick(id, id === "filter" ? "All players" : "👥 Whole team");
+      pick(id, "👥 Whole team");
       if (id === "filter") renderLog();
     }),
   );
@@ -6236,14 +6423,17 @@ body.locked { overflow: hidden }
       sk = p.skills || [],
       bs = bstats(p.id);
     const ents = state.log.filter((e) => e.pid === p.id).sort((a, b) => b.ts - a.ts);
-    const lastBattle = state.battles.filter((x) => x.a === p.id || x.b === p.id).slice(-1)[0];
-    const lastRoll = lastBattle ? faceOf(lastBattle.mode, lastBattle.a === p.id ? lastBattle.ra : lastBattle.rb) : 20;
-    const box = $("#modbox");
-    box.className = "box" + (fxOn(p) ? " fx" : "");
+    // the die shows their last DICE roll: Skill battles throw rock/paper/scissors, not a number
+    const lastBattle = state.battles.filter((x) => (x.a === p.id || x.b === p.id) && x.mode !== "rps" && (x.a === p.id ? x.ra : x.rb) != null).slice(-1)[0];
+    const lastRoll = lastBattle ? (lastBattle.a === p.id ? lastBattle.ra : lastBattle.rb) : 20;
+    const box = $("#modbox"),
+      ps0 = box.querySelector(".pset"),
+      psTop = ps0 ? ps0.scrollTop : 0;
+    box.className = "box" + (fxOn(p) ? " fx" : "") + (pedit ? " pedit2" : "");
     box.setAttribute("style", "--c:" + color(i) + ";" + fxStyle(p));
 
     // Left column: avatar box (+ picture tools while editing)
-    const left = `<div><div class="av big"${bgStyle(p)}>${avHtml(p, "profile")}</div>${
+    const left = `<div class="ptools">${
       ed
         ? `<button class="ghost px sm" data-act="upload">UPLOAD PIC</button><button class="ghost px sm" data-act="emoji">PICK ICON</button><input type="file" accept="image/*" id="picIn" hidden>
 <div class="px lab" style="margin:12px 0 0;text-align:center">SHOW</div>${[
@@ -6262,33 +6452,71 @@ body.locked { overflow: hidden }
         }${sk.length ? `<ul class="ulist">${sk.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : '<div class="sub" style="margin:6px 0">No skills listed yet.</div>'}</div>`;
     // Color pickers (edit mode only)
     const colors = ed
-      ? `${emojiOpen ? emojiGrid(p) : ""}<div class="px lab" style="margin-top:4px">COLORS</div>${PROFILE_COLOR_FIELDS.map(([f, label, specials]) =>
+      ? `<div class="col${colHidden ? " cl" : ""}" data-colsec="1" style="margin-top:12px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">🎨 COLORS</h2><div>${PROFILE_COLOR_FIELDS.map(([f, label, specials]) =>
           colorGroup("p:" + f, label, f, p[f], PROFILE_COLORS, specials, f === "bg" ? color(i) : f === "xc" ? color(i) : f === "dc" ? "#ffd24a" : ""),
-        ).join("")}<div style="border-top:2px dashed var(--hl);margin-bottom:6px"></div>`
+        ).join("")}</div></div>`
       : "";
     // Same lines as the board's quest log, view only (changes happen there, in edit mode)
     const pRows = logView("prof", p.id);
     const logRows = pRows.length ? pRows.slice(0, pLogShow).map(logRowView).join("") + logMore(pRows.length - pLogShow, "data-plogmore") : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
-    const wl =
-      (state.settings.bshow !== false ? `<div class="px" style="font-size:11px;margin:10px 0 2px">⚔ BATTLES: ${bs.w} W · ${bs.l} L</div>` : "") +
-      leftHtml(p.id);
+    const wl = leftHtml(p.id);
 
-    box.innerHTML = `
-      <div class="row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}${youTag(p.id)}</h2><div>${canEdit(p.id) ? `<button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> ` : ""}<button class="ghost px" data-close="1">✕</button></div></div>
-      <div class="pf">${left}${info}<div class="d20 pd"${dieSt(p)} title="Last battle roll">${lastRoll}</div></div>
-      ${colors}
-      ${g ? `<div class="ttl" style="margin:8px 0 6px">Guild: ${gi(p.id)} ${esc(g.name)}</div>` : ""}
-      <div class="px" style="font-size:11px;line-height:1.8;margin-top:8px">LV ${c.lvl} · TOTAL XP ${t}</div>
+    // Stat tiles under the office
+    const ws = wstats(p.id),
+      bl = battlesLeft(p.id),
+      // a long number shrinks to fit its box (the pixel font is wide)
+      fit = (n) => (n > 4 ? ` style="font-size:min(17px, ${(88 / n).toFixed(1)}cqw)"` : ""),
+      tile = (lab, val, extra, cls, n) => `<div${cls ? ` class="${cls}"` : ""}><span class="px">${lab}</span><b class="px"${fit(n || String(val).length)}>${val}</b>${extra || ""}</div>`;
+    let pips = "";
+    for (let k = 1; k <= 10; k++) pips += `<i class="${k <= ws.cur ? "on" : ""}"></i>`;
+    const stats = `<div class="pst">${tile("LEVEL", c.lvl)}${tile("TOTAL XP", t)}${state.settings.bshow !== false ? tile("BATTLES", `${bs.w}W · ${bs.l}L`, "", "", `${bs.w}W · ${bs.l}L`.length) : ""}${tile(
+      '<small class="lg">CURRENT WIN STREAK</small><small class="sh">WIN STREAK</small>',
+      ws.cur ? `<span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - ws.cur * 0.07).toFixed(2)}s">🔥</span>${ws.cur}` : "0",
+      `<em class="pips" title="Battles won in a row. A loss resets it.">${pips}</em>`,
+      "pws" + (ws.cur >= 10 ? " hot" : ""),
+      String(ws.cur).length + (ws.cur ? 2 : 0),
+    )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max, "<i></i>")}${
+      bl ? tile("BATTLES LEFT", bl.max ? `${bl.h}/${bl.max}` : `${bl.d}/${bl.dmax}`, `<i>${bl.max ? "this hour" + (bl.dmax ? ` · ${bl.d}/${bl.dmax} today` : "") : "today"}</i>`, "pbl" + (bl.left ? "" : " out")) : ""
+    }</div>`;
+    // Skills: always shown, in a box under the XP bar
+    const skills = `<div class="psk"><div class="px pskh">SKILLS</div><div class="pskbox">${
+      sk.length ? `<ul class="ulist">${sk.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="sub pskno">${canEdit(p.id) ? "No skills yet. Add some with ✎ EDIT." : "No skills listed yet."}</div>`
+    }</div></div>`;
+    // While editing: the settings panel (beside the profile on wide screens, under the office on phones held upright)
+    const side = ed
+      ? `<aside class="pset"><div class="row2 psethead"><h2 class="px" style="margin:0">✎ EDITING</h2><button class="px tiny" data-act="edit">✓ DONE</button></div>
+<div class="pedit">${left}${info}</div>${emojiOpen ? emojiGrid(p) : ""}${colors}${charSec(p, true)}${officeSecHtml(p)}</aside>`
+      : "";
+    // keep the edit panel's scroll spot and the focused field through the redraw
+    const fe = document.activeElement,
+      fk = fe && box.contains(fe) && fe.dataset ? (fe.dataset.pf ? `[data-pf="${fe.dataset.pf}"]` : fe.dataset.sk ? "[data-sk]" : "") : "",
+      fsel = fk ? [fe.selectionStart, fe.selectionEnd] : null;
+    box.classList.toggle("pedit2", !!ed);
+    box.innerHTML = `<div class="pwin">
+      <div class="pvh row2"><h2 class="px" style="margin:0">PLAYER PROFILE ${badges(p.id)}${youTag(p.id)}</h2><div>${canEdit(p.id) ? `<button class="ghost px tiny" data-act="edit">${ed ? "DONE" : "✎ EDIT"}</button> ` : ""}<button class="ghost px" data-close="1">✕</button></div></div>
+      <div class="pvt">${officeScene(p, lastRoll, c.lvl)}
+      ${p.motto || ed ? `<div class="ttl pmotto">${p.motto ? `“${esc(p.motto)}”` : ""}</div>` : ""}
+      ${g ? `<div class="ttl pguild">Guild: ${gi(p.id)} ${esc(g.name)}</div>` : ""}</div>
+      <div class="pvr">${stats}
       <div class="bar"><div class="fill" style="width:${pct}%${xcs(p)}"></div></div>
       <div class="num"><span>${c.into} / ${c.next} XP</span><span>${c.next - c.into} to LV ${c.lvl + 1}</span></div>
-      ${wl}
-      ${streakHtml(p.id, true)}
-      ${charSec(p, ed)}
+      ${skills}
       <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
       <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 QUEST LOG (${ents.length})</h2>
       <div id="pLogTools">${logToolsHtml("prof", pRows, false)}</div>
       <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
-      ${profAdminHtml()}`;
+      ${profAdminHtml()}</div></div>${side}`;
+    const ps1 = box.querySelector(".pset");
+    if (ps1) ps1.scrollTop = psTop;
+    if (fk) {
+      const n = box.querySelector(fk);
+      if (n) {
+        n.focus({ preventScroll: true });
+        try {
+          n.setSelectionRange(fsel[0], fsel[1]);
+        } catch (x) {}
+      }
+    }
   }
 
   // Is the profile's AVATAR section collapsed? (per browser; click its heading to toggle)
@@ -6482,6 +6710,24 @@ body.locked { overflow: hidden }
         drawProfile();
       });
   });
+  // Typing in the edit panel updates the profile beside it (saved when you leave the field)
+  $("#mod").addEventListener("input", (e) => {
+    const p = curP(),
+      t = e.target,
+      w = $("#modbox .pwin");
+    if (!p || !w || !t.dataset) return;
+    const v = t.value.trim();
+    if (t.dataset.pf === "name" && w.querySelector(".ofn b")) w.querySelector(".ofn b").textContent = v || p.name;
+    if (t.dataset.pf === "title" && w.querySelector(".ofn span")) w.querySelector(".ofn span").textContent = titleFor(Object.assign({}, p, { title: v }), calc(totals()[p.id]).lvl);
+    if (t.dataset.pf === "motto" && w.querySelector(".pmotto")) w.querySelector(".pmotto").textContent = v ? `“${v}”` : "";
+    if (t.dataset.sk && w.querySelector(".pskbox")) {
+      const ls = t.value
+        .split("\n")
+        .map((x) => x.replace(/^\s*[•*-]\s*/, "").trim())
+        .filter(Boolean);
+      w.querySelector(".pskbox").innerHTML = ls.length ? `<ul class="ulist">${ls.map((x) => `<li>${esc(x.slice(0, 60))}</li>`).join("")}</ul>` : '<div class="sub pskno">No skills yet. Add some with ✎ EDIT.</div>';
+    }
+  });
   // Skills box: Enter starts a new bullet; focusing an empty box adds the first one
   $("#mod").addEventListener("keydown", (e) => {
     const t = e.target;
@@ -6623,7 +6869,7 @@ ${state.players
     }
 <details class="cdet" data-dk="s:ann"${openDet.has("s:ann") ? " open" : ""}><summary><span class="px lab">📢 MAKE AN ANNOUNCEMENT</span></summary>
 <input id="annTitle" maxlength="80" placeholder="Header" value="${qa(annDraft.t)}" autocomplete="off" style="width:100%;margin:6px 0">
-<textarea id="annBody" maxlength="1000" rows="3" placeholder="Announcement text" style="width:100%;resize:vertical">${esc(annDraft.b)}</textarea>
+<div class="brfw">${brFmtBar()}<textarea id="annBody" maxlength="1000" rows="3" placeholder="Announcement text" style="width:100%;resize:vertical">${esc(annDraft.b)}</textarea><div class="brprev">${brPrevInner(annDraft.b)}</div></div>
 <div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px tiny" data-annpost="1">📢 POST ANNOUNCEMENT</button><span class="sub" style="margin:0">Shows in the Breakroom for everyone.</span></div></details>
 <details class="cdet" data-dk="s:backup"${openDet.has("s:backup") ? " open" : ""}><summary><span class="px lab">💾 BACKUP (EXPORT / IMPORT)</span></summary>
 <div class="row2" style="justify-content:flex-start;margin:6px 0 0"><button class="px tiny" data-bexp="1">EXPORT</button><button class="ghost px tiny" data-bimp="1">IMPORT</button></div>
@@ -7632,6 +7878,318 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     state.settings.caps = Object.assign({}, state.settings.caps || {}, { [el.dataset.cap]: v });
     persist();
     toast(`✓ Ceiling saved: ${v.toLocaleString()}`);
+  });
+
+  /* ==== 18d. THE OFFICE (profile scene) =====================================
+     Every profile shows its player in their own office: a square pixel-art
+     room behind their picture or avatar, which the player designs in the
+     profile's 🏢 OFFICE section (saved on the player as p.office).
+     The room is two 64×64 SVG layers with the player in between:
+       back  wall, window, wall decor, floor, rug, floor items, chair
+       front desk, things on the desk, pet
+     so the player looks like they're sitting at their desk.               */
+  const OR = (x, y, w, h, c, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${o ? ` opacity="${o}"` : ""}/>`;
+  // rows of pixels from a tiny map: '.' = empty, letters = colors from pal
+  const OP = (x, y, rows, pal) =>
+    rows
+      .map((r, j) => {
+        let s = "",
+          i = 0;
+        while (i < r.length) {
+          const ch = r[i];
+          let k = i;
+          while (k < r.length && r[k] === ch) k++;
+          if (ch !== "." && pal[ch]) s += OR(x + i, y + j, k - i, 1, pal[ch]);
+          i = k;
+        }
+        return s;
+      })
+      .join("");
+
+  const OF_WALL = {
+    beige: { n: "Beige", c: "#e8dcc2", t: "#d3c4a3" },
+    mint: { n: "Mint", c: "#cfe7d5", t: "#b3d4bc" },
+    sky: { n: "Sky blue", c: "#cddff2", t: "#afc6e2" },
+    lav: { n: "Lavender", c: "#ddd2ef", t: "#c4b6e0" },
+    peach: { n: "Peach", c: "#f6d3bf", t: "#e8b99f" },
+    char: { n: "Charcoal", c: "#3e434f", t: "#30343e", dark: 1 },
+    brick: { n: "Brick", c: "#b4553d", t: "#93412e", pat: "brick", dark: 1 },
+    wood: { n: "Wood panels", c: "#8b5c38", t: "#74492a", pat: "wood", dark: 1 },
+    dots: { n: "Polka dots", c: "#f2e2e8", t: "#e2bfcc", pat: "dots" },
+    stripe: { n: "Stripes", c: "#e9edf2", t: "#d3dbe6", pat: "stripe" },
+  };
+  const OF_FLOOR = {
+    blue: { n: "Blue carpet", c: "#4b5f8e", d: "#566b9b", pat: "speck" },
+    gray: { n: "Gray carpet", c: "#6f7480", d: "#7c818c", pat: "speck" },
+    green: { n: "Green carpet", c: "#3f6e55", d: "#4a7c61", pat: "speck" },
+    red: { n: "Red carpet", c: "#8a2f3a", d: "#9a3a45", pat: "speck" },
+    wood: { n: "Wood floor", c: "#a9743f", d: "#8f5f31", pat: "plank" },
+    tile: { n: "Tile", c: "#e4e4e4", d: "#cdcdcd", pat: "check" },
+    slate: { n: "Slate", c: "#3a3f4a", d: "#454b57", pat: "check" },
+  };
+  const OF_VIEW = { city: "City", night: "City at night", sunset: "Sunset", beach: "Beach", forest: "Forest", space: "Space", blinds: "Blinds down", none: "No window" };
+
+  function ofWall(w) {
+    let s = OR(0, 0, 64, 42, w.c) + OR(0, 0, 64, 2, w.t);
+    if (w.pat === "brick")
+      for (let y = 3, r = 0; y < 41; y += 4, r++) {
+        s += OR(0, y, 64, 1, w.t);
+        for (let x = r % 2 ? 0 : 4; x < 64; x += 8) s += OR(x, y + 1, 1, 3, w.t);
+      }
+    if (w.pat === "wood") for (let x = 3; x < 64; x += 6) s += OR(x, 2, 1, 39, w.t);
+    if (w.pat === "dots") for (let y = 5, r = 0; y < 40; y += 5, r++) for (let x = r % 2 ? 1 : 4; x < 64; x += 6) s += OR(x, y, 1, 1, w.t);
+    if (w.pat === "stripe") for (let x = 2; x < 64; x += 6) s += OR(x, 2, 3, 39, w.t);
+    return s + OR(0, 41, 64, 2, w.dark ? "#2a2d35" : "#f7f2e8") + OR(0, 43, 64, 1, w.dark ? "#1b1d22" : "#cbbf9f");
+  }
+  function ofFloor(f) {
+    let s = OR(0, 44, 64, 20, f.c);
+    if (f.pat === "speck") for (let y = 45, r = 0; y < 64; y += 3, r++) for (let x = r % 2 ? 1 : 3; x < 64; x += 5) s += OR(x, y, 1, 1, f.d);
+    if (f.pat === "plank")
+      for (let y = 48, r = 0; y < 64; y += 4, r++) {
+        s += OR(0, y, 64, 1, f.d);
+        for (let x = r % 2 ? 6 : 15; x < 64; x += 18) s += OR(x, y - 3, 1, 3, f.d);
+      }
+    if (f.pat === "check") for (let y = 44, r = 0; y < 64; y += 4, r++) for (let x = r % 2 ? 4 : 0; x < 64; x += 8) s += OR(x, y, 4, 4, f.d);
+    return s;
+  }
+  function ofWindow(v) {
+    if (v === "none") return "";
+    const X = 22, Y = 5, W = 21, H = 17;
+    let s = OR(X - 1, Y - 1, W + 2, H + 2, "#f4f1ea");
+    if (v === "city" || v === "night") {
+      const n = v === "night";
+      s += OR(X, Y, W, H, n ? "#1c2246" : "#8fc6ff");
+      if (n) [[2, 2], [7, 1], [12, 3], [5, 6], [9, 4]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff"))), (s += OR(X + 16, Y + 1, 3, 3, "#f5f0c8") + OR(X + 17, Y + 1, 2, 2, "#1c2246"));
+      else s += OR(X + 2, Y + 2, 5, 1, "#ffffff") + OR(X + 3, Y + 1, 3, 1, "#ffffff") + OR(X + 13, Y + 3, 4, 1, "#ffffff");
+      [[0, 9, 4], [4, 6, 3], [7, 10, 3], [10, 4, 4], [14, 8, 3], [17, 5, 4]].forEach(([bx, bt, bw], i) => {
+        s += OR(X + bx, Y + bt, bw, H - bt, n ? ["#2c3357", "#363e66"][i % 2] : ["#5b7ba6", "#6f8cb5"][i % 2]);
+        for (let yy = Y + bt + 1; yy < Y + H - 1; yy += 2) for (let xx = X + bx + 1; xx < X + bx + bw - 1; xx += 1) if ((xx + yy + i) % 3 === 0) s += OR(xx, yy, 1, 1, n ? "#ffd86b" : "#cfe0f5");
+      });
+    }
+    if (v === "sunset") {
+      s += OR(X, Y, W, 6, "#ff9b5e") + OR(X, Y + 6, W, 5, "#ff7a6b") + OR(X, Y + 11, W, 6, "#c45d8e") + OR(X + 7, Y + 8, 6, 3, "#ffd166") + OR(X + 8, Y + 7, 4, 1, "#ffd166");
+      [[0, 12, 5], [5, 10, 3], [8, 13, 4], [12, 9, 3], [15, 11, 6]].forEach(([bx, bt, bw]) => (s += OR(X + bx, Y + bt, bw, H - bt, "#4a2b4e")));
+    }
+    if (v === "beach") {
+      s += OR(X, Y, W, 9, "#9fd8ff") + OR(X, Y + 9, W, 4, "#2f87c4") + OR(X, Y + 13, W, 4, "#f1d39a") + OR(X + 15, Y + 2, 3, 3, "#ffe066") + OR(X + 2, Y + 10, 6, 1, "#cfe9ff") + OR(X + 12, Y + 11, 5, 1, "#cfe9ff");
+      s += OR(X + 4, Y + 6, 1, 9, "#7a5230") + OR(X + 1, Y + 5, 7, 1, "#3d9a4f") + OR(X + 2, Y + 4, 2, 1, "#3d9a4f") + OR(X + 6, Y + 4, 2, 1, "#3d9a4f") + OR(X, Y + 6, 2, 1, "#3d9a4f") + OR(X + 7, Y + 6, 2, 1, "#3d9a4f");
+    }
+    if (v === "forest") {
+      s += OR(X, Y, W, H, "#bfe6ff") + OR(X, Y + 10, W, 7, "#5ea36a") + OR(X + 11, Y + 8, 10, 2, "#5ea36a") + OR(X + 3, Y + 2, 3, 3, "#ffe066");
+      [[1, 7], [5, 9], [9, 6], [14, 8], [18, 7]].forEach(([tx, tt]) => (s += OR(X + tx, Y + tt, 3, H - tt - 2, "#2f6e3c") + OR(X + tx + 1, Y + tt - 1, 1, 1, "#2f6e3c") + OR(X + tx + 1, Y + H - 2, 1, 2, "#6b4a2b")));
+    }
+    if (v === "space") {
+      s += OR(X, Y, W, H, "#0c0e22");
+      [[1, 2], [5, 9], [9, 3], [13, 13], [18, 5], [3, 14], [16, 1], [11, 8], [19, 12]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff")));
+      s += OR(X + 12, Y + 5, 5, 5, "#c98bff") + OR(X + 13, Y + 4, 3, 1, "#c98bff") + OR(X + 13, Y + 10, 3, 1, "#c98bff") + OR(X + 9, Y + 7, 11, 1, "#ffd27a");
+    }
+    if (v === "blinds") {
+      s += OR(X, Y, W, H, "#d8d1bf");
+      for (let yy = Y; yy < Y + H; yy += 2) s += OR(X, yy, W, 1, "#ece6d7");
+      return s + OR(X + W - 3, Y, 1, H - 3, "#9b9482") + OR(X + W - 4, Y + H - 3, 3, 2, "#9b9482") + OR(X - 2, Y + H + 1, W + 4, 2, "#f4f1ea") + OR(X - 1, Y + H + 3, W + 2, 1, "#c9c2b2");
+    }
+    return s + OR(X + 10, Y, 1, H, "#f4f1ea") + OR(X, Y + 8, W, 1, "#f4f1ea") + OR(X - 2, Y + H + 1, W + 4, 2, "#f4f1ea") + OR(X - 1, Y + H + 3, W + 2, 1, "#c9c2b2");
+  }
+
+  // Wall decor: drawn in a 13×18 spot (left x=4, right x=47; top y=6)
+  const OF_WALLI = {
+    none: ["Nothing", () => ""],
+    clock: ["Clock", (x, y) => OP(x + 2, y + 2, [".kkkkk.", "kwwwwwk", "kwwkwwk", "kwwkkwk", "kwwwwwk", "kwwwwwk", ".kkkkk."], { k: "#2b2b33", w: "#ffffff" })],
+    poster: ["Poster", (x, y) => OR(x + 1, y + 1, 11, 15, "#222") + OR(x + 2, y + 2, 9, 10, "#f08a24") + OP(x + 2, y + 6, ["....w....", "...www...", "..wwwww..", ".wwwwwww."], { w: "#fff" }) + OR(x + 8, y + 3, 2, 2, "#ffe066") + OR(x + 3, y + 13, 7, 1, "#bbb")],
+    board: ["Whiteboard", (x, y) => OR(x, y + 3, 13, 10, "#9aa4b1") + OR(x + 1, y + 4, 11, 8, "#fbfbfb") + OP(x + 2, y + 6, ["r....r.....", ".r..r.r....", "..rr...r..b", "........bb.", "bb..bbb...."], { r: "#e5484d", b: "#3e8bff" }) + OR(x + 1, y + 13, 11, 1, "#7d8691")],
+    painting: ["Painting", (x, y) => OR(x, y + 3, 13, 11, "#c9a227") + OR(x + 1, y + 4, 11, 9, "#9fd8ff") + OR(x + 1, y + 9, 11, 4, "#5ea36a") + OP(x + 1, y + 7, ["....gg.....", "..gggggg.gg"], { g: "#4a8c57" }) + OR(x + 8, y + 5, 2, 2, "#ffe066")],
+    diploma: ["Diploma", (x, y) => OR(x + 1, y + 4, 11, 9, "#4a2f1d") + OR(x + 2, y + 5, 9, 7, "#f5ecd6") + OR(x + 3, y + 6, 7, 1, "#a48d63") + OR(x + 4, y + 8, 5, 1, "#c9b896") + OR(x + 4, y + 10, 2, 1, "#c9b896") + OR(x + 8, y + 9, 2, 2, "#d23b3b")],
+    dart: ["Dartboard", (x, y) => OP(x + 2, y + 3, ["..kkkkk..", ".krrgggk.", "kgcrrrcgk", "kgrcRcrgk", "kgcrrrcgk", ".kgggrrk.", "..kkkkk.."], { k: "#222", r: "#d23b3b", g: "#2f8f4e", c: "#f1e3c3", R: "#ff3b3b" }) + OR(x + 7, y + 6, 4, 1, "#888") + OR(x + 11, y + 5, 1, 3, "#e5484d")],
+    calendar: ["Calendar", (x, y) => OR(x + 2, y + 3, 9, 11, "#ffffff") + OR(x + 2, y + 3, 9, 3, "#e5484d") + OR(x + 4, y + 2, 1, 2, "#555") + OR(x + 8, y + 2, 1, 2, "#555") + OP(x + 3, y + 7, ["k.k.k.k", ".......", "k.k.R.k", ".......", "k.k.k.."], { k: "#9aa0a6", R: "#e5484d" })],
+    shelf: ["Book shelf", (x, y) => OP(x, y + 4, [".rrb.gyy.p...", ".rrb.gyy.pkk.", ".rrbbgyy.pkkk", ".rrbbgyyppkkk", "wwwwwwwwwwwww", ".w.........w."], { r: "#c0392b", b: "#2c6fbb", g: "#2f8f4e", y: "#e6b422", p: "#8e44ad", k: "#3d9a4f", w: "#7a5230" })],
+    sticky: ["Sticky notes", (x, y) => OR(x + 1, y + 4, 3, 3, "#ffe066") + OR(x + 5, y + 3, 3, 3, "#ff9ec7") + OR(x + 9, y + 4, 3, 3, "#8fd3ff") + OR(x + 2, y + 8, 3, 3, "#a8e6a1") + OR(x + 6, y + 8, 3, 3, "#ffe066") + OR(x + 10, y + 9, 3, 3, "#ff9ec7")],
+    tv: ["TV", (x, y) => OR(x, y + 4, 13, 9, "#1c1c22") + OR(x + 1, y + 5, 11, 7, "#3b6fd8") + OR(x + 1, y + 10, 11, 2, "#3d9a4f") + OR(x + 4, y + 8, 2, 2, "#e5484d") + OR(x + 8, y + 6, 2, 1, "#ffffff") + OR(x + 5, y + 13, 3, 1, "#1c1c22")],
+    neon: ["Neon heart", (x, y) => OR(x + 1, y + 3, 11, 10, "#ff4fd8", 0.18) + OP(x + 2, y + 4, [".pp...pp.", "p..p.p..p", "p...p...p", ".p.....p.", "..p...p..", "...p.p...", "....p...."], { p: "#ff4fd8" })],
+  };
+  // Floor items: 12 wide, standing on the floor (left x=1, right x=51; bottom y=62)
+  const OF_FLOORI = {
+    none: ["Nothing", () => ""],
+    plant: ["Big plant", (x) => OP(x, 38, ["....gg......", "..ggggg.gg..", ".gglgggggg..", "gggggglgggg.", ".ggggggggggg", "gglgg..gglgg", ".gg..gg..gg.", "....gggg....", ".....gg....."], { g: "#3d9a4f", l: "#5cbf68" }) + OR(x + 5, 47, 1, 5, "#2f7a3e") + OR(x + 2, 52, 8, 2, "#a8582f") + OR(x + 3, 54, 6, 8, "#c46a3b")],
+    cactus: ["Cactus", (x) => OR(x + 5, 40, 3, 14, "#4c9a52") + OR(x + 2, 44, 2, 6, "#4c9a52") + OR(x + 3, 48, 2, 2, "#4c9a52") + OR(x + 9, 42, 2, 6, "#4c9a52") + OR(x + 8, 46, 1, 2, "#4c9a52") + OR(x + 6, 41, 1, 10, "#6cbf72") + OR(x + 6, 39, 1, 1, "#ff6fa8") + OR(x + 2, 54, 9, 2, "#a8582f") + OR(x + 3, 56, 7, 6, "#c46a3b")],
+    cooler: ["Water cooler", (x) => OR(x + 3, 36, 6, 8, "#8fd0ff") + OR(x + 4, 35, 4, 1, "#5aa9e6") + OR(x + 4, 37, 1, 6, "#c4e7ff") + OR(x + 2, 44, 8, 18, "#eef1f4") + OR(x + 3, 47, 2, 1, "#e5484d") + OR(x + 7, 47, 2, 1, "#3e8bff") + OR(x + 3, 52, 6, 1, "#cfd5db") + OR(x + 2, 61, 8, 1, "#b8bfc6")],
+    cabinet: ["Filing cabinet", (x) => OR(x + 1, 40, 10, 22, "#8a929c") + OR(x + 1, 47, 10, 1, "#6f7781") + OR(x + 1, 54, 10, 1, "#6f7781") + OR(x + 4, 43, 4, 1, "#d8dde3") + OR(x + 4, 50, 4, 1, "#d8dde3") + OR(x + 4, 57, 4, 1, "#d8dde3") + OR(x + 3, 38, 6, 2, "#ffffff") + OR(x + 4, 37, 4, 1, "#f5ecd6")],
+    books: ["Bookcase", (x) => OR(x, 30, 12, 32, "#7a5230") + OR(x + 1, 31, 10, 30, "#5e3f24") + [32, 40, 48, 56].map((y, i) => OP(x + 1, y, ["rbgyprbgyp", "rbgyprbgyp", "rbgyprbgy.", "rbgyprbgy.", "rbgyprb..."].map((r) => r.slice(i % 3)).slice(0, 6), { r: "#c0392b", b: "#2c6fbb", g: "#2f8f4e", y: "#e6b422", p: "#8e44ad" }) + OR(x + 1, y + 6, 10, 1, "#7a5230")).join("")],
+    arcade: ["Arcade game", (x) => OR(x + 1, 34, 10, 28, "#3b2a6b") + OR(x + 1, 34, 10, 3, "#ff4fd8") + OR(x + 2, 38, 8, 7, "#0f0f14") + OR(x + 3, 42, 2, 1, "#5cff8a") + OR(x + 6, 40, 2, 2, "#ffd24a") + OR(x + 2, 46, 8, 3, "#2a1d50") + OR(x + 3, 46, 1, 1, "#e5484d") + OR(x + 6, 46, 1, 1, "#3e8bff") + OR(x + 8, 46, 1, 1, "#ffd24a")],
+    fridge: ["Mini fridge", (x) => OR(x + 1, 46, 10, 16, "#e8eef3") + OR(x + 1, 51, 10, 1, "#c4ccd4") + OR(x + 9, 47, 1, 3, "#9aa4af") + OR(x + 9, 53, 1, 5, "#9aa4af") + OR(x + 3, 54, 2, 2, "#e5484d") + OR(x + 3, 44, 3, 2, "#e5484d") + OR(x + 7, 43, 2, 3, "#3e8bff")],
+    coat: ["Coat rack", (x) => OR(x + 5, 34, 2, 28, "#6b4a2b") + OR(x + 2, 61, 8, 1, "#6b4a2b") + OR(x + 3, 35, 6, 1, "#6b4a2b") + OR(x + 2, 36, 4, 12, "#3b5bdb") + OR(x + 3, 37, 2, 1, "#2a44a8") + OR(x + 6, 33, 5, 2, "#2b2b33") + OR(x + 7, 31, 3, 2, "#2b2b33")],
+    beanbag: ["Beanbag", (x) => OP(x, 52, ["...rrrrr....", ".rrrrrrrrr..", "rrrRrrrrrrr.", "rrRRrrrrrrrr", "rrrrrrrrrrrr", "rrrrrrrrrrrr", ".rrrrrrrrrr.", "..rrrrrrrr.."], { r: "#e5484d", R: "#f27a7e" }) + OR(x + 1, 60, 10, 2, "#b9363a")],
+    lamp: ["Floor lamp", (x) => OR(x + 3, 34, 7, 4, "#f5c518") + OR(x + 4, 33, 5, 1, "#f5c518") + OR(x + 2, 38, 9, 3, "#fff3b0", 0.35) + OR(x + 6, 38, 1, 23, "#3a3a40") + OR(x + 3, 61, 7, 1, "#3a3a40")],
+  };
+  const OF_CHAIR = {
+    office: ["Office chair", () => OR(24, 18, 16, 20, "#2b2d36") + OR(25, 16, 14, 2, "#2b2d36") + [20, 23, 26, 29, 32].map((y) => OR(25, y, 14, 1, "#3a3d48")).join("") + OR(21, 33, 3, 2, "#2b2d36") + OR(40, 33, 3, 2, "#2b2d36")],
+    exec: ["Leather chair", () => OR(22, 13, 20, 25, "#6b1d24") + OR(24, 11, 16, 2, "#6b1d24") + OR(23, 12, 18, 1, "#6b1d24") + OR(24, 11, 16, 1, "#8f2c35") + [[26, 16], [31, 16], [36, 16], [28, 21], [34, 21], [26, 26], [31, 26], [36, 26]].map(([a, b]) => OR(a, b, 1, 1, "#e6b422")).join("") + OR(20, 32, 3, 3, "#4d141a") + OR(41, 32, 3, 3, "#4d141a")],
+    gamer: ["Gaming chair", () => OR(23, 12, 18, 26, "#1f1f24") + OR(21, 10, 4, 6, "#1f1f24") + OR(39, 10, 4, 6, "#1f1f24") + OR(26, 12, 2, 26, "#e5484d") + OR(36, 12, 2, 26, "#e5484d") + OR(29, 14, 6, 3, "#e5484d")],
+    throne: ["Throne", () => OR(20, 9, 24, 29, "#e6b422") + OR(22, 12, 20, 26, "#a3243b") + OP(20, 5, ["g.....g....g.....g......", "gg...ggg..ggg...ggg....g", "gggggggggggggggggggggggg"].map((r) => r.slice(0, 24)), { g: "#e6b422" }) + OR(31, 14, 2, 2, "#8fd0ff")],
+    none: ["No chair", () => ""],
+  };
+  const OF_DESK = {
+    wood: ["Wooden desk", () => OR(12, 36, 40, 2, "#b9824a") + OR(12, 38, 40, 1, "#8a5a2e") + OR(13, 39, 38, 13, "#a06d3c") + OR(39, 40, 11, 5, "#93633a") + OR(39, 46, 11, 5, "#93633a") + OR(44, 42, 2, 1, "#e6c27a") + OR(44, 48, 2, 1, "#e6c27a") + OR(13, 51, 38, 1, "#7a4d29")],
+    exec: ["Executive desk", () => OR(11, 35, 42, 3, "#74402a") + OR(11, 38, 42, 1, "#4a2416") + OR(12, 39, 40, 13, "#5e2f1f") + OR(15, 41, 14, 9, "#6e3a26") + OR(35, 41, 14, 9, "#6e3a26") + OR(21, 45, 2, 1, "#e6b422") + OR(41, 45, 2, 1, "#e6b422") + OR(12, 51, 40, 1, "#3d1c11")],
+    white: ["Modern desk", () => OR(12, 36, 40, 2, "#fafafa") + OR(12, 38, 40, 1, "#cfd5db") + OR(13, 39, 38, 13, "#eef1f4") + OR(13, 44, 38, 1, "#3e8bff") + OR(13, 51, 38, 1, "#c4ccd4")],
+    stand: ["Standing desk", () => OR(12, 33, 40, 2, "#e0e0e0") + OR(12, 35, 40, 1, "#9aa0a6") + OR(15, 36, 2, 16, "#7d838c") + OR(47, 36, 2, 16, "#7d838c") + OR(15, 46, 34, 1, "#7d838c") + OR(13, 51, 6, 1, "#5d636b") + OR(45, 51, 6, 1, "#5d636b")],
+    glass: ["Glass desk", () => OR(12, 36, 40, 2, "#bfe7ff", 0.75) + OR(12, 38, 40, 1, "#8fc7e6", 0.8) + OR(14, 39, 1, 13, "#9aa0a6") + OR(49, 39, 1, 13, "#9aa0a6") + OR(14, 39, 1, 13, "#9aa0a6")],
+    none: ["No desk", () => ""],
+  };
+  // Things on the desk: 10 wide, standing on the desk top (left x=14, right x=40)
+  const OF_DESKI = {
+    none: ["Nothing", () => ""],
+    monitor: ["Monitor", (x, t) => OR(x, t - 11, 10, 8, "#222") + OR(x + 1, t - 10, 8, 6, "#3e8bff") + OR(x + 2, t - 9, 4, 1, "#bfe0ff") + OR(x + 2, t - 7, 5, 1, "#8fc6ff") + OR(x + 4, t - 3, 2, 2, "#444") + OR(x + 2, t - 1, 6, 1, "#444")],
+    laptop: ["Laptop", (x, t) => OR(x + 1, t - 7, 8, 6, "#2a2d34") + OR(x + 2, t - 6, 6, 4, "#5ad1e6") + OR(x, t - 1, 10, 1, "#9aa0a6")],
+    lamp: ["Desk lamp", (x, t) => OR(x + 1, t - 1, 4, 1, "#333") + OR(x + 2, t - 6, 1, 5, "#333") + OR(x + 3, t - 8, 1, 2, "#333") + OR(x + 4, t - 9, 4, 3, "#f5c518") + OR(x + 4, t - 6, 5, 4, "#fff3b0", 0.4)],
+    plant: ["Little plant", (x, t) => OP(x + 2, t - 9, [".g.g..", "ggggg.", ".gggg.", "..gg.."], { g: "#3d9a4f" }) + OR(x + 3, t - 5, 4, 5, "#c46a3b") + OR(x + 2, t - 5, 6, 1, "#a8582f")],
+    trophy: ["Trophy", (x, t) => OR(x + 3, t - 9, 5, 4, "#e6b422") + OR(x + 2, t - 9, 1, 2, "#e6b422") + OR(x + 8, t - 9, 1, 2, "#e6b422") + OR(x + 4, t - 8, 1, 2, "#ffe58a") + OR(x + 5, t - 5, 1, 2, "#c9971a") + OR(x + 3, t - 3, 5, 1, "#c9971a") + OR(x + 2, t - 2, 7, 2, "#7a5a14")],
+    mug: ["Coffee mug", (x, t) => OR(x + 3, t - 5, 4, 5, "#e5484d") + OR(x + 7, t - 4, 1, 2, "#e5484d") + OR(x + 3, t - 5, 4, 1, "#5a3420") + OR(x + 4, t - 8, 1, 2, "#ffffff", 0.7) + OR(x + 5, t - 9, 1, 2, "#ffffff", 0.7)],
+    papers: ["Paper stack", (x, t) => OR(x, t - 2, 9, 2, "#7a5230") + OR(x + 1, t - 7, 7, 5, "#fafafa") + OR(x + 2, t - 6, 5, 1, "#c9c9c9") + OR(x + 2, t - 4, 4, 1, "#c9c9c9") + OR(x + 2, t - 8, 6, 1, "#f0f0f0")],
+    duck: ["Rubber duck", (x, t) => OR(x + 2, t - 4, 6, 4, "#ffd23f") + OR(x + 5, t - 7, 3, 3, "#ffd23f") + OR(x + 8, t - 6, 2, 1, "#f08a24") + OR(x + 6, t - 6, 1, 1, "#222")],
+    globe: ["Globe", (x, t) => OP(x + 2, t - 10, [".bbbb.", "bgbbbb", "bggbgb", "bbbggb", ".bbbb."], { b: "#3e8bff", g: "#3d9a4f" }) + OR(x + 4, t - 5, 2, 3, "#6b4a2b") + OR(x + 2, t - 2, 6, 2, "#6b4a2b")],
+    photo: ["Framed photo", (x, t) => OR(x + 2, t - 9, 7, 9, "#2b2b33") + OR(x + 3, t - 8, 5, 6, "#ffd1dc") + OR(x + 4, t - 6, 1, 3, "#3e8bff") + OR(x + 6, t - 6, 1, 3, "#e5484d") + OR(x + 4, t - 7, 1, 1, "#f2c79a") + OR(x + 6, t - 7, 1, 1, "#f2c79a")],
+    stapler: ["Red stapler", (x, t) => OR(x + 1, t - 1, 8, 1, "#222") + OR(x + 1, t - 4, 8, 3, "#d4202a") + OR(x + 2, t - 5, 6, 1, "#d4202a") + OR(x + 2, t - 3, 2, 1, "#ff5a62")],
+    books: ["Book pile", (x, t) => OR(x, t - 2, 9, 2, "#2c6fbb") + OR(x + 1, t - 4, 8, 2, "#c0392b") + OR(x, t - 6, 8, 2, "#2f8f4e") + OR(x + 1, t - 8, 7, 2, "#e6b422") + OR(x + 8, t - 2, 1, 2, "#f5ecd6") + OR(x + 8, t - 4, 1, 2, "#f5ecd6")],
+  };
+  /** A soft shadow under a pet so it stands out on any floor. */
+  const ofShadow = (x, y, w) => OR(x, y, w, 1, "#000", 0.28);
+  const OF_PET = {
+    none: ["No pet", () => ""],
+    cat: ["Cat", () => ofShadow(46, 61, 10) + OP(46, 54, ["o.o.......", "ooo.......", "oko.....o.", "ooooooo.o.", ".oooooooo.", ".oooooo...", ".o.o..o.o."], { o: "#f08a24", k: "#222" })],
+    dog: ["Dog", () => ofShadow(45, 60, 11) + OP(45, 53, ["ee.........", "ebbb.......", "bkbb.......", "bbbbbbbbb.t", "..bbbbbbbbt", "..bbwbbbb..", "..b.b..b.b."], { b: "#d9a066", e: "#7a4a26", k: "#222", t: "#7a4a26", w: "#f3e2c7" }) + OR(44, 56, 1, 1, "#e5484d")],
+    bunny: ["Bunny", () => ofShadow(47, 60, 7) + OP(47, 52, [".w.w...", ".w.w...", ".www...", "wkww...", "wwwwww.", ".wwwwww", ".wwwww.", "..w.w.."], { w: "#f4f4f4", k: "#e5484d" })],
+    robot: ["Robot vacuum", () => OR(45, 59, 12, 3, "#5d636b") + OR(46, 58, 10, 1, "#7d838c") + OR(50, 58, 2, 1, "#5ad1e6") + OR(45, 62, 12, 1, "#33363f")],
+    fish: ["Fish tank", () => OR(44, 51, 13, 9, "#8fd0ff", 0.55) + OR(44, 50, 13, 1, "#2b2b33") + OR(44, 60, 13, 3, "#2b2b33") + OR(47, 54, 3, 2, "#f08a24") + OR(50, 55, 1, 1, "#f08a24") + OR(52, 52, 2, 1, "#ffd23f") + OR(45, 58, 11, 2, "#e8d8a0") + OR(54, 55, 1, 3, "#3d9a4f")],
+  };
+  const OF_RUG = {
+    none: ["No rug", () => ""],
+    round: ["Round rug", () => OR(18, 53, 28, 8, "#3e8bff") + OR(15, 54, 34, 6, "#3e8bff") + OR(18, 55, 28, 4, "#8fc6ff") + OR(21, 56, 22, 2, "#3e8bff")],
+    runner: ["Red runner", () => OR(14, 53, 36, 9, "#e6b422") + OR(15, 54, 34, 7, "#9a2f3a")],
+    rainbow: ["Rainbow rug", () => ["#e5484d", "#f08a24", "#f5c518", "#3d9a4f", "#3e8bff", "#8e44ad"].map((c, i) => OR(16 + i * 5, 53, 5, 9, c)).join("")],
+  };
+  const OF_SLOTS = [
+    ["wall", "WALL", OF_WALL],
+    ["floor", "FLOOR", OF_FLOOR],
+    ["view", "WINDOW", OF_VIEW],
+    ["wallL", "WALL · LEFT", OF_WALLI],
+    ["wallR", "WALL · RIGHT", OF_WALLI],
+    ["chair", "CHAIR", OF_CHAIR],
+    ["desk", "DESK", OF_DESK],
+    ["deskL", "ON THE DESK · LEFT", OF_DESKI],
+    ["deskR", "ON THE DESK · RIGHT", OF_DESKI],
+    ["floorL", "FLOOR · LEFT", OF_FLOORI],
+    ["floorR", "FLOOR · RIGHT", OF_FLOORI],
+    ["rug", "RUG", OF_RUG],
+    ["pet", "PET", OF_PET],
+  ];
+  const OF_DEFAULT = { wall: "beige", floor: "blue", view: "city", wallL: "clock", wallR: "poster", chair: "office", desk: "wood", deskL: "monitor", deskR: "mug", floorL: "plant", floorR: "cabinet", rug: "none", pet: "none" };
+  /** A player's office, filling anything missing or unknown with the default. */
+  function officeOf(p) {
+    const o = Object.assign({}, OF_DEFAULT, (p && p.office) || {});
+    OF_SLOTS.forEach(([k, , cat]) => {
+      if (!(o[k] in cat)) o[k] = OF_DEFAULT[k];
+    });
+    return o;
+  }
+  /** The two SVG layers of an office. */
+  function officeSvg(o) {
+    const svg = (inner, cls) => `<svg class="${cls}" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`,
+      t = o.desk === "stand" ? 33 : o.desk === "exec" ? 35 : 36; // desk top
+    const back =
+      ofWall(OF_WALL[o.wall]) +
+      ofWindow(o.view) +
+      OF_WALLI[o.wallL][1](4, 6) +
+      OF_WALLI[o.wallR][1](47, 6) +
+      ofFloor(OF_FLOOR[o.floor]) +
+      OF_RUG[o.rug][1]() +
+      OF_FLOORI[o.floorL][1](1) +
+      OF_FLOORI[o.floorR][1](51) +
+      OF_CHAIR[o.chair][1]();
+    const front = OF_DESK[o.desk][1]() + (o.desk === "none" ? "" : OF_DESKI[o.deskL][1](14, t) + OF_DESKI[o.deskR][1](40, t)) + OF_PET[o.pet][1]();
+    return { back: svg(back, "ofb"), front: svg(front, "off") };
+  }
+  /** The profile's square scene: office, the player at their desk, nameplate and last dice roll. */
+  function officeScene(p, roll, lvl, mini) {
+    const o = officeOf(p),
+      L = officeSvg(o),
+      ch = showMode(p) === "char";
+    return `<div class="ofc${mini ? " ofmini" : ""}${o.desk === "none" ? " nodesk" : ""}${o.desk === "stand" ? " standd" : ""}">${L.back}<div class="oav ${ch ? "ch" : "pic"}">${avHtml(p, "profile")}</div>${L.front}${
+      mini
+        ? ""
+        : `
+<div class="ofn"><b class="px">${esc(p.name)}</b><span>${esc(titleFor(p, lvl))}</span></div>
+<div class="d20 pd ofd"${dieSt(p)} title="Last dice roll">${roll}</div>`
+    }</div>`;
+  }
+  // Is the profile's OFFICE section collapsed? (per browser)
+  let ofHidden = true;
+  try {
+    ofHidden = localStorage.getItem("xpq_ofhide") !== "0";
+  } catch (e) {}
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-ofsec] > h2");
+    if (!h) return;
+    ofHidden = h.parentElement.classList.contains("cl");
+    try {
+      localStorage.setItem("xpq_ofhide", ofHidden ? "1" : "0");
+    } catch (x) {}
+  });
+  // The designer's tabs: which choices show at once (keeps the list short)
+  const OF_TABS = [
+    ["room", "🧱 ROOM", ["wall", "floor", "view", "rug"]],
+    ["walls", "🖼 WALL ART", ["wallL", "wallR"]],
+    ["desk", "🖥 DESK", ["desk", "chair", "deskL", "deskR"]],
+    ["floor", "🪴 FLOOR & PET", ["floorL", "floorR", "pet"]],
+  ];
+  let ofTab = "room";
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("#modbox [data-oftab]");
+    if (!t) return;
+    ofTab = t.dataset.oftab;
+    drawProfile();
+  });
+  /** The profile's 🏢 OFFICE section: a small live preview and the designer (for whoever can edit this profile). */
+  function officeSecHtml(p) {
+    if (!canEdit(p.id)) return "";
+    const o = officeOf(p),
+      tab = OF_TABS.find((t) => t[0] === ofTab) || OF_TABS[0],
+      swatch = (cat, k) => (cat === OF_WALL || cat === OF_FLOOR ? `<i class="ofsw" style="background:${cat[k].c}"></i>` : ""),
+      groups = tab[2]
+        .map((k) => OF_SLOTS.find((s) => s[0] === k))
+        .map(
+          ([k, label, cat]) =>
+            `<div class="px lab">${label}</div><div class="pick">${Object.keys(cat)
+              .map((v) => `<span class="chip${o[k] === v ? " on" : ""}" data-of="${k}" data-v="${v}">${swatch(cat, v)}${esc(typeof cat[v] === "string" ? cat[v] : cat[v].n || cat[v][0])}</span>`)
+              .join("")}</div>`,
+        )
+        .join("");
+    return `<div class="col${ofHidden ? " cl" : ""}" data-ofsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏢 OFFICE</h2>
+<div class="sub" style="margin:0 0 8px">Design the office shown behind ${me.pids.indexOf(p.id) >= 0 || !ACC ? "you" : esc(p.name)}. Every tap saves.</div>
+<div class="ofdz"><div class="ofpv">${officeScene(p, 0, 0, true)}<div class="ofside"><div class="pick oftabs">${OF_TABS.map((t) => `<span class="chip${t === tab ? " on" : ""}" data-oftab="${t[0]}">${t[1]}</span>`).join("")}</div>
+<div class="ofbtn"><button class="ghost px tiny" data-act="ofrand">🎲 RANDOM</button><button class="ghost px tiny" data-act="ofreset">RESET</button></div></div></div>
+<div class="ofch">${groups}</div></div></div>`;
+  }
+  /** Change the open profile's office and save. */
+  function officeSet(p, changes) {
+    if (!p || !canEdit(p.id)) return;
+    p.office = changes ? Object.assign(officeOf(p), changes) : Object.assign({}, OF_DEFAULT);
+    persist();
+    render();
+    drawProfile();
+  }
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest && e.target.closest("#modbox [data-of], #modbox [data-act=ofrand], #modbox [data-act=ofreset]");
+    if (!c) return;
+    const p = curP();
+    if (c.dataset.of) return officeSet(p, { [c.dataset.of]: c.dataset.v });
+    if (c.dataset.act === "ofreset") return officeSet(p, null);
+    const pickOne = (cat, skipNone) => {
+      const ks = Object.keys(cat).filter((k) => !skipNone || k !== "none");
+      return ks[Math.floor(Math.random() * ks.length)];
+    };
+    const r = {};
+    OF_SLOTS.forEach(([k, , cat]) => (r[k] = pickOne(cat, k === "desk" || k === "view" || Math.random() < 0.75)));
+    officeSet(p, r);
   });
 
 
@@ -9753,6 +10311,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     dash.raf = requestAnimationFrame(dashFrame);
   }
   function dashClose() {
+    gfsExit();
     if (!dash) return;
     cancelAnimationFrame(dash.raf);
     dash = null;
@@ -10266,6 +10825,34 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   }
 
   /* ---------- events ---------- */
+  // phones: tap anywhere on the game screen (not just the play area) to jump or flap
+  [["#dash", () => dash && dashPress()], ["#flap", () => flap && flapPress()]].forEach(([sel, go]) =>
+    $(sel).addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.target.closest("canvas, button, select, option, label, a, input, .pick, .chip, [data-lbx], [data-scrm]")) return;
+      e.preventDefault();
+      go();
+    }),
+  );
+  // ⛶ full screen (Cubicle Dash also turns sideways where the phone allows it)
+  const fsOk = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  document.querySelectorAll("[data-gfs]").forEach((b) => (b.hidden = !fsOk));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-gfs]");
+    if (!b) return;
+    const el = $("#" + b.dataset.gfs),
+      fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    const go = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!go) return;
+    Promise.resolve(go.call(el))
+      .then(() => b.dataset.gfs === "dash" && screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}))
+      .catch(() => {});
+  });
+  /** Leave full screen when a game closes. */
+  function gfsExit() {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) Promise.resolve(ex.call(document)).catch(() => {});
+  }
   $("#dashCv").addEventListener("pointerdown", (e) => {
     e.preventDefault();
     dashPress();
@@ -10405,6 +10992,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     flap.raf = requestAnimationFrame(flapFrame);
   }
   function flapClose() {
+    gfsExit();
     if (!flap) return;
     cancelAnimationFrame(flap.raf);
     flap = null;
@@ -11228,6 +11816,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       p = kw.pos,
       c = t[p] || "";
     el.innerHTML = `<span class="kwdone">${esc(t.slice(0, p))}</span><span class="${kw.err ? "kwbad" : "kwcur"}">${esc(c)}</span><span class="kwrest">${esc(t.slice(p + 1))}</span>`;
+    kwKeepVisible();
     const h = $("#kwHint");
     if (h) h.innerHTML = kw.err ? `Typo! You typed “${esc(kw.err === " " ? "space" : kw.err)}”. Press <b>Backspace</b> to fix it.` : "&nbsp;";
   }
@@ -11374,6 +11963,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     kwOpen();
   });
 
+  /** Phones: if the on-screen keyboard hides the letter you're on, scroll it into view. */
+  function kwKeepVisible() {
+    const c = document.querySelector("#kw .kwcur, #kw .kwbad"),
+      vv = window.visualViewport;
+    if (!c || !vv) return;
+    const r = c.getBoundingClientRect();
+    if (r.bottom > vv.offsetTop + vv.height - 16 || r.top < vv.offsetTop + 8) c.scrollIntoView({ block: "center" });
+  }
   /* ==== 21c. GAMES MENU & LEADERBOARD TAB ==================================
      The gamepad button (top right) opens the Games menu. The LEADERBOARD
      tab shows every game's team board: one collapsible box per game, each
@@ -11586,6 +12183,156 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   /** Can I edit this post? (sign-in version: only my own; admins edit announcements) */
   const brCanEdit = (x) => (ACC ? owns(x.pid) || (adminOn && x.ann) : brMine(x));
 
+  /* ---------- post formatting ----------
+     Posts keep plain text with a few marks, turned into formatting when shown:
+       **bold**  *italic*  __underline__  ~~strike~~  ==highlight==
+       lines starting "# " (big text), "• " or "- " (bullet list), "> " (quote)
+     The text is escaped first, so only these few tags can ever appear.
+     Comments stay plain. */
+  const BR_FMT = [
+    ["b", "<b>B</b>", "Bold", "**"],
+    ["i", "<i>I</i>", "Italic", "*"],
+    ["u", "<u>U</u>", "Underline", "__"],
+    ["s", "<s>S</s>", "Strikethrough", "~~"],
+    ["m", "<mark>H</mark>", "Highlight", "=="],
+    ["h", "BIG", "Big text (whole line)", "# "],
+    ["l", "• List", "Bullet list (whole lines)", "• "],
+    ["q", "❝ Quote", "Quote (whole lines)", "> "],
+    ["e", "😀", "Add an emoji"],
+  ];
+  // whole-line marks, and how to spot one that's already there
+  const BR_LINE = { h: /^# /, l: /^[•*-] /, q: /^> / };
+  const brFmtBar = () =>
+    `<div class="brfmt" role="toolbar" aria-label="Formatting">${BR_FMT.map(([k, h, tip]) => `<button type="button" class="ghost" data-fmt="${k}" title="${tip}" aria-label="${tip}">${h}</button>`).join("")}</div>`;
+  /** One line's bold / italic / underline / strike / highlight. */
+  const brInline = (t) =>
+    t
+      .replace(/\*\*(?=\S)(.*?\S)\*\*/g, "<b>$1</b>")
+      .replace(/__(?=\S)(.*?\S)__/g, "<u>$1</u>")
+      .replace(/~~(?=\S)(.*?\S)~~/g, "<s>$1</s>")
+      .replace(/==(?=\S)(.*?\S)==/g, "<mark>$1</mark>")
+      .replace(/(^|[^*\w])\*(?=[^\s*])(.*?[^\s*])\*(?![*\w])/g, "$1<i>$2</i>");
+  /** A post body as HTML (escaped, then formatted). */
+  function brFmt(s) {
+    let h = "",
+      list = false,
+      quote = false;
+    const endList = () => list && ((h += "</ul>"), (list = false)),
+      endQuote = () => quote && ((h += "</blockquote>"), (quote = false));
+    esc(String(s || ""))
+      .split("\n")
+      .forEach((ln) => {
+        let m = ln.match(/^\s*[•*-] (.*)$/);
+        if (m) {
+          endQuote();
+          if (!list) (h += '<ul class="brul">'), (list = true);
+          return (h += `<li>${brInline(m[1])}</li>`);
+        }
+        m = ln.match(/^&gt; ?(.*)$/);
+        if (m) {
+          endList();
+          if (!quote) (h += '<blockquote class="brq">'), (quote = true);
+          return (h += `<div>${brInline(m[1]) || "<br>"}</div>`);
+        }
+        endList();
+        endQuote();
+        m = ln.match(/^# (.*)$/);
+        h += m ? `<div class="brh">${brInline(m[1])}</div>` : `<div>${brInline(ln) || "<br>"}</div>`;
+      });
+    endList();
+    endQuote();
+    return h;
+  }
+  /** The preview under a post box (only once there's some formatting in it). */
+  const brPrevInner = (v) => (/\*\*|__|~~|==|(^|[^*\w])\*[^\s*]|^(# |> |[•*-] )/m.test(v || "") ? `<div class="px lab" style="margin:0 0 4px">PREVIEW</div><div class="brbody">${brFmt(v)}</div>` : "");
+  /** A toolbar button on a text box: wrap the selection, or mark the selected lines. */
+  function brFmtApply(ta, k) {
+    const f = BR_FMT.find((x) => x[0] === k);
+    if (!f || !ta) return;
+    const v = ta.value,
+      mk = f[3],
+      max = ta.maxLength > 0 ? ta.maxLength : 1e9;
+    let a = ta.selectionStart,
+      b = ta.selectionEnd,
+      nv,
+      na,
+      nb;
+    if (BR_LINE[k]) {
+      // whole lines: add the mark to every selected line, or take it off if they all have it
+      const st = v.lastIndexOf("\n", a - 1) + 1,
+        e0 = v.indexOf("\n", Math.max(a, b - (b > a && v[b - 1] === "\n" ? 1 : 0))),
+        en = e0 < 0 ? v.length : e0,
+        lines = v.slice(st, en).split("\n"),
+        all = lines.every((l) => BR_LINE[k].test(l)),
+        out = lines
+          .map((l) => {
+            const bare = l.replace(BR_LINE.h, "").replace(BR_LINE.l, "").replace(BR_LINE.q, "");
+            return all ? l.replace(BR_LINE[k], "") : mk + bare;
+          })
+          .join("\n");
+      nv = v.slice(0, st) + out + v.slice(en);
+      na = st;
+      nb = st + out.length;
+      na = nb; // the cursor goes to the end of the marked lines, ready to keep typing
+    } else {
+      // wrap the selection (spaces at its ends stay outside the marks)
+      while (a < b && /\s/.test(v[a])) a++;
+      while (b > a && /\s/.test(v[b - 1])) b--;
+      const sel = v.slice(a, b),
+        n = mk.length;
+      if (sel && v.slice(a - n, a) === mk && v.slice(b, b + n) === mk) {
+        nv = v.slice(0, a - n) + sel + v.slice(b + n);
+        na = a - n;
+        nb = b - n;
+      } else {
+        nv = v.slice(0, a) + mk + sel + mk + v.slice(b);
+        na = a + n;
+        nb = b + n;
+      }
+    }
+    if (nv.length > max) return;
+    ta.value = nv;
+    ta.focus();
+    ta.setSelectionRange(na, nb);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // keep the text box focused (and its selection) while pressing a toolbar button
+  document.addEventListener("mousedown", (e) => {
+    if (e.target.closest && e.target.closest(".brfmt button, .brfemo span")) e.preventDefault();
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t.closest) return;
+    const w = t.closest(".brfw");
+    if (!w) return;
+    const ta = w.querySelector("textarea"),
+      b = t.closest("[data-fmt]");
+    if (b && b.dataset.fmt === "e") {
+      const g = w.querySelector(".brfemo");
+      if (g) return g.remove();
+      return w.querySelector(".brfmt").insertAdjacentHTML("afterend", `<div class="bregrid brfemo">${BR_EMOJI.map((x) => `<span data-fmtemo="${x}">${x}</span>`).join("")}</div>`);
+    }
+    if (b) return brFmtApply(ta, b.dataset.fmt);
+    const em = t.closest("[data-fmtemo]");
+    if (em && ta) {
+      const x = em.dataset.fmtemo;
+      if (ta.value.length + x.length <= (ta.maxLength > 0 ? ta.maxLength : 1e9)) {
+        ta.focus();
+        ta.setRangeText(x, ta.selectionStart, ta.selectionEnd, "end");
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      const g = w.querySelector(".brfemo");
+      if (g) g.remove();
+    }
+  });
+  // live preview under the box
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.tagName !== "TEXTAREA" || !t.closest(".brfw")) return;
+    const pv = t.closest(".brfw").querySelector(".brprev");
+    if (pv) pv.innerHTML = brPrevInner(t.value);
+  });
+
   /* ---------- the tab ---------- */
   function renderBR() {
     // composer: drawn once, then only the "post as" list is refreshed (so typing survives redraws)
@@ -11594,7 +12341,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 <div class="row2" style="justify-content:flex-start;margin:10px 0 8px"><label class="px lab" style="margin:0" for="brWho">POSTING AS</label><select id="brWho"></select><span id="brAsName"></span></div>
 <div class="brtrow"><span id="brEmoBtnW"></span><input id="brTitle" maxlength="80" placeholder="Header" autocomplete="off"></div>
 <div id="brEmoGrid"></div>
-<textarea id="brBody" maxlength="1000" rows="3" placeholder="What's on your mind?" style="width:100%;resize:vertical"></textarea>
+<div class="brfw">${brFmtBar()}<textarea id="brBody" maxlength="1000" rows="3" placeholder="What's on your mind?" style="width:100%;resize:vertical"></textarea><div class="brprev"></div></div>
 <div class="row2" style="margin:6px 0 0"><span class="sub" style="margin:0"><span id="brCount">0</span>/1000</span><span><span id="brMsg" class="px" role="alert" style="font-size:9px;color:#e5484d;margin-right:8px"></span><button class="px" id="brPost">POST</button></span></div></div>
 <div class="pick brsort" id="brSortBar"></div>`;
     }
@@ -11654,9 +12401,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const ee = brDrafts["ee-" + x.id] ?? brEmoOk(x.e);
     if (ed)
       h += `<div class="brtrow" style="margin-top:8px">${brEmoBtn(ee, `data-bredemo="${x.id}"`)}<input data-brd="et-${x.id}" maxlength="80" value="${qa(brDrafts["et-" + x.id] ?? x.title)}"></div>${brEdEmo === x.id ? brEmoGrid(ee, "data-bree") : ""}
-<textarea data-brd="eb-${x.id}" maxlength="1000" rows="4" style="width:100%;resize:vertical">${esc(brDrafts["eb-" + x.id] ?? x.body)}</textarea>
+<div class="brfw">${brFmtBar()}<textarea data-brd="eb-${x.id}" maxlength="1000" rows="4" style="width:100%;resize:vertical">${esc(brDrafts["eb-" + x.id] ?? x.body)}</textarea><div class="brprev">${brPrevInner(brDrafts["eb-" + x.id] ?? x.body)}</div></div>
 <div class="row2" style="margin:6px 0 0;justify-content:flex-start"><button class="px tiny" data-bredsave="${x.id}">SAVE</button><button class="ghost px tiny" data-bredcancel="1">CANCEL</button></div>`;
-    else h += x.body ? `<div class="brbody">${esc(x.body)}</div>` : "";
+    else h += x.body ? `<div class="brbody">${brFmt(x.body)}</div>` : "";
     const mine = brMine(x);
     h +=
       brLikedHtml(x.id) +
@@ -11729,6 +12476,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       $("#brTitle").value = "";
       $("#brBody").value = "";
       $("#brCount").textContent = "0";
+      $("#brCompose .brprev").innerHTML = "";
       brNew(title, body, false, brEmo);
       brEmo = "";
       brEmoOpen = false;
