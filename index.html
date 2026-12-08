@@ -774,22 +774,24 @@ body.locked { overflow: hidden }
 .pguild { text-align: center; margin: 0 0 6px }
 .pst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px }
 .pst > div { min-width: 0; background: var(--hl); border: var(--bw) solid var(--line); border-radius: var(--r); padding: 7px 8px 6px; text-align: center }
-.pst span { display: block; font-size: 9px; opacity: .75; letter-spacing: .5px }
-.pst b { display: block; font-size: 17px; line-height: 1.5; font-weight: normal; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pst > div > span { display: block; font-size: 9px; opacity: .75; letter-spacing: .5px }
+.pst > div > b { display: block; font-size: 17px; line-height: 1.5; font-weight: normal; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .pst + .bar { margin-top: 0 }
-/* every box: label, number, then a small line, all centered */
-.pst > div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; container-type: inline-size }
+/* every box: label and number centered (a small line, like "this hour", hangs below without moving them) */
+.pst > div { display: grid; grid-template-rows: 1fr auto auto 1fr; justify-items: center; align-items: center; text-align: center; container-type: inline-size }
+.pst > div > span { grid-row: 2 }
+.pst > div > b { grid-row: 3 }
+.pst > div > i { grid-row: 4; align-self: start }
 .pst > div > span, .pst > div > b { width: 100%; text-align: center }
 .pst > div > span { line-height: 1.35 }
 .pst > div > b { overflow: visible; text-overflow: clip; height: 26px; line-height: 26px }
-.pst > div > i, .pst .pips { height: 16px; display: flex; align-items: center; justify-content: center; width: 100% }
+.pst > div > i { height: 16px; display: flex; align-items: center; justify-content: center; width: 100% }
 .pst > div > i { font-style: normal; font-size: 13px; line-height: 1; color: var(--mute); white-space: nowrap }
 @container (max-width: 150px) {
   /* narrow boxes (phones): labels may take two lines, so every label gets two lines' room and the numbers line up */
   .pst > div > span { min-height: 2.7em; display: flex; align-items: flex-end; justify-content: center }
   .pst > div > i { font-size: 12px }
 }
-.pst .pips { gap: 2px; font-style: normal }
 /* the streak boxes use the longer names only where they fit on one line */
 .pst small { font-size: inherit; letter-spacing: inherit }
 .pst small.lg { display: none }
@@ -797,8 +799,8 @@ body.locked { overflow: hidden }
   .pst small.lg { display: inline }
   .pst small.sh { display: none }
 }
-.pst .pips i { width: 7px; height: 6px; border-width: 1px }
-.pst .pws .fl { display: inline-block; margin-right: 3px; font-size: .9em }
+.pst .pnum { position: relative }
+.pst .pws .fl { position: absolute; right: 100%; top: 50%; margin: -.5em 4px 0 0; font-size: .9em; line-height: 1; height: 1em }
 .pst .pws.hot b { color: #ff6a1f }
 .pst .pbl.out b { color: #e5484d }
 .pmotto:empty { display: none }
@@ -1207,7 +1209,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 u";
+  const APP_VERSION = "2026-12-07 v";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -6467,15 +6469,14 @@ body.locked { overflow: hidden }
       // a long number shrinks to fit its box (the pixel font is wide)
       fit = (n) => (n > 4 ? ` style="font-size:min(17px, ${(88 / n).toFixed(1)}cqw)"` : ""),
       tile = (lab, val, extra, cls, n) => `<div${cls ? ` class="${cls}"` : ""}><span class="px">${lab}</span><b class="px"${fit(n || String(val).length)}>${val}</b>${extra || ""}</div>`;
-    let pips = "";
-    for (let k = 1; k <= 10; k++) pips += `<i class="${k <= ws.cur ? "on" : ""}"></i>`;
     const stats = `<div class="pst">${tile("LEVEL", c.lvl)}${tile("TOTAL XP", t)}${state.settings.bshow !== false ? tile("BATTLES", `${bs.w}W · ${bs.l}L`, "", "", `${bs.w}W · ${bs.l}L`.length) : ""}${tile(
       '<small class="lg">CURRENT WIN STREAK</small><small class="sh">WIN STREAK</small>',
-      ws.cur ? `<span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - ws.cur * 0.07).toFixed(2)}s">🔥</span>${ws.cur}` : "0",
-      `<em class="pips" title="Battles won in a row. A loss resets it.">${pips}</em>`,
+      // the flame hangs to the left of the number, so the number itself stays centered
+      ws.cur ? `<span class="pnum">${ws.cur}<span class="fl" style="animation-duration:${Math.max(0.35, 1.1 - ws.cur * 0.07).toFixed(2)}s">🔥</span></span>` : "0",
+      "",
       "pws" + (ws.cur >= 10 ? " hot" : ""),
-      String(ws.cur).length + (ws.cur ? 2 : 0),
-    )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max, "<i></i>")}${
+      String(ws.cur).length,
+    )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max)}${
       bl ? tile("BATTLES LEFT", bl.max ? `${bl.h}/${bl.max}` : `${bl.d}/${bl.dmax}`, `<i>${bl.max ? "this hour" + (bl.dmax ? ` · ${bl.d}/${bl.dmax} today` : "") : "today"}</i>`, "pbl" + (bl.left ? "" : " out")) : ""
     }</div>`;
     // Skills: always shown, in a box under the XP bar
@@ -12052,7 +12053,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   }
   function renderLB() {
     let h = "";
-    GAMES.forEach((g) => {
+    GAMES.filter((g) => g.k !== "trail")
+      .concat(GAMES.filter((g) => g.k === "trail"))
+      .forEach((g) => {
       const f = lbFilter(g.k),
         all = lbRows(g.k),
         rows = all.filter((r) => f === "all" || r.diff === f).slice(0, 10);
