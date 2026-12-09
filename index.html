@@ -1237,7 +1237,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-09 z";
+  const APP_VERSION = "2026-12-09 za";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3087,6 +3087,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     try {
       const l = localStorage.getItem(SAVE.ls) || (SAVE.legacy ? localStorage.getItem("xpq") : null); // File 1 picks up pre-save-file data
       if (l) {
+        if (ACC) scStashAdd(scEntries(JSON.parse(l))); // the leaderboards in the copy we're about to replace
         applyRemote(l);
         localStorage.setItem(SAVE.ls, JSON.stringify(state)); // keep this file's copy in its own space
       }
@@ -3446,6 +3447,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts) + (x.pid ? "~" + x.pid : ""), x.id, x));
     s.battles.forEach((b) => put("battles/" + fbMonth(b.ts) + (b.bot ? "~" + b.a : b.r ? "~" + b.w : ""), b.id, b)); // challenges: the winner's document; bot battles: the challenger's
     (s.likes || []).forEach((x) => put("data/p~" + x.pid, "lk:" + x.t, { t: x.t, ts: x.ts || 0 }));
+    Object.keys(s.lbrec || {}).forEach((pid) => s.lbrec[pid] && put("data/p~" + pid, "lbr", s.lbrec[pid]));
     return L;
   }
   /** Rebuild state from the sign-in layout. Who wrote something comes from the document's name. */
@@ -3462,6 +3464,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
         Object.keys(items).forEach((k) => {
           const v = items[k];
           if (k === "pl") return s.players.push(Object.assign(v, { id: own }));
+          if (k === "lbr") return ((s.lbrec = s.lbrec || {})[own] = v); // old scores this person's device remembers (see scReport)
           if (k.indexOf("lk:") === 0) return s.likes.push({ id: own + ":" + k.slice(3), pid: own, t: k.slice(3), ts: v.ts || 0 });
           const c = AC_KEYS[k.slice(0, 2)];
           if (!c || k[2] !== ":") return;
@@ -3669,6 +3672,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   }
   /** Redraw after teammates' changes (just the game's board while a game is open). */
   function remoteDraw() {
+    if (ACC) scAfter();
     if (gameOpen()) lsHeld = true;
     else
       try {
@@ -3707,6 +3711,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     fbReady = true;
     if (ACC) setTimeout(presBeat, 1500);
     if (ACC) setTimeout(scMove, 500); // first admin on this version: move scores into scores/<pid>
+    if (ACC) setTimeout(scAfter, 900); // za: ceilings and waiting scores (admins), old scores to report (players)
     prevLevels = null;
     prevAch = null;
     if (remote) {
@@ -5122,11 +5127,12 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
   /** Red number on the gear: requests waiting. */
   function acBadge() {
-    const n = ACC && adminOn ? acPending().length + (scV2() ? (state.scPend || []).length : 0) : 0; // claims + scores waiting
+    const n = ACC && adminOn ? acPending().length + (scV2() ? (state.scPend || []).length + scCandidates().length : 0) : 0; // claims + scores waiting or to recover
     if (n) $("#btnSet").dataset.badge = n;
     else delete $("#btnSet").dataset.badge;
   }
   function acAdminDraw() {
+    scAfter(); // admin rights can arrive after the scores did
     acBadge();
     if ($("#smod").classList.contains("open") && document.activeElement && document.activeElement.id !== "acCodeIn") drawSettings();
     acRosterSync();
@@ -8248,8 +8254,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
      game's ticket, written when the run started, and only after enough real
      time to earn it (each game has a top scoring speed, SCG below; the rules
      hold the same numbers). A score above the file's ceiling for that slot
-     (settings.caps) is saved as q and appears once an admin approves it.
-     Admins can remove a score and reset a board; players can't remove.
+     (settings.caps) would be saved as q for an admin to approve; since za the
+     ceilings are 4 × the highest possible score, so that doesn't happen (and
+     leftover q scores are approved automatically, see scUpgrade). Admins can
+     remove a score; players can't remove.
      The collection isn't one the older versions listen to, so a tab still
      open on an old version can't overwrite it. Without sign-in, or before
      the move, scores work as before (state.dashScores etc. in data/p~).  */
@@ -8281,12 +8289,16 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     return g && SCG[g].diffs.indexOf(d) >= 0 ? { g, d } : null;
   };
   const scSlots = () => [].concat(...Object.keys(SCG).map((g) => SCG[g].diffs.map((d) => scKey(g, d))));
-  const scFloor = (g, d) => (typeof SCG[g].floor === "object" ? SCG[g].floor[d] : SCG[g].floor);
+  /** za: every ceiling is 4 × the game's highest possible score, so honest scores never wait. */
+  const scCapMax = (k) => {
+    const p = scParse(k);
+    return p ? SCG[p.g].max * 4 : 0;
+  };
   /** The ceiling for a slot: above it, a score waits for an admin. */
   function scCap(k) {
     const p = scParse(k),
       c = +(((state.settings || {}).caps || {})[k] || 0);
-    return c > 0 ? c : p ? scFloor(p.g, p.d) : 0;
+    return c > 0 ? c : p ? scCapMax(k) : 0;
   }
   const tsMs = (v) => (v == null ? 0 : typeof v === "number" ? v : typeof v.toMillis === "function" ? v.toMillis() : v.seconds != null ? v.seconds * 1000 : v.__ts != null ? v.__ts : +v || 0);
   const scName = (s, pid, v) => {
@@ -8339,10 +8351,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           else scCache[ch.doc.id] = ch.doc.data() || {};
         });
         scLoaded = true;
+        scStashAdd(scCacheEntries()); // this device remembers the best it has seen (for recovery)
         if (!state || !fbReady) return;
         scFill(state);
         scRefresh();
         scMove();
+        scAfter();
       },
       () => {},
     );
@@ -8374,12 +8388,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       });
     const caps = Object.assign({}, state.settings.caps || {});
     scSlots().forEach((k) => {
-      const p = scParse(k),
-        v = Object.keys(best)
-          .map((pid) => best[pid][k] && best[pid][k].s)
-          .filter(Boolean)
-          .sort((a, b) => b - a);
-      if (!(+caps[k] > 0)) caps[k] = Math.max(scFloor(p.g, p.d), Math.ceil((v[1] || 0) * 1.5));
+      if (!(+caps[k] >= scCapMax(k))) caps[k] = scCapMax(k); // za: 4 × the highest possible score, so nothing waits
     });
     let held = 0;
     try {
@@ -8493,6 +8502,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           if (local) (op === "no" ? ["q", "qt", "qx"] : ["s", "t", "x"]).forEach((f) => delete local[f]);
         } else return;
         await col.doc(pid).set({ [k]: w }, { merge: true });
+        if (op === "rm") {
+          // recovery leaves anything up to this score alone (a removed fake stays removed)
+          state.settings.scRm = Object.assign({}, state.settings.scRm || {}, { [pid + "|" + k]: Math.max(cur.s || 0, cur.q || 0, (state.settings.scRm || {})[pid + "|" + k] || 0) });
+          persist();
+        }
         scCache[pid] = Object.assign({}, scCache[pid] || {});
         if (local) scCache[pid][k] = local;
         else delete scCache[pid][k];
@@ -8504,44 +8518,27 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     scFill(state);
     scRefresh();
   }
-  /** Admin settings → LEADERBOARD: waiting scores, ceilings, reset a board. */
+  /** Admin settings → LEADERBOARD: how removing works, and putting old scores back. */
   function scSettingsHtml() {
-    const P = state.scPend || [],
-      top = (k) => {
-        const p = scParse(k),
-          L = p.g === "dash" ? state.dashScores : p.g === "flap" ? state.flapScores : p.g === "kw" ? state.typeScores : state.trailTop;
-        return Math.max(0, ...(L || []).filter((e) => e.slot === k).map((e) => e.score));
-      },
-      pend = P.length
-        ? P.map(
-            (e) =>
-              `<div class="brow"><span>${plOf(e.pid) ? miniHtml(plOf(e.pid)) : ""} ${esc(e.name)} · ${SCG[e.g].n} · ${SC_DN[e.d]} · <b>${e.score.toLocaleString()}</b> <span class="sub" style="margin:0">(ceiling ${scCap(e.k).toLocaleString()} · ${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })})</span></span><span><button class="px tiny" data-scok="${e.pid}|${e.k}">✓ APPROVE</button> <button class="ghost px tiny" data-scno="${e.pid}|${e.k}">✕ REJECT</button></span></div>`,
-          ).join("")
-        : '<div class="sub" style="margin:4px 0 8px">Nothing waiting.</div>',
-      caps = Object.keys(SCG)
-        .map(
-          (g) =>
-            `<div class="px lab" style="margin:10px 0 4px">${SCG[g].n}</div>` +
-            SCG[g].diffs
-              .map((d) => {
-                const k = scKey(g, d),
-                  t = top(k);
-                return `<div class="row2" style="justify-content:flex-start;gap:10px;margin:2px 0"><span style="min-width:9.5em">${SC_DN[d]}</span><span class="sub" style="margin:0;min-width:7.5em">#1: ${t ? t.toLocaleString() : "—"}</span><span>ceiling <input type="number" min="1" step="1" data-cap="${k}" value="${scCap(k)}" style="width:100px"></span></div>`;
-              })
-              .join(""),
-        )
-        .join(""),
-      opts = scSlots()
-        .map((k) => `<option value="${k}">${SCG[scParse(k).g].n} · ${SC_DN[scParse(k).d]}</option>`)
-        .join("");
-    return `<details class="cdet" data-dk="s:lb"${openDet.has("s:lb") ? " open" : ""}><summary><span class="px lab">🏆 LEADERBOARD${P.length ? ` · ${P.length} WAITING` : ""}</span></summary>
-<div class="sub" style="margin:6px 0">A score above its game's ceiling waits here until you approve it. Approving raises that ceiling to the score. To remove one score, use the ✕ next to it on the Leaderboard tab.</div>
-<div class="px lab">WAITING FOR APPROVAL</div>${pend}
-<div class="px lab" style="margin-top:12px">CEILINGS</div><div class="sub" style="margin:2px 0">Type a number, then press Enter or click away to save.</div>${caps}
-<div class="px lab" style="margin-top:12px">RESET A BOARD</div><div class="row2" style="justify-content:flex-start;gap:8px;margin:4px 0 8px"><select id="scResetSel">${opts}</select><button class="ghost px tiny" data-screset="1">${scSure.indexOf("reset:") === 0 && scSureOn(scSure) ? "TAP AGAIN TO RESET" : "🧹 RESET THIS BOARD"}</button></div></details>`;
+    const C = scCandidates(),
+      on = C.filter((c) => !scRcOff.has(c.id)),
+      list = C.length
+        ? C.map((c) => {
+            const p = scParse(c.k),
+              now = ((scCache[c.pid] || {})[c.k] || {}).s || 0;
+            return `<label class="brow" style="cursor:pointer"><span><input type="checkbox" data-scrc="${qa(c.id)}"${scRcOff.has(c.id) ? "" : " checked"}> ${plOf(c.pid) ? miniHtml(plOf(c.pid)) : ""} ${esc(scName(state, c.pid, c))} · ${SCG[p.g].n} · ${SC_DN[p.d]} · <b>${c.s.toLocaleString()}</b> <span class="sub" style="margin:0">(on the board now: ${now ? now.toLocaleString() : "—"} · from ${esc(c.src)})</span></span></label>`;
+          }).join("") +
+          `<div class="row2" style="justify-content:flex-start;margin:8px 0"><button class="px tiny" data-screstore="1"${on.length ? "" : " disabled"}>🛟 RESTORE ${on.length} SCORE${on.length === 1 ? "" : "S"}</button></div>`
+        : '<div class="sub" style="margin:4px 0 8px">Nothing to recover right now. Each teammate’s device checks for old scores when they open the app.</div>';
+    return `<details class="cdet" data-dk="s:lb"${openDet.has("s:lb") ? " open" : ""}><summary><span class="px lab">🏆 LEADERBOARD${C.length ? ` · ${C.length} TO RECOVER` : ""}</span></summary>
+<div class="sub" style="margin:6px 0">New scores go straight onto the leaderboard. To remove a fake, tap ✕ next to it on the Leaderboard tab, then tap again to confirm.</div>
+<div class="px lab" style="margin-top:12px">🛟 RECOVER OLD SCORES</div>
+<div class="sub" style="margin:2px 0 6px">Scores that this device, your teammates’ devices or the Office Trail run history remember, and that are higher than what the leaderboard shows now. Untick anything that looks fake, then restore.</div>${list}</details>`;
   }
-  // admin clicks: approve, reject, reset (two taps), remove from the Leaderboard tab (two taps)
+  // admin clicks: restore old scores; remove from the Leaderboard tab (two taps)
   document.addEventListener("click", (e) => {
+    const r = e.target.closest && e.target.closest("[data-screstore]");
+    if (r && adminOn) return scRestore();
     const b = e.target.closest && e.target.closest("[data-scok],[data-scno],[data-screset],[data-lbrm]");
     if (!b || !adminOn) return;
     const two = b.dataset.lbrm ? "rm:" + b.dataset.lbrm : b.dataset.screset ? "reset:" + $("#scResetSel").value : "";
@@ -8559,16 +8556,264 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const [pid, k] = String(b.dataset.scok || b.dataset.scno || b.dataset.lbrm).split("|");
     scAdmin(b.dataset.scok ? "ok" : b.dataset.scno ? "no" : "rm", pid, k);
   });
-  // ceilings save on change
+  // recovery: tick / untick a score
   document.addEventListener("change", (e) => {
     const el = e.target;
-    if (!el || !el.dataset || !el.dataset.cap || !adminOn) return;
-    const v = Math.round(+el.value);
-    if (!(v > 0)) return (el.value = scCap(el.dataset.cap));
-    state.settings.caps = Object.assign({}, state.settings.caps || {}, { [el.dataset.cap]: v });
-    persist();
-    toast(`✓ Ceiling saved: ${v.toLocaleString()}`);
+    if (!el || !el.dataset || !el.dataset.scrc || !adminOn) return;
+    if (el.checked) scRcOff.delete(el.dataset.scrc);
+    else scRcOff.add(el.dataset.scrc);
+    const b = $("#smod [data-screstore]"),
+      n = scCandidates().filter((c) => !scRcOff.has(c.id)).length;
+    if (b) (b.textContent = `🛟 RESTORE ${n} SCORE${n === 1 ? "" : "S"}`), (b.disabled = !n);
   });
+
+  /* ---- za: scores just stick, and old ones can be put back -----------------
+     Every ceiling is 4 × its game's highest possible score (scCapMax), written
+     into the file's settings by the first admin app on za (scAfter), and any
+     score still waiting from before is approved then too. The rules' timing
+     check still refuses impossible scores; admins remove fakes with ✕.
+     Recovery: each device keeps the best score it has ever seen per character
+     and slot (localStorage xpq_lbold_<file>, from its saved copy at start-up
+     and every scores update). A player's device that remembers scores higher
+     than the board's sends them in its own data/p~<pid> document as item lbr
+     { e: [{ p, k, s, t, n, x }] }. Admins see everything found (their own
+     device, everyone's lbr, leftover pre-move items in data/, won Office Trail
+     runs) in Admin settings → Leaderboard and restore what they tick.
+     Removed scores are remembered in settings.scRm ("pid|slot" → score), so a
+     removed fake is never offered again.  */
+  const scRcOff = new Set(); // recovery rows the admin unticked
+  let scStashC = null, // this device's remembered bests (cached)
+    scUpBusy = false,
+    scRcTold = false;
+  const scStashKey = () => "xpq_lbold_" + (SAVE ? SAVE.ls : "");
+  function scStashRead() {
+    if (scStashC && scStashC.key === scStashKey()) return scStashC.v;
+    let v = {};
+    try {
+      v = JSON.parse(localStorage.getItem(scStashKey()) || "{}") || {};
+    } catch (e) {}
+    scStashC = { key: scStashKey(), v };
+    return v;
+  }
+  /** Keep the higher of what's remembered and E ({ "pid|slot": [score, ms, name, extra] }). */
+  function scStashAdd(E) {
+    if (!SAVE) return;
+    const S = Object.assign({}, scStashRead());
+    let ch = false;
+    Object.keys(E || {}).forEach((id) => {
+      if (!S[id] || E[id][0] > S[id][0]) (S[id] = E[id]), (ch = true);
+    });
+    if (!ch) return;
+    scStashC = { key: scStashKey(), v: S };
+    try {
+      localStorage.setItem(scStashKey(), JSON.stringify(S));
+    } catch (e) {}
+  }
+  /** A state's leaderboard lists (old or new layout) as { "pid|slot": [score, ms, name, extra] }. */
+  function scEntries(s) {
+    const out = {},
+      add = (pid, k, sc, t, n, x) => {
+        const p = scParse(k);
+        if (!pid || !p || !(sc > 0) || sc > SCG[p.g].max) return;
+        sc = Math.round(sc);
+        const id = pid + "|" + k;
+        if (!out[id] || sc > out[id][0]) out[id] = [sc, tsMs(t), String(n || "").slice(0, 40), x || null];
+      };
+    if (!s || typeof s !== "object") return out;
+    (s.dashScores || []).forEach((e) => e && add(e.pid, e.slot || scKey("dash", DASH_DIFF[e.diff] ? e.diff : "normal"), e.score, e.ts, e.name));
+    (s.flapScores || []).forEach((e) => e && add(e.pid, e.slot || scKey("flap", flapDiffOf(e)), e.score, e.ts, e.name));
+    (s.typeScores || []).forEach((e) => e && add(e.pid, e.slot || scKey("kw", kwDiffOf(e)), e.score, e.ts, e.name, e.wpm != null ? { wpm: e.wpm, acc: e.acc, secs: e.secs } : null));
+    (s.trailTop || []).forEach((e) => e && add(e.pid || e.by, e.slot || scKey("trail", e.role), e.score, e.ts, e.name, { team: e.team || [], day: e.day || 0 }));
+    (s.trailRuns || [])
+      .filter((r) => r && r.won && r.score > 0 && "late" in r)
+      .forEach((r) => {
+        const pid = r.by || (r.pids || [])[0];
+        add(pid, scKey("trail", TRAIL_ROLES.some((x) => x.id === r.role) ? r.role : "mgr"), r.score, r.ts, scName(s, pid), { team: r.team || [], day: r.day || 0 });
+      });
+    return out;
+  }
+  /** What the scores documents hold now, in the same shape. */
+  function scCacheEntries() {
+    const out = {};
+    Object.keys(scCache).forEach((pid) => {
+      const d = scCache[pid] || {};
+      Object.keys(d).forEach((k) => {
+        const v = d[k];
+        if (scParse(k) && v && v.s > 0) out[pid + "|" + k] = [v.s, tsMs(v.t), String(v.n || ""), v.x || null];
+      });
+    });
+    return out;
+  }
+  /** Old ds:/fs:/ts: items still sitting in data/ from before the move. */
+  function scLeftovers() {
+    const s = { dashScores: [], flapScores: [], typeScores: [], players: state.players };
+    Object.keys(fbCache || {}).forEach((p) => {
+      const items = fbCache[p] || {},
+        own = /^data\/p~/.test(p) ? acOwner(p) : null,
+        m = /^data\/(dashScores|flapScores|typeScores)$/.exec(p);
+      Object.keys(items).forEach((k) => {
+        const v = items[k];
+        if (!v || typeof v !== "object") return;
+        if (m) return s[m[1]].push(v);
+        const c = AC_KEYS[k.slice(0, 2)];
+        if (own && k[2] === ":" && s[c]) s[c].push(Object.assign({}, v, { pid: own }));
+      });
+    });
+    return scEntries(s);
+  }
+  const scOnBoard = (id) => {
+    const i = id.indexOf("|");
+    return ((scCache[id.slice(0, i)] || {})[id.slice(i + 1)] || {}).s || 0;
+  };
+  /** Could this remembered score go back on the board? (current character, higher than the board, not a removed one) */
+  const scWanted = (id, sc) => {
+    const i = id.indexOf("|"),
+      pid = id.slice(0, i),
+      p = scParse(id.slice(i + 1)),
+      rm = (state.settings.scRm || {})[id] || 0;
+    return !!p && sc > 0 && sc <= SCG[p.g].max && state.players.some((x) => x.id === pid) && sc > scOnBoard(id) && !(rm && sc <= rm);
+  };
+  /** Admins: everything found that could go back, best per character and slot. */
+  function scCandidates() {
+    if (!scV2() || !scLoaded || !state) return [];
+    const best = {},
+      put = (E, src) =>
+        Object.keys(E || {}).forEach((id) => {
+          const e = E[id];
+          if (Array.isArray(e) && scWanted(id, +e[0]) && (!best[id] || +e[0] > best[id].e[0])) best[id] = { e: [+e[0], +e[1] || 0, e[2] || "", e[3] || null], src };
+        });
+    put(scStashRead(), "this device");
+    put(scLeftovers(), "old saved data");
+    put(scEntries({ trailRuns: state.trailRuns, players: state.players }), "Office Trail run history");
+    Object.keys(state.lbrec || {}).forEach((pid) => {
+      const E = {};
+      (((state.lbrec || {})[pid] || {}).e || []).forEach((a) => a && a.p && a.k && (E[a.p + "|" + a.k] = [+a.s, +a.t || 0, String(a.n || ""), a.x || null]));
+      put(E, scName(state, pid) + "’s device");
+    });
+    return Object.keys(best)
+      .map((id) => {
+        const i = id.indexOf("|"),
+          e = best[id].e;
+        return { id, pid: id.slice(0, i), k: id.slice(i + 1), s: e[0], t: e[1], n: e[2], x: e[3], src: best[id].src };
+      })
+      .sort((a, b) => a.k.localeCompare(b.k) || b.s - a.s);
+  }
+  /** After each scores update: admins finish the za switch-over; players report old scores. */
+  function scAfter() {
+    if (!scV2() || !fbReady || !scLoaded) return;
+    if (adminOn) {
+      scUpgrade();
+      if (!scRcTold && scCandidates().length) {
+        scRcTold = true;
+        setTimeout(() => {
+          const n = scCandidates().length; // counted when shown: teammates' reports keep arriving
+          if (n) toast(`🛟 OLD SCORES FOUND<br>${n} score${n === 1 ? "" : "s"} can go back on the leaderboard: Admin settings → Leaderboard.`);
+        }, 2500);
+      }
+      return;
+    }
+    scReport();
+  }
+  /** Admins: ceilings up to 4 × the highest possible score; anything still waiting goes on the board. */
+  async function scUpgrade() {
+    if (scUpBusy) return;
+    const caps = Object.assign({}, state.settings.caps || {}),
+      low = scSlots().filter((k) => !(+caps[k] >= scCapMax(k))),
+      wait = Object.keys(scCache).filter((pid) => Object.keys(scCache[pid] || {}).some((k) => scParse(k) && ((scCache[pid] || {})[k] || {}).q > 0));
+    if (!low.length && !wait.length) return;
+    scUpBusy = true;
+    try {
+      if (low.length) {
+        low.forEach((k) => (caps[k] = scCapMax(k)));
+        state.settings.caps = caps;
+        persist();
+      }
+      if (wait.length) {
+        const FV = firebase.firestore.FieldValue,
+          batch = fb.db.batch();
+        wait.forEach((pid) => {
+          const doc = {};
+          Object.keys(scCache[pid] || {}).forEach((k) => {
+            const v = scCache[pid][k];
+            if (!scParse(k) || !v || !(v.q > 0)) return;
+            const up = v.q > (v.s || 0),
+              x = up ? v.qx : v.x;
+            const when = tsMs(up ? v.qt : v.t);
+            doc[k] = { s: up ? v.q : v.s, t: when > 0 ? firebase.firestore.Timestamp.fromMillis(when) : FV.serverTimestamp(), x: x ? fbClean(x) : FV.delete(), n: String(v.n || scName(state, pid)).slice(0, 40), q: FV.delete(), qt: FV.delete(), qx: FV.delete() };
+          });
+          batch.set(fb.root.collection("scores").doc(pid), doc, { merge: true });
+        });
+        await batch.commit();
+      }
+    } catch (e) {
+      setStatus("Couldn’t update the leaderboard settings: " + acErrText(e));
+    }
+    scUpBusy = false;
+  }
+  /** Players: send the scores this device remembers that the board is missing (or take them back once they're on it). */
+  function scReport() {
+    const mine = myPid();
+    if (!mine || !state.players.some((p) => p.id === mine)) return;
+    const S = scStashRead(),
+      list = Object.keys(S)
+        .filter((id) => Array.isArray(S[id]) && scWanted(id, +S[id][0]))
+        .sort((a, b) => S[b][0] - S[a][0])
+        .slice(0, 300)
+        .map((id) => {
+          const i = id.indexOf("|"),
+            e = S[id],
+            o = { p: id.slice(0, i), k: id.slice(i + 1), s: +e[0], t: +e[1] || 0, n: String(e[2] || "") };
+          if (e[3] && typeof e[3] === "object") o.x = e[3];
+          return o;
+        }),
+      cur = ((state.lbrec || {})[mine] || {}).e || [];
+    if (fbStable(cur) === fbStable(fbClean(list))) return;
+    state.lbrec = Object.assign({}, state.lbrec || {});
+    if (list.length) state.lbrec[mine] = { e: fbClean(list) };
+    else delete state.lbrec[mine];
+    persist();
+  }
+  /** Admins: put the ticked scores back. */
+  async function scRestore() {
+    if (!adminOn || !scV2()) return;
+    const C = scCandidates().filter((c) => !scRcOff.has(c.id));
+    if (!C.length) return;
+    const FV = firebase.firestore.FieldValue,
+      TS = firebase.firestore.Timestamp,
+      by = {};
+    C.forEach((c) => {
+      (by[c.pid] = by[c.pid] || {})[c.k] = { s: c.s, t: c.t > 0 ? TS.fromMillis(c.t) : FV.serverTimestamp(), n: String(c.n || scName(state, c.pid)).slice(0, 40), x: c.x ? fbClean(c.x) : FV.delete() };
+    });
+    try {
+      const batch = fb.db.batch();
+      Object.keys(by).forEach((pid) => batch.set(fb.root.collection("scores").doc(pid), by[pid], { merge: true }));
+      await batch.commit();
+    } catch (e) {
+      return toast("Couldn’t restore the scores<br>" + acErrText(e));
+    }
+    Object.keys(by).forEach((pid) => {
+      scCache[pid] = Object.assign({}, scCache[pid] || {});
+      Object.keys(by[pid]).forEach((k) => {
+        const c = C.find((x) => x.pid === pid && x.k === k);
+        scCache[pid][k] = Object.assign({}, scCache[pid][k] || {}, { s: c.s, t: c.t || Date.now(), n: by[pid][k].n, x: c.x || undefined });
+      });
+    });
+    // unticked ones were judged fake: never offer them again
+    const skip = scCandidates().filter((c) => scRcOff.has(c.id));
+    if (skip.length) {
+      const rm = Object.assign({}, state.settings.scRm || {});
+      skip.forEach((c) => (rm[c.id] = Math.max(rm[c.id] || 0, c.s)));
+      state.settings.scRm = rm;
+    }
+    scRcOff.clear();
+    // the reports did their job: take them out of everyone's documents
+    if (Object.keys(state.lbrec || {}).length) state.lbrec = {};
+    persist();
+    toast(`🛟 ${C.length} SCORE${C.length === 1 ? "" : "S"} RESTORED`);
+    scFill(state);
+    scRefresh();
+    if ($("#smod").classList.contains("open")) drawSettings();
+  }
 
   /* ==== 18d. THE OFFICE (profile scene) =====================================
      Every profile shows its player in their own office: a square pixel-art
