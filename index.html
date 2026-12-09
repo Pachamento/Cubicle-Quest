@@ -889,6 +889,22 @@ body.locked { overflow: hidden }
   .mod .box { max-width: 760px }
 }
 
+/* Version y: privacy policy (#ppmod) and deleting your account or data (#delmod) */
+#delmod { z-index: 63 }
+#ppmod { z-index: 64 } /* above the sign-in screen and the delete box (it links here) */
+#ppmod .box { max-width: 720px; border-left-width: 4px }
+#ppbox p { line-height: 1.4; margin: 0 0 8px }
+.pph { font-size: 10px; color: var(--gold); margin: 18px 0 6px; line-height: 1.5 }
+.ppl { margin: 0 0 8px; padding-left: 22px; line-height: 1.4 }
+.ppl li { margin: 0 0 6px }
+#ppbox a, #delbox a, #gate a[data-privacy] { color: var(--gold) }
+#delmod .box { max-width: 480px; margin: 10vh auto 0; border-left: 10px solid #e5484d }
+#delbox p { line-height: 1.4 }
+#delbox .row2 { gap: 8px; margin-top: 14px }
+button.dangerbtn { background: #e5484d; color: #fff }
+.dwarn { color: #e5484d }
+.sdel { margin: 18px 0 0; padding: 16px 0 2px; border-top: 2px dashed var(--hl); text-align: center }
+
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
   .bub.d { display: none }
@@ -1079,6 +1095,8 @@ body.locked { overflow: hidden }
 <div class="mod" id="gmod"><div class="box" id="gbox"></div></div>    <!-- games menu -->
 <div class="mod" id="amod" role="alertdialog" aria-modal="true" aria-labelledby="amsg"><div class="box" id="abox"></div></div> <!-- "Get back to work." -->
 <div class="mod" id="pwmod" role="dialog" aria-modal="true" aria-labelledby="pwmsg"><div class="box" id="pwbox"></div></div> <!-- admin password for EDIT -->
+<div class="mod" id="ppmod" role="dialog" aria-modal="true" aria-label="Privacy policy"><div class="box" id="ppbox"></div></div> <!-- privacy policy -->
+<div class="mod" id="delmod" role="alertdialog" aria-modal="true" aria-label="Delete my account and data"><div class="box" id="delbox"></div></div> <!-- delete my account / data -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div class="mod" id="dmod" role="dialog" aria-modal="true"><div class="box" id="dbox"></div></div> <!-- incoming challenge (sign-in version) -->
@@ -1207,7 +1225,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 x";
+  const APP_VERSION = "2026-12-07 y";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1247,6 +1265,15 @@ body.locked { overflow: hidden }
     },
     window.CUBICLE_QUEST_FIREBASE || {},
   );
+  /* ==== PRIVACY POLICY SETTINGS ===========================================
+     Shown in the privacy policy (Settings → PRIVACY POLICY, and the link on
+     the sign-in screen). Empty = the policy names "the people who run this
+     site" and sends questions to each team's admins.
+     by       who runs this copy, e.g. "Jane Smith" or "Acme Co."
+     contact  an email address for privacy questions and deletion requests
+     updated  the date the policy text last changed                          */
+  // TODO before Google Play: fill in `contact` (Play requires a contact for privacy and deletion requests).
+  const PRIVACY = { by: "", contact: "", updated: "December 9, 2026" };
 
   /* ==== ACCOUNTS (sign-in version; Firebase only) ========================
      With a Firebase config filled in, everyone signs in with an email and a
@@ -3390,7 +3417,7 @@ body.locked { overflow: hidden }
     s.log.forEach((e) => put("log/" + fbMonth(e.ts) + (e.by ? "~" + e.by : ""), e.id, e));
     s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts) + (x.pid && !x.ann ? "~" + x.pid : ""), x.id, x));
     s.comments.forEach((x) => put("data/comments-" + fbMonth(x.ts) + (x.pid ? "~" + x.pid : ""), x.id, x));
-    s.battles.forEach((b) => put("battles/" + fbMonth(b.ts) + (b.r ? "~" + b.w : ""), b.id, b)); // challenges: the winner's document
+    s.battles.forEach((b) => put("battles/" + fbMonth(b.ts) + (b.bot ? "~" + b.a : b.r ? "~" + b.w : ""), b.id, b)); // challenges: the winner's document; bot battles: the challenger's
     (s.likes || []).forEach((x) => put("data/p~" + x.pid, "lk:" + x.t, { t: x.t, ts: x.ts || 0 }));
     return L;
   }
@@ -3606,6 +3633,10 @@ body.locked { overflow: hidden }
     const s = fbState();
     if (!s) return;
     state = s;
+    if (ACC) {
+      presKeyEnsure();
+      presStart(); // moves the dots if the save file's private dots key just arrived
+    }
     clearTimeout(remoteT);
     remoteT = setTimeout(remoteDraw, 150);
   }
@@ -3661,6 +3692,10 @@ body.locked { overflow: hidden }
     if (moved) toast(`🔒 ${esc(fileName(SAVE.i).toUpperCase())} IS READY<br>Your team’s data now lives in this password-protected file.`);
     else if (!remote && !ACC) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Settings → Admin settings → Backup → Import.`);
     render();
+    if (ACC) {
+      presKeyEnsure(); // first admin on version y: the private dots key
+      presStart();
+    }
   }
   /** One document from Firebase (or the offline cache) into fbCache. */
   function fbTake(g, doc) {
@@ -4027,7 +4062,7 @@ body.locked { overflow: hidden }
           <label class="px lab" for="gatePw">PASSWORD FOR <span class="gname">${esc(fileName(gatePick).toUpperCase())}</span></label>
           <div class="row2" style="flex-wrap:nowrap;margin:0"><input id="gatePw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px" id="gateGo">UNLOCK</button></div>
           <div class="px gerr" role="alert">${err || ""}</div></div>`
-      }<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION}</div></div>`;
+      }<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION} · <a href="#" data-privacy="1">Privacy policy</a></div></div>`;
     const pw = $("#gatePw");
     if (pw) pw.focus();
   }
@@ -4232,7 +4267,7 @@ body.locked { overflow: hidden }
     else if (acView === "join") h = who + acJoinHtml() + err;
     else if (acView === "upgrade") h = who + acUpHtml() + err;
     else if (acView === "newfile") h = who + acNewHtml() + err;
-    $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE QUEST ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION}</div></div>`;
+    $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE QUEST ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION} · <a href="#" data-privacy="1">Privacy policy</a></div></div>`;
     $$("#gate input").forEach((i) => i.id in acKeep && (i.value = acKeep[i.id]));
     const f = $$("#gate input").find((i) => !i.value && i.type !== "checkbox");
     if (f) f.focus();
@@ -4312,7 +4347,7 @@ body.locked { overflow: hidden }
         if (acLink) acLinkShow();
         acAuth().onAuthStateChanged((u) => {
           if (SAVE) {
-            if (!u) location.reload(); // signed out in another tab
+            if (!u && !(del && del.step >= 3)) location.reload(); // signed out in another tab (not while deleting this account)
             return;
           }
           if (!acLink) acAuthNext(u); // an email link is handled first
@@ -4998,6 +5033,7 @@ body.locked { overflow: hidden }
     fb.db.doc(`files/${SAVE.id}/members/${me.uid}`).onSnapshot(
       (s) => {
         const m = s.exists ? s.data() : null;
+        if (!m && del.step >= 3) return; // deleting this account: the membership goes on purpose
         if (!m && !me.boss) {
           try {
             sessionStorage.setItem("xpq_aclist", "1");
@@ -5009,7 +5045,10 @@ body.locked { overflow: hidden }
         me.role = m ? m.role || "player" : "";
         me.pids = m ? (m.pids || []).slice() : [];
         adminOn = me.boss || me.role === "admin";
-        if (adminOn) acWatchAdmin();
+        if (adminOn) {
+          acWatchAdmin();
+          presKeyEnsure();
+        }
         duelStart();
         if (was !== adminOn + "|" + me.pids.join()) {
           render();
@@ -5050,6 +5089,7 @@ body.locked { overflow: hidden }
           },
           () => {},
         ),
+      goneWatch(), // people who deleted their accounts: finish their clean-up
     ];
   }
   const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
@@ -5148,7 +5188,7 @@ body.locked { overflow: hidden }
           u
             ? `<button class="ghost px tiny" data-acunlink="${p.id}"${sure("u" + p.id)}>${acSure === "u" + p.id ? "TAP AGAIN" : "UNLINK"}</button>`
             : `<button class="ghost px tiny" data-acmine="${p.id}">THIS IS ME</button> <button class="ghost px tiny" data-acnpc="${p.id}">${p.npc ? "LET PEOPLE CLAIM" : "🤖 ADMIN-MANAGED"}</button>`
-        }</span></div>`;
+        } <button class="${p.bot ? "px" : "ghost px"} tiny" data-acbot="${p.id}" title="Always online; battles against it are instant luck rolls">${p.bot ? "🎲 BOT: ON" : "🎲 BOT"}</button></span></div>`;
       })
       .join("");
     const free = state.players.filter((p) => !o[p.id]);
@@ -5170,7 +5210,7 @@ body.locked { overflow: hidden }
 <div class="sub" style="margin:4px 0 8px">${acInfo.code ? `New people join with <b>${esc(acInfo.code)}</b>. Changing it stops new requests; nobody already in is affected.` : "No join code yet. Set one so people can ask to join."}</div>
 <div class="px lab">CHARACTERS</div>${chars}
 <div class="px lab">ACCOUNTS</div>${accts || '<div class="sub" style="margin:2px 0 8px">None yet.</div>'}
-<div class="sub" style="margin:6px 0">One character per person; ＋ CHARACTER makes an exception. REMOVE takes away access (the XP they gave stays). 🤖 ADMIN-MANAGED keeps a character, like a bot, off the claim list.</div>${
+<div class="sub" style="margin:6px 0">One character per person; ＋ CHARACTER makes an exception. REMOVE takes away access (the XP they gave stays). 🤖 ADMIN-MANAGED keeps a character, like a bot, off the claim list. 🎲 BOT makes a character always online; battling it is an instant 🎲 LUCK roll, no waiting for anyone to accept.</div>${
       me.boss && acInfo.oldSlug
         ? `<div class="px lab">OLD DATA COPY</div><button class="ghost px tiny" data-acdelold="1"${sure("old")}>${acSure === "old" ? "TAP AGAIN: DELETES IT FOR GOOD" : "🗑 DELETE OLD DATA COPY"}</button><div class="sub" style="margin:4px 0 6px">The password-protected copy from before the upgrade, kept so you can go back. Delete it once everyone has claimed their character.</div>`
         : ""
@@ -5244,6 +5284,15 @@ body.locked { overflow: hidden }
         .set({ email: me.email, pids: firebase.firestore.FieldValue.arrayUnion(d.acmine), role: (m && m.role) || "admin", ts: Date.now() }, { merge: true })
         .then(() => toast("✓ Linked to you"))
         .catch(acFail);
+    }
+    if (d.acbot) {
+      const p = state.players.find((x) => x.id === d.acbot);
+      if (!p) return;
+      if (p.bot) delete p.bot;
+      else p.bot = true;
+      persist();
+      render();
+      return drawSettings();
     }
     if (d.acnpc) {
       const p = state.players.find((x) => x.id === d.acnpc);
@@ -7054,6 +7103,7 @@ ${ACC ? "" : '<div class="row2" style="justify-content:flex-start;margin-top:10p
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
 <div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
     $("#sbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
+<div class="row2" style="justify-content:flex-start;margin:0 0 10px"><button class="ghost px tiny" data-privacy="1">📄 PRIVACY POLICY</button></div>
 ${ACC && SAVE ? acAccountHtml() : SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(curName())}</b></div>` : ""}
 <div class="px lab">THEME (${ACC ? "THIS DEVICE" : "SAVED FOR THE WHOLE TEAM"})</div><div class="pick">${THEMES.map((t) => `<span class="chip${skinNow() === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
 <div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
@@ -7061,7 +7111,8 @@ ${ACC && SAVE ? acAccountHtml() : SAVE ? `<div class="sub" style="margin:0 0 6px
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
 ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
-<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>`;
+<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>
+<div class="sdel"><button class="px dangerbtn" data-delacct="1">🗑 ${ACC ? "DELETE MY ACCOUNT AND DATA" : "DELETE MY DATA ON THIS DEVICE"}</button></div>`;
   }
   /** Message under the BACKUP buttons in Admin settings. */
   const bmsg = (h) => {
@@ -7082,6 +7133,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
       $("#smod").classList.remove("open");
       return;
     }
+    if (t.dataset.delacct) return openDelete();
     if (t.dataset.th && ACC) {
       // sign-in version: each device picks its own theme
       myTheme = t.dataset.th;
@@ -7294,6 +7346,441 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
     zoomT = setTimeout(applyZoom, 150);
   });
   applyZoom();
+
+  /* ==== 17b. PRIVACY POLICY & DELETING YOUR DATA ===========================
+     PRIVACY POLICY: Settings (top) and the sign-in screen open #ppmod. The
+     text depends on how this copy runs: sign-in version (Firebase), a Claude
+     page (shared storage), or a downloaded file (this browser only).
+     DELETE: the red button at the bottom of Settings opens #delmod: what
+     happens → "are you sure" (type DELETE, and the password in the sign-in
+     version) → delete → done.
+     Sign-in version, for each save file the account is in (needs the rules
+     from version y on, checked first; nothing is touched under older rules):
+       join request deleted → the person's own data/ documents emptied (p~,
+       buffs~, posts-…~, comments-…~; emptied rather than deleted so
+       changes-only devices see it) → scores/<pid> and their challenges
+       deleted → gone/<pid> tombstones for the admins (while still a member)
+       → membership deleted. An admin leaving the open file does the team's
+       clean-up right away instead of leaving tombstones.
+       Then users/<uid>, clock/<uid>, the sign-in account, and this device's
+       copies (localStorage, the Firestore offline cache).
+     The rest happens in an admin's app (goneSweep, admins only): XP they were
+     given, battles they were in and buffs on them are removed; XP they gave
+     stays but its note becomes "XP from a former teammate"; their name is
+     taken out of teammates' Office Trail runs; empty documents, their
+     battle records and the tombstone are deleted, and sync/rules.ep tells
+     every device to download the file in full once (LIGHT SYNC).            */
+  const ppHost = () => {
+    const h = location.hostname || "";
+    return /github\.io$/i.test(h) ? "GitHub Pages (GitHub, Inc.)" : /\.web\.app$|\.firebaseapp\.com$/i.test(h) ? "Firebase Hosting (Google)" : h ? "The web host of " + h : "";
+  };
+  const ppWho = () => (PRIVACY.by ? esc(PRIVACY.by) : "The people who run this site");
+  const ppContact = (fallback) => (PRIVACY.contact ? `<a href="mailto:${qa(PRIVACY.contact)}">${esc(PRIVACY.contact)}</a>` : fallback);
+  const ppSec = (t, body) => `<h3 class="px pph">${t}</h3>${body}`;
+  const ppList = (items) => `<ul class="ppl">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  /** The privacy policy as HTML (wording depends on how this copy runs). */
+  function privacyHtml() {
+    const head = `<div class="row2"><h2 class="px" style="margin:0">📄 PRIVACY POLICY</h2><button class="ghost px" data-ppclose="1" aria-label="Close">✕</button></div><div class="sub" style="margin:0 0 10px">Cubicle Quest · last updated ${esc(PRIVACY.updated)}</div>`;
+    if (!ACC) {
+      const claude = !!dbDoc;
+      return (
+        head +
+        ppSec(
+          "THE SHORT VERSION",
+          ppList([
+            "This copy of Cubicle Quest has no accounts and doesn’t collect email addresses.",
+            "Nothing is sold or shared. There are no ads, no analytics and no tracking cookies.",
+            "Everything that’s saved is listed below.",
+          ]),
+        ) +
+        ppSec(
+          "WHERE THE TEAM’S DATA IS SAVED",
+          `<p>${
+            claude
+              ? "This copy runs as a page on claude.ai. Everything the team enters is saved in that page’s shared storage, which Anthropic runs. Anyone the page is shared with can see and change it."
+              : "This copy saves everything in this browser only, plus any backup files someone exports."
+          }</p>`,
+        ) +
+        ppSec(
+          "WHAT IS SAVED",
+          ppList([
+            "Save file names, and for each character: name, title, motto, skills, avatar or an uploaded photo (shrunk to 128 × 128), colors, office design and guild.",
+            "XP and the notes typed with it, buffs, battles, game scores, Office Trail runs, Breakroom posts, comments and likes, and Graveyard headstones.",
+            "Passwords are never saved: the save-file and admin passwords are only checked against a one-way code.",
+            "On this device: your settings and a copy of the team’s data, so the app opens quickly.",
+          ]),
+        ) +
+        ppSec("SERVICES", `<p>Google Fonts delivers the lettering, so Google sees your IP address and browser type when the page loads.${claude ? " Claude (Anthropic) hosts the page and its shared storage." : ""}</p>`) +
+        ppSec(
+          "DELETING DATA",
+          `<p>Settings → <b>DELETE MY DATA ON THIS DEVICE</b> (at the bottom) removes everything this browser saved. A character and its data are removed by an admin: open the profile → ADMIN → DELETE PLAYER.</p>`,
+        ) +
+        ppSec("CONTACT", `<p>${ppContact(claude ? "Ask the person who shared this page with you." : "Ask whoever gave you this file.")}</p>`) +
+        `<div style="text-align:right;margin-top:14px"><button class="px" data-ppclose="1">CLOSE</button></div>`
+      );
+    }
+    const host = ppHost();
+    return (
+      head +
+      ppSec(
+        "THE SHORT VERSION",
+        ppList([
+          "Cubicle Quest is a private team game. Each team has its own save file, and you only see one after entering its join code and being approved by its admin.",
+          "Nothing is sold, rented or shared with advertisers. There are no ads, no analytics and no tracking cookies.",
+          "Only what the game needs is collected, and all of it is listed below.",
+          "You can delete your account and data at any time: Settings → <b>DELETE MY ACCOUNT AND DATA</b>, at the bottom.",
+        ]),
+      ) +
+      ppSec(
+        "WHO RUNS IT",
+        `<p>${ppWho()} run${PRIVACY.by ? "s" : ""} this copy of Cubicle Quest. Each save file’s admins manage that save file. Questions: ${ppContact("ask your save file’s admin")}.</p>`,
+      ) +
+      ppSec(
+        "WHAT IS COLLECTED, AND WHY",
+        ppList([
+          "<b>Your account:</b> your email address and password, to sign you in, confirm your email and reset your password. The password you type goes straight to Google Firebase Authentication, which checks it; Cubicle Quest never stores it. Firebase also records when the account was made and when it last signed in.",
+          "<b>Your memberships:</b> which save files you’re in or asked to join, your role (player or admin) and which characters are yours, so only the right people get in.",
+          "<b>Your character:</b> name, title, motto, skills, avatar or a photo you upload (shrunk to a small 128 × 128 picture), colors, office design and guild.",
+          "<b>Your activity:</b> XP you give and receive and the notes typed with it, buffs, battles and challenges, game scores (for Keyboard Warriors also typing speed and accuracy), Office Trail runs, Breakroom posts, comments and likes, and Graveyard headstones.",
+          "<b>Online status:</b> whether you’re online, away, playing a game or in a battle (the colored dots), with the time. It’s erased automatically when you close the app.",
+          "<b>A clock check:</b> a time from Firebase’s clock, kept under your account, so battle and buff limits can’t be dodged by changing your computer’s clock.",
+          "<b>On your device only:</b> your settings (theme, sounds, display size and similar), your email if you tick “Remember my email”, and an offline copy of your save file so the app opens quickly. These stay on that device until you delete your account or clear the browser’s data for this site.",
+          "<b>Not collected:</b> your location, contacts, phone number or anything else from your device.",
+        ]),
+      ) +
+      ppSec(
+        "WHO CAN SEE IT",
+        ppList([
+          "Everyone in your save file sees your character, profile and activity. Nobody outside it can: security rules on Google’s servers block every read from outside.",
+          "Someone who has your save file’s join code can see the save file’s name and its list of character names and avatars (so they can pick theirs) before an admin lets them in, and nothing else.",
+          "Your save file’s admins also see the email addresses of members and of people asking to join. They can change or remove anything in the save file, and export a backup copy of it to their own device.",
+          "Other players never see your email address.",
+          "The site’s owners can open every save file, to keep the service running and to help with problems.",
+        ]),
+      ) +
+      ppSec(
+        "SERVICES THAT HANDLE IT",
+        ppList(
+          [
+            "<b>Google Firebase</b> (Authentication, Cloud Firestore, Realtime Database) stores the data above on Google’s servers and sends the email-confirmation and password-reset emails. Google handles it under the Firebase terms and Google’s privacy policy.",
+            host ? `<b>${esc(host)}</b> delivers the web page. Like any web host it keeps standard access logs (IP address, time, browser) for security.` : "",
+            "<b>Google Fonts</b>, and the networks that deliver the Firebase code (Google’s and jsDelivr’s), send files to your browser, so they see your IP address and browser type.",
+            "No ad networks, analytics or tracking cookies are used.",
+          ].filter(Boolean),
+        ),
+      ) +
+      ppSec(
+        "HOW LONG IT’S KEPT",
+        ppList([
+          "Until you delete your account, or an admin removes your character.",
+          "Online status: until you close the app.",
+          "Deleted data can stay in Google’s backup systems for up to about 6 months before it’s erased for good.",
+          "Backups that admins exported stay on their devices until they delete them.",
+        ]),
+      ) +
+      ppSec(
+        "DELETING YOUR ACCOUNT AND DATA",
+        `<p>Settings → <b>DELETE MY ACCOUNT AND DATA</b>, at the very bottom. It asks twice, then for your password. Straight away it deletes:</p>` +
+          ppList([
+            "your sign-in account and email address",
+            "your memberships and join requests, in every save file",
+            "your characters: names, profiles, photos, office designs and the guilds you made",
+            "your Breakroom posts, comments and likes, your game scores and runs, the buffs you gave and your challenges",
+            "your online status and clock entry",
+            "everything Cubicle Quest saved on that device",
+          ]) +
+          `<p>The rest happens the next time an admin of each save file opens Cubicle Quest: XP you were given and battles you were in are removed, your name is taken out of teammates’ Office Trail runs, and the XP you gave teammates stays on their totals with your notes replaced by “XP from a former teammate”.</p>
+<p>Not deleted: things other people wrote that mention you, announcements you posted as an admin, Graveyard headstones and backups admins exported earlier. Ask that person or an admin to remove them.</p>
+<p>Can’t sign in? ${PRIVACY.contact ? "Email " + ppContact("") + " and your account and data will be deleted for you." : "Ask your save file’s admin: they can remove your character, and they’ll ask the site’s owners to delete your sign-in account."}</p>`,
+      ) +
+      ppSec("AGE", "<p>Cubicle Quest is a workplace tool for adults. It isn’t meant for anyone under 18.</p>") +
+      ppSec("SECURITY", "<p>Accounts need a confirmed email address. Security rules on Google’s servers check every read and write, and everything travels encrypted (HTTPS).</p>") +
+      ppSec("CHANGES", "<p>When this policy changes, the date at the top changes too.</p>") +
+      `<div style="text-align:right;margin-top:14px"><button class="px" data-ppclose="1">CLOSE</button></div>`
+    );
+  }
+  function openPrivacy() {
+    $("#ppbox").innerHTML = privacyHtml();
+    $("#ppmod").classList.add("open");
+    $("#ppmod").scrollTop = 0;
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-privacy],[data-ppclose]") : null;
+    if (e.target.id === "ppmod" || (t && t.dataset.ppclose)) return $("#ppmod").classList.remove("open");
+    if (t && t.dataset.privacy) {
+      e.preventDefault();
+      openPrivacy();
+    }
+  });
+
+  /* ---- DELETE MY ACCOUNT AND DATA ---- */
+  let del = { step: 1, err: "", busy: "" };
+  const DEL_WORD = "DELETE";
+  function openDelete() {
+    del = { step: 1, err: "", busy: "" };
+    drawDelete();
+    $("#delmod").classList.add("open");
+  }
+  function drawDelete() {
+    const red = (label, act, dis) => `<button class="px dangerbtn" data-del="${act}"${dis ? " disabled" : ""}>${label}</button>`,
+      cancel = `<button class="ghost px" data-del="cancel">CANCEL</button>`;
+    let h = "";
+    if (del.step === 1)
+      h = ACC
+        ? `<h2 class="px">🗑 DELETE YOUR ACCOUNT AND DATA?</h2>
+<p>This deletes your sign-in account (${esc(me.email || "")}), your memberships in every save file, your characters and profiles, your posts, comments and likes, your game scores, the buffs you gave, your challenges and what Cubicle Quest saved on this device.</p>
+<p>XP you gave teammates stays on their totals, shown as “XP from a former teammate”. The full list is in the <a href="#" data-privacy="1">privacy policy</a>.</p>
+<p class="dwarn">This can’t be undone. Close Cubicle Quest on your other devices first.</p>
+<div class="row2" style="justify-content:flex-end">${cancel}${red("YES, CONTINUE", "next")}</div>`
+        : `<h2 class="px">🗑 DELETE YOUR DATA ON THIS DEVICE?</h2>
+<p>This copy has no accounts. This removes everything this browser saved for Cubicle Quest: settings, high scores and its copy of the team’s data${dbDoc ? "" : " (for a downloaded copy that’s the only copy, so export a backup first if the team needs it)"}.</p>
+<p>Characters and team data are removed by an admin: open the profile → ADMIN → DELETE PLAYER.</p>
+<p class="dwarn">This can’t be undone.</p>
+<div class="row2" style="justify-content:flex-end">${cancel}${red("YES, CONTINUE", "next")}</div>`;
+    else if (del.step === 2)
+      h = `<h2 class="px">⚠ ARE YOU SURE?</h2>
+<p>${ACC ? "Your account and data will be deleted for good." : "This browser’s Cubicle Quest data will be deleted for good."} Type <b>${DEL_WORD}</b> to confirm${ACC ? ", and your password" : ""}.</p>
+<label class="px lab" for="delWord">TYPE ${DEL_WORD}</label><input id="delWord" autocomplete="off" spellcheck="false" style="width:100%;margin:0 0 8px;text-transform:uppercase">
+${ACC ? `<label class="px lab" for="delPw">YOUR PASSWORD</label><input id="delPw" type="password" autocomplete="current-password" style="width:100%;margin:0 0 8px">` : ""}
+${del.err ? `<div class="gerr">${del.err}</div>` : ""}
+<div class="row2" style="justify-content:flex-end">${cancel}${red(ACC ? "DELETE MY ACCOUNT" : "DELETE MY DATA", "go", true)}</div>`;
+    else if (del.step === 3) h = `<h2 class="px">🗑 DELETING…</h2><p class="px lab" style="line-height:1.8">${del.busy || "PLEASE WAIT"}</p><p class="sub">Keep this page open until it’s done.</p>`;
+    else if (del.step === 4)
+      h = ACC
+        ? `<h2 class="px">✓ YOUR ACCOUNT AND DATA WERE DELETED</h2><p>Your sign-in account, memberships, characters and everything listed in the privacy policy are gone. The rest of the clean-up happens the next time an admin of each save file opens Cubicle Quest.</p><p class="sub">Google erases deleted data from its backups within about 6 months.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`
+        : `<h2 class="px">✓ THIS DEVICE’S DATA WAS DELETED</h2><p>Everything this browser saved for Cubicle Quest is gone.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`;
+    else if (del.step === 5) h = `<h2 class="px">⚠ NOTHING WAS DELETED</h2><p>${del.err}</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="cancel">OK</button></div>`;
+    else if (del.step === 6)
+      h = `<h2 class="px">⚠ DELETING STOPPED PART WAY</h2><p>${del.err}</p><p>Your account still exists, so you can try again now. Anything already deleted stays deleted.</p><div class="row2" style="justify-content:flex-end"><button class="ghost px" data-del="cancel">CLOSE</button>${red("TRY AGAIN", "retry")}</div>`;
+    $("#delbox").innerHTML = h;
+    const w = $("#delWord");
+    if (w) w.focus();
+  }
+  function delReady() {
+    const ok = (($("#delWord") || {}).value || "").trim().toUpperCase() === DEL_WORD && (!ACC || !!(($("#delPw") || {}).value || ""));
+    const b = $('#delbox [data-del="go"]');
+    if (b) b.disabled = !ok;
+    return ok;
+  }
+  $("#delmod").addEventListener("input", delReady);
+  $("#delmod").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && del.step === 2 && delReady()) delGo();
+  });
+  $("#delmod").addEventListener("click", (e) => {
+    const a = e.target.dataset && e.target.dataset.del;
+    if (!a || e.target.disabled) return;
+    if (a === "cancel") return $("#delmod").classList.remove("open");
+    if (a === "next") {
+      del.step = 2;
+      return drawDelete();
+    }
+    if (a === "go") return delGo();
+    if (a === "retry") {
+      del.step = 2;
+      del.err = "";
+      return drawDelete();
+    }
+    if (a === "done") {
+      delDrop();
+      return location.reload();
+    }
+  });
+  const delBusy = (t) => {
+    del.busy = t;
+    if (del.step === 3) drawDelete();
+  };
+  /** Remove everything this browser saved for Cubicle Quest (settings, copies, offline cache). */
+  const delDrop = () =>
+    [localStorage, sessionStorage].forEach((st) => {
+      try {
+        Object.keys(st)
+          .filter((k) => /^xpq/.test(k))
+          .forEach((k) => st.removeItem(k));
+      } catch (e) {}
+    });
+  async function delWipeDevice() {
+    syncStamp = false; // no more sync markers from this page
+    clearTimeout(syncMarkT);
+    delDrop();
+    window.addEventListener("pagehide", delDrop); // anything a timer writes before the page goes
+    if (window.firebase && firebase.firestore && ACC)
+      try {
+        const db = firebase.firestore();
+        await db.terminate();
+        await db.clearPersistence();
+      } catch (e) {} // another tab still has it open: the browser keeps that copy until the site's data is cleared
+  }
+  async function delGo() {
+    if (!delReady()) return;
+    const pw = ($("#delPw") || {}).value || "";
+    del.step = 3;
+    del.err = "";
+    delBusy("CHECKING…");
+    if (!ACC) {
+      await delWipeDevice();
+      del.step = 4;
+      return drawDelete();
+    }
+    let started = false;
+    try {
+      started = await acDeleteAccount(pw, () => (started = true));
+      del.step = 4;
+    } catch (e) {
+      const c = String((e && e.code) || "");
+      if (/invalid-credential|wrong-password|invalid-login|missing-password/.test(c)) {
+        del.step = 2;
+        del.err = "THAT PASSWORD ISN’T RIGHT";
+      } else if (e && e.rules) {
+        del.step = 5;
+        del.err = "This site’s database rules are older than this version of the app, so accounts can’t be deleted yet. Ask the site’s owner to publish the latest Firestore rules.";
+      } else if (!started) {
+        del.step = 5;
+        del.err = "Couldn’t start: " + esc(acErrText(e) || e.message || String(e)) + ". Check the connection and try again.";
+      } else {
+        del.step = 6;
+        del.err = "Something went wrong: " + esc(acErrText(e) || e.message || String(e)) + ".";
+      }
+    }
+    drawDelete();
+  }
+  /**
+   * Sign-in version: delete this account and its data (see the section comment).
+   * onStart() is called once the first thing is about to be deleted.
+   */
+  async function acDeleteAccount(pw, onStart) {
+    const auth = acAuth(),
+      u = auth.currentUser,
+      db = fb.db,
+      FV = firebase.firestore.FieldValue;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); // Firebase asks for a fresh sign-in first
+    // the rules from version y on allow the deleting; older ones refuse this read, before anything changes
+    try {
+      await fb.root.collection("gone").doc("_rules").get({ source: "server" });
+    } catch (e) {
+      if (e && e.code === "permission-denied") throw Object.assign(new Error("old rules"), { rules: true });
+      throw e;
+    }
+    const ud = await db.collection("users").doc(me.uid).get(),
+      files = [...new Set([SAVE.id].concat(((ud.exists && ud.data()) || {}).files || []))];
+    onStart();
+    for (let i = 0; i < files.length; i++) {
+      delBusy(`SAVE FILE ${i + 1} OF ${files.length}…`);
+      await acDeleteFromFile(files[i]);
+    }
+    delBusy("YOUR ACCOUNT…");
+    await db.collection("clock").doc(me.uid).delete();
+    await db.collection("users").doc(me.uid).delete();
+    await u.delete();
+    delBusy("THIS DEVICE…");
+    await delWipeDevice();
+    return true;
+  }
+  /** One save file: the person's documents, scores, challenges, tombstones, join request, membership. */
+  async function acDeleteFromFile(f) {
+    const root = fb.db.collection("files").doc(f),
+      FV = firebase.firestore.FieldValue,
+      here = SAVE && f === SAVE.id;
+    await root.collection("claims").doc(me.uid).delete();
+    const ms = await root.collection("members").doc(me.uid).get();
+    if (!ms.exists) return;
+    const pids = (ms.data() || {}).pids || [],
+      stamp = (await syncProbe(root)).ok,
+      own = (id) => {
+        const m = /^(p|buffs|posts-\d{4}-\d{2}|comments-\d{4}-\d{2})~(.+)$/.exec(id);
+        return !!m && pids.indexOf(m[2]) >= 0;
+      },
+      sweepNow = here && adminOn; // an admin leaving the open save file: do the team's clean-up now too
+    if (sweepNow && pids.length) goneSweep(pids, true);
+    const docs = await root.collection("data").get();
+    for (const d of docs.docs)
+      if (own(d.id)) {
+        const mf = ["items"];
+        await d.ref.set(syncStampIt({ items: {} }, mf, stamp), { mergeFields: mf }); // emptied first: every device sees that
+        if (here) fbCache["data/" + d.id] = {};
+      }
+    for (const pid of pids) await root.collection("scores").doc(pid).delete();
+    for (const k of ["a", "b"])
+      for (let i = 0; i < pids.length; i += 10) {
+        const q = await root.collection("duels").where(k, "in", pids.slice(i, i + 10)).get();
+        for (const d of q.docs) await d.ref.delete();
+      }
+    if (sweepNow) await goneTidy(root, pids);
+    else for (const pid of pids) await root.collection("gone").doc(pid).set({ t: FV.serverTimestamp() }); // for the admins (needs the membership, so before it goes)
+    if (here) await presStop();
+    await root.collection("members").doc(me.uid).delete();
+  }
+  /**
+   * Admins: finish the clean-up for people who deleted their accounts (files/<f>/gone/<pid>).
+   * now = this admin is deleting their own account (acDeleteFromFile tidies up itself).
+   */
+  let goneSeen = "";
+  function goneSweep(list, now) {
+    const gone = (list || []).filter((x) => x && x !== "_rules");
+    if (!ACC || !adminOn || !fbReady || !gone.length) return;
+    const has = (id) => gone.indexOf(id) >= 0;
+    state.players = state.players.filter((p) => !has(p.id));
+    state.log = state.log.filter((e) => !has(e.pid));
+    state.log.forEach((e) => {
+      if (has(e.by) && e.text !== "XP from a former teammate") e.text = "XP from a former teammate";
+    });
+    state.buffs = state.buffs.filter((b) => !has(b.pid) && !has(b.by));
+    state.guilds = state.guilds.filter((g) => !has(g.by));
+    state.guilds.forEach((g) => (g.members = (g.members || []).filter((m) => !has(m))));
+    state.battles = state.battles.filter((b) => !has(b.a) && !has(b.b));
+    state.posts = state.posts.filter((x) => !has(x.pid));
+    state.comments = state.comments.filter((x) => !has(x.pid));
+    state.likes = (state.likes || []).filter((x) => !has(x.pid));
+    state.trailRuns = state.trailRuns.filter((r) => !has(r.by));
+    state.trailFallen = state.trailFallen.filter((r) => !has(r.by));
+    state.trailRuns.forEach((r) =>
+      (r.pids || []).forEach((id, i) => {
+        if (!has(id)) return;
+        const old = (r.team || [])[i];
+        if (r.team) r.team[i] = "Former teammate";
+        r.pids[i] = null;
+        state.trailFallen.forEach((x) => x.ts === r.ts && x.name === old && (x.name = "Former teammate"));
+      }),
+    );
+    persist();
+    render();
+    if (!now) setTimeout(() => goneTidy(fb.root, gone).catch(() => {}), 1500); // after the saves above
+  }
+  /**
+   * Delete what's left of their documents (emptied data/, their battle records) and
+   * their scores and tombstones. Deleted documents don't reach devices that only ask for
+   * changes, so the rebuild mark tells every device to download the file in full once.
+   */
+  async function goneTidy(root, pids) {
+    const FV = firebase.firestore.FieldValue;
+    let n = 0;
+    for (const pid of pids) {
+      await root.collection("scores").doc(pid).delete();
+      for (const p of Object.keys(fbCache)) {
+        const g = p.split("/")[0];
+        if (p.split("~")[1] !== pid || !(g === "battles" || (g === "data" && !Object.keys(fbCache[p] || {}).length))) continue;
+        await fbDoc(p).delete();
+        delete fbCache[p];
+        n++;
+      }
+      await root.collection("gone").doc(pid).delete();
+    }
+    if (n && syncStamp) await root.collection("sync").doc("rules").set({ ep: FV.serverTimestamp() }, { merge: true });
+  }
+  /** Admins listen for tombstones (started with the other admin listeners). */
+  function goneWatch() {
+    return fb.root.collection("gone").onSnapshot(
+      (q) => {
+        const ids = [];
+        q.forEach((d) => ids.push(d.id));
+        const sig = ids.sort().join(",");
+        if (!sig || sig === goneSeen) return;
+        goneSeen = sig;
+        const go = () => (fbReady ? goneSweep(ids) : setTimeout(go, 1000));
+        go();
+      },
+      () => {},
+    );
+  }
 
   /* ==== 18. BATTLE ======================================================= */
 
@@ -8426,6 +8913,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   const dnOn = () => state.settings.dnOn !== false,
     dnMul = () => Math.min(5, Math.max(1, +state.settings.dnMul || 2)),
     plOf = (id) => state.players.find((p) => p.id === id),
+    isBot = (id) => !!(ACC && (plOf(id) || {}).bot), // 🎲 BOT (Players and accounts): always online, battles are instant luck rolls
     nmOf = (id) => esc((plOf(id) || { name: "?" }).name),
     dSide = (d) => (owns(d.a) ? "A" : owns(d.b) ? "B" : ""),
     dMine = (d) => (dSide(d) === "A" ? d.a : d.b),
@@ -8631,18 +9119,19 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     dMissed = []; // who challenged me while I was playing a game
   const PTAB = Math.random().toString(36).slice(2, 12), // this page load (a duplicated tab gets its own)
     PRES_T = { on: "Online", away: "Away (app open in the background)", game: "Playing a game", duel: "In a battle" },
-    presRed = (pid) => pres[pid] === "game" || pres[pid] === "duel",
-    presBusyText = (pid) => (pres[pid] === "game" ? `🎮 ${nmOf(pid)} is playing a game right now` : `⚔ ${nmOf(pid)} is in a battle right now`);
+    presOf = (pid) => (state.players.some((p) => p.id === pid && p.bot) ? "on" : pres[pid] || ""), // bots are always online
+    presRed = (pid) => presOf(pid) === "game" || presOf(pid) === "duel",
+    presBusyText = (pid) => (presOf(pid) === "game" ? `🎮 ${nmOf(pid)} is playing a game right now` : `⚔ ${nmOf(pid)} is in a battle right now`);
   /** The status dot next to a name (hidden until that person is online). */
   function presDot(pid) {
     if (!ACC) return "";
-    const s = pres[pid] || "";
+    const s = presOf(pid);
     return `<i class="pdot ${s}" data-pres="${pid}"${s ? ` title="${PRES_T[s]}" aria-label="${PRES_T[s]}"` : ""}></i>`;
   }
   /** Update every dot on the screen in place (no redraw, so games aren't disturbed). */
   function presPaint() {
     document.querySelectorAll("[data-pres]").forEach((el) => {
-      const s = pres[el.dataset.pres] || "";
+      const s = presOf(el.dataset.pres);
       if (el.className === "pdot " + s) return;
       el.className = "pdot " + s;
       if (s) {
@@ -8669,10 +9158,25 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         throw new Error("no database SDK");
       })());
   }
+  /**
+   * The dots' address: presence/<file>-<key>. The key is a random code in the
+   * save file's settings (settings.pk), which only its members can read, so
+   * nobody outside the file can find its dots. The first admin to open the file
+   * on version y makes it; until then the old address presence/<file> is used.
+   */
+  const presRoom = () => (state && state.settings && state.settings.pk ? SAVE.id + "-" + state.settings.pk : SAVE.id);
+  function presKeyEnsure() {
+    if (!ACC || !adminOn || !fbReady || !state || !state.settings || state.settings.pk) return;
+    const a = new Uint32Array(4);
+    crypto.getRandomValues(a);
+    state.settings.pk = Array.from(a, (x) => x.toString(36)).join("").slice(0, 24);
+    persist();
+  }
   /** Start (or move) the online dots for this save file and account. */
   async function presStart() {
     if (!ACC || !fb || !me.uid) return;
-    const key = SAVE.id + "|" + me.uid;
+    const room = presRoom(),
+      key = room + "|" + me.uid;
     if (key === presKey) return;
     presStop();
     presKey = key;
@@ -8694,7 +9198,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       return presFail("couldn’t start");
     }
     if (presKey !== key) return;
-    presBase = rtdb.ref("presence/" + SAVE.id);
+    presBase = rtdb.ref("presence/" + room);
     presMine = presBase.child(me.uid + "/" + PTAB);
     presBase.on(
       "value",
@@ -8742,7 +9246,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     return m.remove().catch(() => {});
   }
   /** What this tab is doing right now. */
-  const presStatus = () => (dBusy() ? "duel" : gameOpen() ? "game" : document.hidden ? "away" : "on");
+  const presStatus = () => (dBusy() || (botFight && !botFight.done) ? "duel" : gameOpen() ? "game" : document.hidden ? "away" : "on");
   /** Every 2 seconds (and on tab switches): write this tab's status when it changes. */
   function presBeat() {
     const g = gameOpen();
@@ -9013,7 +9517,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       srvSync();
       return toast("⏳ Checking the time with Firebase…<br>Try again in a moment.");
     }
-    if (dBusy()) return toast("Finish your current battle first");
+    if (dBusy() || (botFight && !botFight.done)) return toast("Finish your current battle first");
+    if (isBot(B.id)) return botBattle(A, B);
     if (presRed(B.id)) return toast(presBusyText(B.id));
     const over = overLimit(A, B);
     if (over) {
@@ -9034,7 +9539,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const A = plOf(d.a),
       B = plOf(d.b),
       busy = dBusy();
-    if (busy && busy.id !== id) return toast("Finish your current battle first");
+    if ((busy && busy.id !== id) || (botFight && !botFight.done)) return toast("Finish your current battle first");
     if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) {
       surprise();
       return dDecline(id);
@@ -9070,6 +9575,121 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const sec = mySecret(id, side, st.rk, pick);
     dWrite(id, side, { [st.rk]: { c: commitOf(sec.s, sec.p, id, st.rk) } });
     sfx("xp");
+  }
+
+  /* ---------- battles against a 🎲 BOT ----------
+     A character with bot: true (Admin settings → Players and accounts) is
+     always online and never gets a challenge pop-up: battling it is an
+     instant d20 roll on the challenger's device (luck only, no double or
+     nothing), with the same dice rules as the arena. Only the challenger's
+     battle limits apply. The record goes in the challenger's own document
+     (battles/<YYYY-MM>~<challenger>, bot: true, win or lose; the rules check
+     the opponent is a bot and the dice match the winner), and the challenger
+     writes both XP lines: theirs, and the bot's (shown "from" them).        */
+  let botFight = null; // { id, a, b, t, rolls, done, msg }
+  function botBattle(A, B) {
+    const over = overLimit(A, A); // the bot itself has no limits
+    if (over) return backToWork(over);
+    dLast = "";
+    botFight = { id: uid(), a: A.id, b: B.id, t: srvNow(), rolls: rollBattle(A, B), done: false, msg: "" };
+    dSig = "";
+    duelRender();
+  }
+  function botArenaHtml() {
+    const F = botFight,
+      A = plOf(F.a),
+      B = plOf(F.b),
+      last = F.rolls[F.rolls.length - 1],
+      fighter = (P, dieId, face, cls, sideCls) =>
+        `<div class="fighter ${sideCls}"><div class="fav"><div class="fi" style="background:${P ? avBg(P) : "var(--hl)"}">${P ? avHtml(P, "battle") : "?"}</div></div><div class="fn">${P ? esc(P.name) : "?"}${
+          P && owns(P.id) ? youTag(P.id) : ""
+        }</div><div class="d20${cls}" id="${dieId}"${P ? dieSt(P) : ""}>${face}</div></div>`;
+    const done = F.done,
+      aw = last[0] > last[1];
+    return {
+      sig: "bot|" + F.id + "|" + done + "|" + F.msg,
+      html: `<div class="box"><div class="row2"><h2 class="px" style="margin:0">⚔ ${DMODES.d20} · VS A BOT</h2>${done ? '<button class="ghost px tiny" data-botclose="1">CLOSE</button>' : ""}</div>
+<div class="arena">${fighter(A, "dA", done ? last[0] : "?", done ? (aw ? " win" : " lose") : "", "l")}<div class="px">VS</div>${fighter(B, "dB", done ? last[1] : "?", done ? (aw ? " lose" : " win") : "", "r")}</div>
+<div id="bres" class="px dmsg">${done ? F.msg : "ROLLING…"}</div></div>`,
+    };
+  }
+  /** Spin the dice once, then save the result. */
+  function botAnimate() {
+    const F = botFight;
+    if (!F || F.started) return;
+    const dA = $("#battle #dA"),
+      dB = $("#battle #dB");
+    if (!dA || !dB) return;
+    F.started = true;
+    dAnim = "bot";
+    playRolls(
+      dA,
+      dB,
+      F.rolls,
+      (t) => {
+        const r = $("#battle #bres");
+        if (r) r.textContent = t;
+      },
+      () => {
+        dAnim = null;
+        botFinish(F);
+      },
+    );
+  }
+  async function botFinish(F) {
+    const s = state.settings,
+      bx = s.bxp !== false,
+      last = F.rolls[F.rolls.length - 1],
+      ra = last[0],
+      rb = last[1],
+      won = ra > rb,
+      T = F.t,
+      win = xpNum(s.bWin, 20),
+      loss = xpNum(s.bLoss, 5),
+      rec = { id: F.id, ts: T, a: F.a, b: F.b, ra, rb, w: won ? F.a : F.b, mode: "d20", bot: true };
+    if (!bx) rec.nl = 1;
+    const doc = fbMonth(T) + "~" + F.a,
+      p = "battles/" + doc,
+      mf = [new firebase.firestore.FieldPath("items", F.id), "last"];
+    try {
+      await fb.root.collection("battles").doc(doc).set(syncStampIt({ items: { [F.id]: fbClean(rec) }, last: F.id }, mf, undefined, p), { mergeFields: mf });
+    } catch (e) {
+      F.done = true;
+      F.msg = "That battle couldn’t be saved" + (e && e.code === "permission-denied" ? " (the database rules may need updating)" : "") + ". " + esc(acErrText(e) || "");
+      if (e && e.code === "permission-denied") syncRecheck();
+      dSig = "";
+      return duelRender();
+    }
+    fbCache[p] = Object.assign({}, fbCache[p] || {}, { [F.id]: fbClean(rec) });
+    if (!state.battles.some((b) => b.id === F.id)) state.battles.push(rec);
+    let mine = 0;
+    if (bx) {
+      const line = (pid, other, myWin, v1, v2) => {
+        const m = mult(pid, T),
+          pts = Math.round((myWin ? win : loss) * m),
+          lid = F.id + "_" + pid;
+        if (pts && !state.log.some((e) => e.id === lid))
+          state.log.push({
+            id: lid,
+            ts: myWin ? T : T + 1,
+            pid,
+            by: F.a,
+            text: `⚔ Battle ${myWin ? "win" : "loss"} vs ${(plOf(other) || { name: "?" }).name} (${v1}-${v2}) · 🎲 Luck` + (m !== 1 ? ` [×${m} buff]` : ""),
+            pts,
+          });
+        return pts;
+      };
+      mine = line(F.a, F.b, won, ra, rb);
+      line(F.b, F.a, !won, rb, ra);
+    }
+    dLast = `${won ? "🏆 You beat" : "⚔ You lost to"} ${nmOf(F.b)} (${ra}–${rb})${bx ? ` · +${mine} XP` : ""}`;
+    F.msg = (won ? "YOU WIN!" : nmOf(F.b).toUpperCase() + " WINS!") + (bx ? ` +${mine} XP` : "");
+    F.done = true;
+    sfx(won ? "level" : "oof");
+    persist();
+    render();
+    dSig = "";
+    duelRender();
   }
 
   /* ---------- the incoming challenge pop-up ---------- */
@@ -9126,11 +9746,16 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const chips = others
       .map((p) => `<span class="chip${p.id === dsel.b ? " on" : ""}${presRed(p.id) ? " dbusy" : ""}" data-dopp="${p.id}">${presDot(p.id)}${miniHtml(p)} ${esc(p.name)}</span>`)
       .join("");
-    const win = xpNum(s.bWin, 20),
+    const bot = !!dsel.b && isBot(dsel.b),
+      win = xpNum(s.bWin, 20),
       rules = [
-        dsel.mode === "rps" ? "You each pick in secret and press BATTLE. Ties throw again." : "You each press ROLL. Higher roll wins; ties re-roll.",
+        bot
+          ? `🎲 ${nmOf(dsel.b)} is a bot: always online, luck only. Press BATTLE and you both roll a d20 straight away. Higher roll wins; ties re-roll.`
+          : dsel.mode === "rps"
+            ? "You each pick in secret and press BATTLE. Ties throw again."
+            : "You each press ROLL. Higher roll wins; ties re-roll.",
         s.bxp !== false ? `Winner +${win} XP. Loser +${xpNum(s.bLoss, 5)} XP.` : "Battle XP is off.",
-        dnOn() && s.bxp !== false ? `After a win: double or nothing for +${Math.round(win * dnMul())}, or the other side’s comeback.` : "",
+        dnOn() && s.bxp !== false && !bot ? `After a win: double or nothing for +${Math.round(win * dnMul())}, or the other side’s comeback.` : "",
         limitText().trim(),
       ]
         .filter(Boolean)
@@ -9139,12 +9764,18 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       ? `<div class="dwait"><span class="px">⏳ WAITING FOR ${nmOf(out.b).toUpperCase()} · <span class="dcount" data-until="${t0ms(out) + 120000}"></span></span><button class="ghost px tiny" data-dcancel="${out.id}">CANCEL</button></div>`
       : "";
     return {
-      sig: "form|" + (out ? out.id : "") + "|" + dsel.b + dsel.mode + "|" + others.map((p) => p.id + p.name + (pres[p.id] || "")).join() + presOk + "|" + dLast + "|" + state.battles.length + "|" + JSON.stringify(battlesLeft(me1)),
+      sig: "form|" + (out ? out.id : "") + "|" + dsel.b + dsel.mode + (bot ? "bot" : "") + "|" + others.map((p) => p.id + p.name + presOf(p.id)).join() + presOk + "|" + dLast + "|" + state.battles.length + "|" + JSON.stringify(battlesLeft(me1)),
       html: `<div class="box"><h2 class="px">⚔ BATTLE A TEAMMATE</h2>${dLast ? `<div class="dlast">${dLast}</div>` : ""}${pending}
 <div class="px lab">OPPONENT</div><div class="pick">${chips || '<span class="sub">No teammates yet.</span>'}</div>${
         presOk === "ok" ? `<div class="sub dleg"><i class="pdot on"></i>online<i class="pdot away"></i>away<i class="pdot game"></i>playing a game or battling</div>` : ""
       }
-<div class="dmode"><div class="px lab">MODE</div><div class="pick">${Object.keys(DMODES).map((k) => `<span class="chip${dsel.mode === k ? " on" : ""}" data-dmode="${k}" title="${DMODE_SUB[k]}">${DMODES[k]}</span>`).join("")}</div></div>
+<div class="dmode"><div class="px lab">MODE</div><div class="pick">${
+        bot
+          ? `<span class="chip on" title="${DMODE_SUB.d20}">${DMODES.d20}</span>`
+          : Object.keys(DMODES)
+              .map((k) => `<span class="chip${dsel.mode === k ? " on" : ""}" data-dmode="${k}" title="${DMODE_SUB[k]}">${DMODES[k]}</span>`)
+              .join("")
+      }</div></div>
 <div style="text-align:center;margin-top:12px"><button class="px" id="btnChal"${dsel.b && !out && !presRed(dsel.b) ? "" : " disabled"}>⚔ BATTLE</button></div>
 <div class="sub" style="text-align:center;margin:8px 0 0">${rules}</div><div style="text-align:center">${leftHtml(me1)}</div></div>`,
     };
@@ -9242,13 +9873,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       return;
     }
     const act = dActive(),
-      v = act && act.st === "go" ? dArenaHtml(act) : dFormHtml(act);
+      v = botFight ? botArenaHtml() : act && act.st === "go" ? dArenaHtml(act) : dFormHtml(act);
     if (v.sig !== dSig) {
       dSig = v.sig;
       el.innerHTML = v.html + `<div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${dRecentHtml()}</div>`;
     }
     dCounts();
-    if (act && act.st === "go") dAnimate(act);
+    if (botFight) botAnimate();
+    else if (act && act.st === "go") dAnimate(act);
   }
   /** Countdowns and "waiting" timers, updated every second without a redraw. */
   function dCounts() {
@@ -9313,6 +9945,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     }
     if ((el = q("data-dmode"))) return (dsel.mode = el.dataset.dmode), duelRender();
     if (t.id === "btnChal") return dChallenge();
+    if (q("data-botclose")) {
+      botFight = null;
+      return duelRender();
+    }
     if ((el = q("data-dcancel"))) return dRef(el.dataset.dcancel).set({ st: "off" }, { merge: true }).catch(() => {});
     if ((el = q("data-drps"))) {
       const d = dActive();
