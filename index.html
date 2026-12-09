@@ -1207,7 +1207,7 @@ body.locked { overflow: hidden }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 w";
+  const APP_VERSION = "2026-12-07 x";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1277,6 +1277,10 @@ body.locked { overflow: hidden }
          log/<YYYY-MM>~<pid>   quest log lines that person gave (added only, never changed)
          log/<YYYY-MM>         lines from before sign-in, and from admins without a character
          battles/<YYYY-MM>     admins (battles come back as challenges)
+         sync/rules            readable only under the rules from version x on (the app
+                               checks for it); { ep } = an owner rebuilt the file
+       With those rules, every write to data/, log/ and battles/ also sets
+       u = Firebase's time of the write (see LIGHT SYNC).
      The rest of the app still sees one `state`: acStateFrom() builds it
      from these documents and acLayout() splits it back up. A guild's
      members are stored on each character (pl.guild) and rebuilt on load. */
@@ -3222,7 +3226,29 @@ body.locked { overflow: hidden }
        `state` whenever a teammate saves, then render().
      - Firestore's offline cache keeps changes made without a connection
        and sends them automatically when the connection returns; the status
-       line under the title says which state you're in.                    */
+       line under the title says which state you're in.
+
+     LIGHT SYNC (sign-in version, with the rules from app version x on)
+     - A save file gains documents every month (quest log, posts, comments
+       and battles are filed by month), so downloading all of them on every
+       open would cost more reads each month until the free daily limit runs
+       out. Instead every write to data/, log/ and battles/ carries
+       u = Firebase's time of that write (the rules insist on it), and a
+       device that already has the file in its offline cache only asks for
+       the documents changed since its last visit (u > last seen − 10 min).
+       Reads per open stay roughly flat however long the team uses the app.
+     - Each open first reads files/<f>/sync/rules: the new rules allow it,
+       older rules refuse it. Refused = "classic" sync exactly as before (no
+       stamps, full listeners), so the app and the rules can be updated in
+       either order. A refused write re-checks, and switches over by itself.
+     - A full download is used instead when: this device has no marker for
+       the file (first open, or classic until now), the offline cache has
+       fewer documents than last time (browser cleared it), 7 days passed
+       since the last full one, or an owner rebuilt the file (sync/rules.ep).
+     - The app never deletes documents in these collections (only items
+       inside them), so changes-only listeners miss nothing; the weekly full
+       download is a safety net. Marker per file and account in localStorage
+       xpq_sync_<file>_<uid> = { v, t, n: docs per collection, full, ep }.  */
 
   const FB_SDK = "10.14.1"; // pinned Firebase JS SDK version (compat build)
   const FB_GROUPS = ["data", "log", "battles"]; // the collections we listen to
@@ -3231,6 +3257,15 @@ body.locked { overflow: hidden }
   let fbOffline = false, // last snapshot came from the offline cache
     fbPending = 0; // saves sent but not yet confirmed by the server
   const fbCache = {}; // "data/players" → { id: item }, mirrors the server
+  const SYNC_SLACK = 600000, // ask again for anything changed in the 10 minutes before the last change seen
+    SYNC_FULL = 7 * 86400000; // full download at least weekly per device
+  let syncStamp = false, // the new rules are live for this file: every write carries u
+    syncFull = 0, // when this device last did a full download of this file (its clock)
+    syncEp = 0, // the file's rebuild mark (sync/rules.ep) at that full download
+    syncLive = new Set(), // collections that have had a reply from the server this session
+    syncMarkT = 0,
+    syncChecking = false;
+  const fbU = {}; // "log/2026-12~p1" → that document's u (ms), from the server
 
   /** Load one script tag. */
   const fbScript = (src) =>
@@ -3465,19 +3500,20 @@ body.locked { overflow: hidden }
           const ch = added.slice(i, i + 25),
             d = {};
           ch.forEach((k) => (d[k] = c[k] = want[k]));
-          acSet(ref, { items: d, new: ch }, ch.map((k) => new FP("items", k)).concat(["new"]));
+          acSet(ref, { items: d, new: ch }, ch.map((k) => new FP("items", k)).concat(["new"]), p);
         }
         return;
       }
       fields.forEach((k) => (k in want ? (c[k] = want[k]) : delete c[k]));
       const extra = !adminOn && /^data\/buffs~/.test(p) && added.length ? { at: FV.serverTimestamp(), last: added[0] } : {};
-      acSet(ref, Object.assign({ items: data }, extra), fields.map((k) => new FP("items", k)).concat(Object.keys(extra)));
+      acSet(ref, Object.assign({ items: data }, extra), fields.map((k) => new FP("items", k)).concat(Object.keys(extra)), p);
     });
   }
   /** One document write; a refusal is shown in the status line and the listener puts the screen back. */
-  function acSet(ref, data, mergeFields) {
+  function acSet(ref, data, mergeFields, p) {
     fbPending++;
     fbStatus();
+    syncStampIt(data, mergeFields, undefined, p);
     ref
       .set(data, { mergeFields })
       .then(() => {
@@ -3487,6 +3523,7 @@ body.locked { overflow: hidden }
       .catch((e) => {
         fbPending--;
         setStatus("Firebase didn’t save the last change: " + (e.code === "permission-denied" ? "not allowed" : e.message));
+        if (e.code === "permission-denied") syncRecheck();
       });
   }
 
@@ -3625,24 +3662,155 @@ body.locked { overflow: hidden }
     else if (!remote && !ACC) toast(`📦 NEW SAVE FILE: ${esc(fileName(SAVE.i).toUpperCase())}<br>To bring in data, use Settings → Admin settings → Backup → Import.`);
     render();
   }
-  /** Listen to the three collections; the first snapshot from each completes the load. */
-  function fbListen() {
+  /** One document from Firebase (or the offline cache) into fbCache. */
+  function fbTake(g, doc) {
+    const p = g + "/" + doc.id,
+      dd = doc.data() || {};
+    fbCache[p] = Object.assign({}, dd.items || {});
+    if (dd.at && typeof dd.at.toMillis === "function") fbAt[p] = dd.at.toMillis();
+    if (dd.u && typeof dd.u.toMillis === "function") fbU[p] = dd.u.toMillis();
+    else if (!("u" in dd)) delete fbU[p]; // (u is null while our own write is on its way)
+  }
+  const syncKey = () => "xpq_sync_" + SAVE.id + "_" + ((me && me.uid) || "");
+  /**
+   * Which rules are live for a save file: { ok: new rules (stamps), ep: rebuild mark }.
+   * Offline: what this browser saw last time.
+   */
+  async function syncProbe(root) {
+    const k = "xpq_rules2_" + root.id;
+    try {
+      const d = await root.collection("sync").doc("rules").get({ source: "server" });
+      try {
+        localStorage.setItem(k, "1");
+      } catch (e) {}
+      const ep = d.exists ? (d.data() || {}).ep : 0;
+      return { ok: true, ep: ep && typeof ep.toMillis === "function" ? ep.toMillis() : +ep || 0 };
+    } catch (e) {
+      let was = false;
+      try {
+        if (e && e.code === "permission-denied") localStorage.setItem(k, "0");
+        else was = localStorage.getItem(k) === "1";
+      } catch (x) {}
+      return { ok: was, ep: 0, off: !(e && e.code === "permission-denied") };
+    }
+  }
+  /**
+   * Add u (Firebase's time) to a write when the new rules are live. Under older
+   * rules (classic) a stamp left on the document is removed instead: those rules
+   * only let players write documents that hold nothing but their items.
+   */
+  function syncStampIt(data, fields, on, p) {
+    const FV = firebase.firestore.FieldValue;
+    if (on === undefined ? syncStamp : on) data.u = FV.serverTimestamp();
+    else if (p && fbU[p] && fields) data.u = FV.delete();
+    else return data;
+    if (fields && fields.indexOf("u") < 0) fields.push("u");
+    return data;
+  }
+  /**
+   * Sign-in version: pick classic or changes-only loading, then listen.
+   * Changes-only needs the new rules, a marker from an earlier full download
+   * on this device, and an offline cache that still holds every document.
+   */
+  async function acSyncStart() {
+    const pr = await syncProbe(fb.root);
+    syncStamp = pr.ok;
+    let mk = null,
+      since = null;
+    try {
+      mk = JSON.parse(localStorage.getItem(syncKey()) || "null");
+      if (!syncStamp) localStorage.removeItem(syncKey()); // classic: no stamps, so the marker would go stale
+    } catch (e) {}
+    const now = Date.now();
+    if (syncStamp && mk && mk.v === 1 && mk.n && now - mk.full < SYNC_FULL && now >= mk.full && (pr.off || (mk.ep || 0) === pr.ep)) {
+      try {
+        const got = {};
+        let ok = true;
+        for (const g of FB_GROUPS) {
+          got[g] = await fb.root.collection(g).get({ source: "cache" });
+          if (got[g].size < (mk.n[g] || 0)) ok = false; // the browser dropped part of the cache
+        }
+        if (ok) {
+          FB_GROUPS.forEach((g) => got[g].forEach((d) => fbTake(g, d)));
+          since = Math.max(0, +mk.t || 0);
+          syncFull = mk.full;
+          syncEp = mk.ep || 0;
+        }
+      } catch (e) {
+        since = null;
+      }
+    }
+    if (since === null) {
+      FB_GROUPS.forEach((g) => Object.keys(fbCache).forEach((p) => p.indexOf(g + "/") === 0 && delete fbCache[p]));
+      syncFull = now;
+      syncEp = pr.ep;
+    }
+    window.__syncMode = !syncStamp ? "classic" : since === null ? "full" : "changes"; // for tests and support
+    fbListen(since);
+  }
+  /** Remember what this device has, for a changes-only open next time (after the server answered). */
+  function syncMark() {
+    if (!ACC || !syncStamp || !SAVE || syncLive.size < FB_GROUPS.length) return;
+    clearTimeout(syncMarkT);
+    syncMarkT = setTimeout(() => {
+      const n = {};
+      FB_GROUPS.forEach((g) => (n[g] = Object.keys(fbCache).filter((p) => p.indexOf(g + "/") === 0).length));
+      let top = 0;
+      Object.keys(fbU).forEach((p) => fbU[p] > top && (top = fbU[p]));
+      try {
+        localStorage.setItem(syncKey(), JSON.stringify({ v: 1, t: top ? top - SYNC_SLACK : 0, n, full: syncFull, ep: syncEp }));
+      } catch (e) {}
+    }, 1200);
+  }
+  /**
+   * A write was refused: maybe the rules just changed. New rules now live →
+   * stamp from here on (the listeners already have everything). Old rules
+   * back → reload, so the listeners download in full again.
+   */
+  function syncRecheck() {
+    if (!ACC || !fb || syncChecking) return;
+    syncChecking = true;
+    syncProbe(fb.root).then((pr) => {
+      syncChecking = false;
+      if (pr.off || pr.ok === syncStamp) return;
+      if (pr.ok && window.__syncMode === "classic") {
+        syncStamp = true;
+        syncFull = Date.now();
+        syncEp = pr.ep;
+        window.__syncMode = "full";
+        syncMark();
+        toast("🔄 CUBICLE QUEST WAS UPDATED<br>Your last change didn’t save. Please do it once more.");
+        return;
+      }
+      toast("🔄 CUBICLE QUEST WAS UPDATED<br>Reloading…");
+      setTimeout(() => location.reload(), 1800);
+    });
+  }
+  /**
+   * Listen to the three collections; the first snapshot from each completes the load.
+   * since (ms): only documents changed after that (the rest came from the offline cache).
+   */
+  function fbListen(since) {
     const seen = new Set();
-    FB_GROUPS.forEach((g) =>
-      fb.root.collection(g).onSnapshot(
+    FB_GROUPS.forEach((g) => {
+      const col = fb.root.collection(g),
+        q = since == null ? col : col.where("u", ">", firebase.firestore.Timestamp.fromMillis(since));
+      q.onSnapshot(
         { includeMetadataChanges: true },
         (snap) => {
           const changes = snap.docChanges();
           changes.forEach((ch) => {
             const p = g + "/" + ch.doc.id;
-            if (ch.type === "removed") delete fbCache[p];
-            else {
-              const dd = ch.doc.data() || {};
-              fbCache[p] = Object.assign({}, dd.items || {});
-              if (dd.at && typeof dd.at.toMillis === "function") fbAt[p] = dd.at.toMillis();
-            }
+            if (ch.type === "removed") {
+              delete fbCache[p];
+              delete fbU[p];
+            } else fbTake(g, ch.doc);
           });
           fbOffline = snap.metadata.fromCache;
+          if (!snap.metadata.fromCache && ACC) {
+            syncLive.add(g);
+            syncMark();
+          }
           if (!seen.has(g)) {
             seen.add(g);
             if (seen.size === FB_GROUPS.length) fbLoaded();
@@ -3655,8 +3823,8 @@ body.locked { overflow: hidden }
               (err.code === "permission-denied" ? "no permission to read this team’s data (check the security rules and sign-in)" : err.message) +
               " · saving in this browser only",
           ),
-      ),
-    );
+      );
+    });
   }
   /**
    * Sign in as set in FIREBASE.signIn: 'anonymous' (no login screen),
@@ -3689,6 +3857,10 @@ body.locked { overflow: hidden }
         await fbLoadSdk();
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE.config);
         const db = firebase.firestore();
+        try {
+          // keep the whole save file in the offline cache: changes-only loading (LIGHT SYNC) builds on it
+          if (ACC && firebase.firestore.CACHE_SIZE_UNLIMITED) db.settings({ cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED, merge: true });
+        } catch (e) {}
         try {
           await db.enablePersistence({ synchronizeTabs: true }); // offline cache (not available in private windows)
         } catch (e) {}
@@ -3725,7 +3897,8 @@ body.locked { overflow: hidden }
         await fbAuth();
         fb = { db, root: db.collection("teams").doc(SAVE.fbTeam) }; // this save file's own space
       }
-      fbListen();
+      if (ACC) acSyncStart();
+      else fbListen();
       if (ACC) scListen(); // protected leaderboard scores (their own collection)
       if (ACC) duelStart();
       srvStart();
@@ -4580,11 +4753,14 @@ body.locked { overflow: hidden }
     const mine = await root.collection("members").doc(me.uid).get();
     if (!(mine.data() || {}).pids) await root.collection("members").doc(me.uid).set({ pids: [] }, { merge: true });
     await db.collection("users").doc(me.uid).set({ email: me.email, files: firebase.firestore.FieldValue.arrayUnion(fid) }, { merge: true });
+    const stamp = (await syncProbe(root)).ok;
+    // documents were deleted: tell every device to download this file in full (LIGHT SYNC)
+    if (u.again && stamp) await root.collection("sync").doc("rules").set({ ep: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
     const L = acLayout(st),
       paths = Object.keys(L);
     for (let k = 0; k < paths.length; k += 200) {
       const b = db.batch();
-      paths.slice(k, k + 200).forEach((p) => b.set(root.collection(p.split("/")[0]).doc(p.split("/")[1]), { items: L[p] }));
+      paths.slice(k, k + 200).forEach((p) => b.set(root.collection(p.split("/")[0]).doc(p.split("/")[1]), syncStampIt({ items: L[p] }, null, stamp)));
       await b.commit();
       u.msg = `COPYING… ${Math.min(paths.length, k + 200)} / ${paths.length}`;
       acDraw();
@@ -4632,8 +4808,9 @@ body.locked { overflow: hidden }
     await root.collection("private").doc("info").set({ code });
     await db.collection("codes").doc(code).set({ file: fid, name, roster: {} });
     await db.collection("users").doc(me.uid).set({ email: me.email, files: firebase.firestore.FieldValue.arrayUnion(fid) }, { merge: true });
-    const L = acLayout(st);
-    for (const p of Object.keys(L)) await root.collection(p.split("/")[0]).doc(p.split("/")[1]).set({ items: L[p] });
+    const L = acLayout(st),
+      stamp = (await syncProbe(root)).ok;
+    for (const p of Object.keys(L)) await root.collection(p.split("/")[0]).doc(p.split("/")[1]).set(syncStampIt({ items: L[p] }, null, stamp));
     acFiles.push({ id: fid, name, member: { role: "admin", pids: [pid] }, claim: null });
     acOpen(fid);
   }
@@ -7712,6 +7889,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     scFill(state);
     persist();
     scRefresh();
+    if ($("#smod").classList.contains("open")) drawSettings(); // its Leaderboard section appears now
     toast(`🏆 LEADERBOARD PROTECTED<br>Scores are now checked when they're saved.${held ? `<br>${held} score${held === 1 ? " is" : "s are"} above the ceiling and waiting for you: Admin settings → Leaderboard.` : ""}`);
   }
   /** A run is starting: stamp its ticket with Firebase's clock. */
@@ -8797,15 +8975,15 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       if (!bx) rec.nl = 1;
       const doc = fbMonth(T) + "~" + me1,
         p = "battles/" + doc;
+      const mf = [new firebase.firestore.FieldPath("items", d.id), "last"],
+        bdata = syncStampIt({ items: { [d.id]: fbClean(rec) }, last: d.id }, mf, undefined, p);
       try {
-        await fb.root
-          .collection("battles")
-          .doc(doc)
-          .set({ items: { [d.id]: fbClean(rec) }, last: d.id }, { mergeFields: [new firebase.firestore.FieldPath("items", d.id), "last"] });
+        await fb.root.collection("battles").doc(doc).set(bdata, { mergeFields: mf });
         fbCache[p] = Object.assign({}, fbCache[p] || {}, { [d.id]: fbClean(rec) });
         if (!state.battles.some((b) => b.id === d.id)) state.battles.push(rec);
       } catch (e) {
         S.fin = 0;
+        if (e && e.code === "permission-denied") syncRecheck();
         return toast("Couldn’t save the battle<br>" + acErrText(e));
       }
     }
