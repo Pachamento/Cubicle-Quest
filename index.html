@@ -1237,7 +1237,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-09 za";
+  const APP_VERSION = "2026-12-09 zb";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3440,7 +3440,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     s.grave.forEach((x, i) => put("data/grave", x.id, Object.assign({}, x, { _i: i })));
     s.buffs.forEach((b) => put(b.by && !b.adm ? "data/buffs~" + b.by : "data/buffs", b.id, b));
     // after the move to protected scores (settings.sv2) these live in scores/<pid>, written on their own
-    if (!(s.settings || {}).sv2) ["dashScores", "flapScores", "typeScores"].forEach((c) => s[c].forEach((x) => (x.pid ? put("data/p~" + x.pid, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
+    if (!scOn(s)) ["dashScores", "flapScores", "typeScores"].forEach((c) => s[c].forEach((x) => (x.pid ? put("data/p~" + x.pid, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
     ["trailRuns", "trailFallen"].forEach((c) => s[c].forEach((x) => (x.by ? put("data/p~" + x.by, AC_PRE[c] + ":" + x.id, x) : put("data/" + c, x.id, x))));
     s.log.forEach((e) => put("log/" + fbMonth(e.ts) + (e.by ? "~" + e.by : ""), e.id, e));
     s.posts.forEach((x) => put("data/posts-" + fbMonth(x.ts) + (x.pid && !x.ann ? "~" + x.pid : ""), x.id, x));
@@ -3524,7 +3524,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
    * documents this account may write. Quest log lines go up at most 25 per
    * write, listed in `new`; a new buff carries the server time in `at`.
    */
+  let fbMetaSeen = false; // this session has had the save file's settings document
   function acPush() {
+    if (fbCache["data/meta"]) fbMetaSeen = true;
     const L = acLayout(state),
       FV = firebase.firestore.FieldValue,
       FP = firebase.firestore.FieldPath;
@@ -3546,6 +3548,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
         }
       });
       if (!fields.length) return;
+      if (p === "data/meta" && fbMetaSeen && !fbCache[p]) return; // never rebuild the settings from defaults
       if (!acCanWrite(p)) return window.__acSkipped.push(p);
       const ref = fbDoc(p),
         c = (fbCache[p] = Object.assign({}, have)),
@@ -3868,6 +3871,11 @@ button.dangerbtn { background: #e5484d; color: #fff }
           const changes = snap.docChanges();
           changes.forEach((ch) => {
             const p = g + "/" + ch.doc.id;
+            // za: a changes-only listener ("u > t") drops a document this device just wrote while its
+            // u = serverTimestamp() is still pending, then adds it back when the server answers. That's
+            // not a deletion: keep our copy (dropping it lost data/meta, and the next save wrote
+            // default settings over the team's: sv2, ceilings, subheading… "the leaderboards were wiped").
+            if (ch.type === "removed" && ch.doc.metadata && ch.doc.metadata.hasPendingWrites) return;
             if (ch.type === "removed") {
               delete fbCache[p];
               delete fbU[p];
@@ -8279,7 +8287,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     scSureT = 0;
   /** Is this remove/reset button on its "tap again" step? (survives redraws) */
   const scSureOn = (key) => scSure === key && Date.now() < scSureT;
-  const scV2 = () => ACC && !!(state && state.settings && state.settings.sv2);
+  // protected scores are on once the move ran (sv2), or whenever scores documents exist (so a lost
+  // sv2 can't blank the boards; the next admin app puts sv2 back)
+  const scOn = (s) => ACC && !!(s && s.settings && (s.settings.sv2 || (scLoaded && Object.keys(scCache).length)));
+  const scV2 = () => scOn(state);
   const scKey = (g, d) => SCG[g].pre + "_" + d;
   const scParse = (k) => {
     const i = String(k).indexOf("_"),
@@ -8307,7 +8318,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   };
   /** Rebuild the leaderboard lists in a state from the scores documents. */
   function scFill(s) {
-    if (!(ACC && s && s.settings && s.settings.sv2)) return s;
+    if (!scOn(s)) return s;
     s.dashScores = [];
     s.flapScores = [];
     s.typeScores = [];
@@ -8369,6 +8380,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
    */
   async function scMove() {
     if (scMoving || !ACC || !adminOn || !fbReady || !scLoaded || !state || state.settings.sv2) return;
+    if (Object.keys(scCache).length) {
+      // scores already live in scores/<pid>: the flag was lost (see fbListen), just put it back
+      state.settings.sv2 = Date.now();
+      persist();
+      return;
+    }
     scMoving = true;
     const best = {},
       put = (pid, k, sc, ts, name, x) => {
