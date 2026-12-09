@@ -826,12 +826,14 @@ body.locked { overflow: hidden }
   .pset .ptools button { margin: 0 }
   .pset .ptools .lab { grid-column: 1 / -1; margin: 2px 0 0 !important }
 }
-/* wide screens and phones held sideways: the settings pop out to the right of the profile */
+/* wide screens and phones held sideways: the settings pop out to the right of the profile.
+   The panel's height is the screen's height divided by the display size (--ui): the box is zoomed,
+   and without that the bottom of the panel sat below the screen on large monitors (AUTO = 130%). */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
   #modbox.pedit2 { flex-direction: row; align-items: flex-start; gap: 16px; max-width: min(1220px, 100%); padding: 0; background: none; border: 0; box-shadow: none }
   #modbox.pedit2 > .pwin { display: block; flex: 1 1 0; min-width: 0; max-width: 680px; background: var(--panel); border: var(--bw) solid var(--line); border-left: 10px solid var(--c, var(--gold)); box-shadow: var(--sh); border-radius: var(--r); padding: 12px }
   #modbox.pedit2.fx > .pwin { box-shadow: 0 0 0 4px var(--bd, transparent), inset 0 0 0 4px var(--tr, transparent), var(--sh) }
-  #modbox.pedit2 > .pset { order: 0; flex: 0 1 470px; min-width: 300px; margin: 0; position: sticky; top: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: var(--bw) solid var(--line); box-shadow: var(--sh); border-radius: var(--r); padding: 12px }
+  #modbox.pedit2 > .pset { order: 0; flex: 0 1 470px; min-width: 300px; margin: 0; position: sticky; top: 0; max-height: calc((100vh - 32px) / var(--ui, 1)); max-height: calc((100dvh - 32px) / var(--ui, 1)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: var(--bw) solid var(--line); box-shadow: var(--sh); border-radius: var(--r); padding: 12px }
   #modbox.pedit2 .pset .ofpv .ofc { display: none }
   #modbox.pedit2 .pset .ofdz { grid-template-columns: 150px minmax(0, 1fr) }
 }
@@ -841,6 +843,16 @@ body.locked { overflow: hidden }
   #modbox.pedit2 > .pset { flex: 1 1 0; min-width: 0; padding: 10px }
   #modbox.pedit2 > .pwin { padding: 10px }
 }
+/* breakroom @mentions */
+.brat { color: var(--gold); font-weight: bold; cursor: pointer; background: rgba(255, 210, 74, .14); border-radius: 3px; padding: 0 2px }
+.brat.me { background: var(--gold); color: var(--og) }
+/* posts that mention you: a gold stripe down the left side (announcements have the gold frame) */
+.brpost.brme { box-shadow: inset 6px 0 0 var(--gold), var(--sh); background-image: linear-gradient(rgba(255, 210, 74, .07), rgba(255, 210, 74, .07)) }
+.brpost.ann.brme { box-shadow: inset 6px 0 0 var(--gold), 0 0 0 2px var(--gold), var(--sh) }
+.brfw, .brreply { position: relative }
+.bratlist { position: absolute; z-index: 8; min-width: 210px; max-width: 320px; background: var(--panel); color: var(--ink); border: 3px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: 6px }
+.brati { display: flex; gap: 8px; align-items: center; padding: 4px 6px; cursor: pointer; border-radius: var(--r) }
+.brati.on, .brati:hover { background: var(--gold); color: var(--og) }
 /* breakroom post formatting */
 .brfmt { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px }
 .brfmt button { min-width: 34px; height: 32px; padding: 0 8px; font-family: var(--f2); font-size: 17px; line-height: 1; text-transform: none; letter-spacing: 0 }
@@ -1225,7 +1237,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-07 y";
+  const APP_VERSION = "2026-12-09 z";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1973,7 +1985,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
          .  transparent         k  outline
          X  the part's color    x  darker shade      L  lighter shade
          S  skin                Z  darker skin
-         w white  r red  p pink  y gold  o dark lens  c tear blue  d gray  n brown
+         w white  r red  p pink  y gold  o dark lens  c tear blue  d gray  n brown  g green
        The body template also uses T (shirt), A/a (arm + arm shade),
        H/h (hand), P (pants) and O (shoes); the chosen styles decide them.
      - Arms are emitted as separate <g class="aL|aR"> groups (pivot set at
@@ -2013,7 +2025,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const ARM_ROWS = [12, 16], ARM_L_MAX_COL = 4, ARM_R_MIN_COL = 13; // grid columns (18-wide)
 
   // Fixed colors for lowercase pixel letters
-  const CHAR_FIXED = { k: '#1b1b2f', w: '#f4f4f8', r: '#e5484d', p: '#f4a0b5', y: '#ffd24a', o: '#15151f', c: '#7fd3f0', d: '#6b7280', n: '#7a4a2a' };
+  const CHAR_FIXED = { k: '#1b1b2f', w: '#f4f4f8', r: '#e5484d', p: '#f4a0b5', y: '#ffd24a', o: '#15151f', c: '#7fd3f0', d: '#6b7280', n: '#7a4a2a', g: '#3d9a4f' };
 
   // Color choices offered for every part (plus a free color picker)
   const CHAR_COLORS = ['#1b1b2f', '#4a4a5a', '#8a8aa0', '#c9ced6', '#ffffff', '#6b3e26', '#a86b3c', '#e8c26a',
@@ -2199,6 +2211,21 @@ button.dangerbtn { background: #e5484d; color: #fff }
       laptop:    { n: 'Laptop', px: { 13: lh('kkkkkk'), 14: lh('kcccck'), 15: lh('kcccck'), 16: lh('kkkkkk'), 17: lh('kddddk'), 18: lh('kkkkkk') } },
       trophy:    { n: 'Trophy', px: { 11: lh('kkkkkk'), 12: lh('kyyyyk'), 13: lh('kyywyk'), 14: lh('.kyyk'), 15: lh('..kk'), 16: lh('.kyyk'), 17: lh('.kkkk') } },
       pennant:   { n: 'Pennant', px: { 3: lh('.kkkkk'), 4: lh('kXXXXk'), 5: lh('.kXXXk'), 6: lh('..kkkk'), 7: lh('.....k'), 8: lh('.....k'), 9: lh('.....k'), 10: lh('.....k'), 11: lh('.....k') } },
+      phone:     { n: 'Smartphone', px: { 12: lh('.kkkk'), 13: lh('.kock'), 14: lh('.kcck'), 15: lh('.kcck'), 16: lh('.kXXk'), 17: lh('.kkkk') } },
+      mug:       { n: 'Coffee mug', px: { 11: lh('.w.w'), 12: lh('..w.w'), 13: lh('kkkkk'), 14: lh('kXXXkk'), 15: lh('kXwXk.k'), 16: lh('kXXXkk'), 17: lh('.kkk') } },
+      pizza:     { n: 'Pizza slice', px: { 10: lh('k'), 11: lh('kk'), 12: lh('kyk'), 13: lh('kyrk'), 14: lh('kyyyk'), 15: lh('kryyrk'), 16: lh('knnnnnk'), 17: lh('.kkkkk') } },
+      donut:     { n: 'Donut', px: { 12: lh('.kkkk'), 13: lh('kpypwk'), 14: lh('kpkkpk'), 15: lh('kwkkyk'), 16: lh('knppnk'), 17: lh('.kkkk') } },
+      umbrella:  { n: 'Umbrella', px: { '-2': lh('....kkk'), '-1': lh('..kkXXXkk'), 0: lh('.kXXLXXXXk'), 1: lh('.kkkkkkkkk'), 2: lh('.....k'), 3: lh('.....k'), 4: lh('.....k'), 5: lh('.....k'), 6: lh('.....k'), 7: lh('.....k'), 8: lh('.....k'), 9: lh('.....k'), 10: lh('.....k'), 11: lh('.....k'), 12: lh('.....k'), 13: lh('.....k'), 14: lh('.....k') } },
+      flower:    { n: 'Flower', px: { 7: lh('.kkk'), 8: lh('kXXXk'), 9: lh('XXyXX'), 10: lh('kXXXk'), 11: lh('.kgk'), 12: lh('..g.g'), 13: lh('..ggg'), 14: lh('...g'), 15: lh('...g') } },
+      plant:     { n: 'Potted plant', px: { 10: lh('.g.g.g'), 11: lh('ggggg'), 12: lh('.ggg.g'), 13: lh('..g.g'), 14: lh('kkkkkk'), 15: lh('kXXXXk'), 16: lh('.kXXk'), 17: lh('.kkkk') } },
+      wand:      { n: 'Magic wand', px: { 6: lh('.y.y'), 7: lh('..y'), 8: lh('.yyy.y'), 9: lh('..y'), 10: lh('.y.k'), 11: lh('....k'), 12: lh('....k'), 13: lh('....X'), 14: lh('....X'), 15: lh('....X') } },
+      sword:     { n: 'Foam sword', px: { 3: lh('...k'), 4: lh('..kXk'), 5: lh('..kXk'), 6: lh('..kXk'), 7: lh('..kXk'), 8: lh('..kXk'), 9: lh('..kXk'), 10: lh('..kXk'), 11: lh('..kXk'), 12: lh('..kLk'), 13: lh('kkkkkkk'), 14: lh('...k'), 15: lh('...k'), 16: lh('...k'), 17: lh('...y') } },
+      book:      { n: 'Book', px: { 12: lh('kkkkkk'), 13: lh('kXwwwk'), 14: lh('kXwwwk'), 15: lh('kXwddk'), 16: lh('kXwwwk'), 17: lh('kkkkkk') } },
+      megaphone: { n: 'Megaphone', px: { 10: lh('kk'), 11: lh('kXkk'), 12: lh('kXXXkk'), 13: lh('kXXXwk'), 14: lh('kXkkkk'), 15: lh('kk..k') } },
+      moneybag:  { n: 'Money bag', px: { 11: lh('..kk'), 12: lh('.kXXk'), 13: lh('kXXXXk'), 14: lh('kXyXXk'), 15: lh('kXyyXk'), 16: lh('kXXyXk'), 17: lh('.kkkk') } },
+      icecream:  { n: 'Ice cream', px: { 8: lh('.kkk'), 9: lh('kXXXk'), 10: lh('kXLXk'), 11: lh('kpppk'), 12: lh('kXpXk'), 13: lh('.kyk'), 14: lh('.kyk'), 15: lh('..k') } },
+      plane:     { n: 'Paper airplane', px: { 10: lh('kk'), 11: lh('kwwkk'), 12: lh('.kwwwwkk'), 13: lh('..kdwwwk'), 14: lh('...kdkk'), 15: lh('....k') } },
+      guitar:    { n: 'Guitar', px: { 2: lh('..kk'), 3: lh('..kk'), 4: lh('...n'), 5: lh('...n'), 6: lh('...n'), 7: lh('...n'), 8: lh('...n'), 9: lh('...n'), 10: lh('.kXXXk'), 11: lh('kXXnXXk'), 12: lh('kXXkXXk'), 13: lh('kXXnXXk'), 14: lh('.kXXXk'), 15: lh('kXXXXXk'), 16: lh('kXXXXXk'), 17: lh('.kkkkk') } },
     } },
   ];
   const CHAR_PART = {}; CHAR_PARTS.forEach((part) => (CHAR_PART[part.key] = part));
@@ -8580,6 +8607,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     wood: { n: "Wood panels", c: "#8b5c38", t: "#74492a", pat: "wood", dark: 1 },
     dots: { n: "Polka dots", c: "#f2e2e8", t: "#e2bfcc", pat: "dots" },
     stripe: { n: "Stripes", c: "#e9edf2", t: "#d3dbe6", pat: "stripe" },
+    navy: { n: "Navy", c: "#2f3e5c", t: "#243049", dark: 1 },
+    sunny: { n: "Sunny yellow", c: "#f7e7a6", t: "#ead48a" },
+    sage: { n: "Sage", c: "#c3d1b2", t: "#a9bb95" },
+    rose: { n: "Rose", c: "#f2c9d3", t: "#e3aebc" },
+    subway: { n: "Subway tile", c: "#f3f3ef", t: "#d6d6cf", pat: "brick" },
+    chalk: { n: "Chalkboard", c: "#2f4a3c", t: "#27402f", pat: "chalk", dark: 1 },
   };
   const OF_FLOOR = {
     blue: { n: "Blue carpet", c: "#4b5f8e", d: "#566b9b", pat: "speck" },
@@ -8589,8 +8622,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     wood: { n: "Wood floor", c: "#a9743f", d: "#8f5f31", pat: "plank" },
     tile: { n: "Tile", c: "#e4e4e4", d: "#cdcdcd", pat: "check" },
     slate: { n: "Slate", c: "#3a3f4a", d: "#454b57", pat: "check" },
+    purple: { n: "Purple carpet", c: "#5b3f7a", d: "#694a8b", pat: "speck" },
+    teal: { n: "Teal carpet", c: "#2f6f73", d: "#3a7e82", pat: "speck" },
+    darkwood: { n: "Dark wood", c: "#5e3a22", d: "#4a2d19", pat: "plank" },
+    checker: { n: "Checkerboard", c: "#efefef", d: "#2b2b33", pat: "check" },
+    turf: { n: "Astroturf", c: "#3f9a4a", d: "#52b05c", pat: "speck" },
   };
-  const OF_VIEW = { city: "City", night: "City at night", sunset: "Sunset", beach: "Beach", forest: "Forest", space: "Space", blinds: "Blinds down", none: "No window" };
+  const OF_VIEW = { city: "City", night: "City at night", rain: "Rainy day", sunset: "Sunset", beach: "Beach", forest: "Forest", mountains: "Mountains", snow: "Snowy day", sea: "Under the sea", space: "Space", blinds: "Blinds down", none: "No window" };
 
   function ofWall(w) {
     let s = OR(0, 0, 64, 42, w.c) + OR(0, 0, 64, 2, w.t);
@@ -8602,6 +8640,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (w.pat === "wood") for (let x = 3; x < 64; x += 6) s += OR(x, 2, 1, 39, w.t);
     if (w.pat === "dots") for (let y = 5, r = 0; y < 40; y += 5, r++) for (let x = r % 2 ? 1 : 4; x < 64; x += 6) s += OR(x, y, 1, 1, w.t);
     if (w.pat === "stripe") for (let x = 2; x < 64; x += 6) s += OR(x, 2, 3, 39, w.t);
+    if (w.pat === "chalk")
+      s +=
+        OR(3, 27, 7, 1, "#d9e2dc", 0.6) + OR(4, 29, 4, 1, "#d9e2dc", 0.6) + OR(11, 26, 1, 3, "#d9e2dc", 0.6) + OR(10, 27, 3, 1, "#d9e2dc", 0.6) +
+        OP(54, 25, ["w.w.w", "wwwww", "w.w.w", "wwwww", "w.w.w"], { w: "#d9e2dc" }) + OR(55, 26, 1, 1, "#ffd23f");
     return s + OR(0, 41, 64, 2, w.dark ? "#2a2d35" : "#f7f2e8") + OR(0, 43, 64, 1, w.dark ? "#1b1d22" : "#cbbf9f");
   }
   function ofFloor(f) {
@@ -8641,6 +8683,31 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       s += OR(X, Y, W, H, "#bfe6ff") + OR(X, Y + 10, W, 7, "#5ea36a") + OR(X + 11, Y + 8, 10, 2, "#5ea36a") + OR(X + 3, Y + 2, 3, 3, "#ffe066");
       [[1, 7], [5, 9], [9, 6], [14, 8], [18, 7]].forEach(([tx, tt]) => (s += OR(X + tx, Y + tt, 3, H - tt - 2, "#2f6e3c") + OR(X + tx + 1, Y + tt - 1, 1, 1, "#2f6e3c") + OR(X + tx + 1, Y + H - 2, 1, 2, "#6b4a2b")));
     }
+    if (v === "rain") {
+      s += OR(X, Y, W, H, "#8d99a8") + OR(X + 1, Y + 1, 8, 2, "#a3adba") + OR(X + 12, Y + 2, 7, 2, "#a3adba");
+      [[0, 9, 4], [4, 6, 3], [7, 10, 3], [10, 4, 4], [14, 8, 3], [17, 5, 4]].forEach(([bx, bt, bw], i) => {
+        s += OR(X + bx, Y + bt, bw, H - bt, ["#56606e", "#636e7d"][i % 2]);
+        for (let yy = Y + bt + 1; yy < Y + H - 1; yy += 2) for (let xx = X + bx + 1; xx < X + bx + bw - 1; xx++) if ((xx + yy + i) % 4 === 0) s += OR(xx, yy, 1, 1, "#f3d27a");
+      });
+      for (let i = 0; i < 16; i++) s += OR(X + ((i * 7) % W), Y + ((i * 5) % (H - 2)), 1, 2, "#dde6ef", 0.75);
+    }
+    if (v === "mountains") {
+      s += OR(X, Y, W, H, "#a9d8ff") + OR(X + 16, Y + 1, 3, 3, "#fff4a3");
+      s += OP(X, Y + 3, ["......w..............", ".....www.......w.....", "....wwddd.....www....", "...dddddd....wwddd...", "..ddddddddd.ddddddd..", ".ddddddddddddddddddd.", "ddddddddddddddddddddd"], { w: "#ffffff", d: "#6d7f99" });
+      s += OR(X, Y + 10, W, 7, "#4f9a5a") + OR(X, Y + 13, W, 4, "#3f8a4c");
+      [[2, 9], [5, 10], [15, 9], [18, 10]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 3, "#2f6e3c") + OR(X + a - 1, Y + b + 1, 3, 1, "#2f6e3c")));
+    }
+    if (v === "snow") {
+      s += OR(X, Y, W, H, "#cfdbe8") + OR(X, Y + 12, W, 5, "#ffffff");
+      [[2, 6], [8, 4], [15, 7]].forEach(([tx, tt]) => (s += OP(X + tx, Y + tt, ["..w..", "..g..", ".wgg.", ".ggg.", "wgggw", "ggggg", "..n.."], { w: "#ffffff", g: "#2f6e3c", n: "#6b4a2b" })));
+      [[1, 2], [5, 1], [11, 3], [14, 1], [19, 4], [6, 9], [13, 10], [19, 11]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff")));
+    }
+    if (v === "sea") {
+      s += OR(X, Y, W, 6, "#3fa7d6") + OR(X, Y + 6, W, 6, "#2f86c0") + OR(X, Y + 12, W, 5, "#1f5f99") + OR(X, Y + 15, W, 2, "#e3cf94");
+      s += OP(X + 3, Y + 4, [".oo.o", "ooooo", ".oo.o"], { o: "#ff8a3d" }) + OP(X + 12, Y + 9, ["y.yy.", "yyyyy", "y.yy."], { y: "#ffd23f" });
+      [[9, 3], [10, 1], [17, 5], [16, 3], [6, 8]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#cfeeff")));
+      s += OR(X + 1, Y + 10, 1, 5, "#2f9a5a") + OR(X + 2, Y + 12, 1, 3, "#2f9a5a") + OR(X + 19, Y + 11, 1, 4, "#2f9a5a") + OR(X + 18, Y + 13, 1, 2, "#2f9a5a");
+    }
     if (v === "space") {
       s += OR(X, Y, W, H, "#0c0e22");
       [[1, 2], [5, 9], [9, 3], [13, 13], [18, 5], [3, 14], [16, 1], [11, 8], [19, 12]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff")));
@@ -8668,6 +8735,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     sticky: ["Sticky notes", (x, y) => OR(x + 1, y + 4, 3, 3, "#ffe066") + OR(x + 5, y + 3, 3, 3, "#ff9ec7") + OR(x + 9, y + 4, 3, 3, "#8fd3ff") + OR(x + 2, y + 8, 3, 3, "#a8e6a1") + OR(x + 6, y + 8, 3, 3, "#ffe066") + OR(x + 10, y + 9, 3, 3, "#ff9ec7")],
     tv: ["TV", (x, y) => OR(x, y + 4, 13, 9, "#1c1c22") + OR(x + 1, y + 5, 11, 7, "#3b6fd8") + OR(x + 1, y + 10, 11, 2, "#3d9a4f") + OR(x + 4, y + 8, 2, 2, "#e5484d") + OR(x + 8, y + 6, 2, 1, "#ffffff") + OR(x + 5, y + 13, 3, 1, "#1c1c22")],
     neon: ["Neon heart", (x, y) => OR(x + 1, y + 3, 11, 10, "#ff4fd8", 0.18) + OP(x + 2, y + 4, [".pp...pp.", "p..p.p..p", "p...p...p", ".p.....p.", "..p...p..", "...p.p...", "....p...."], { p: "#ff4fd8" })],
+    cork: ["Cork board", (x, y) => OR(x, y + 3, 13, 11, "#7a5230") + OR(x + 1, y + 4, 11, 9, "#c8945a") + OR(x + 2, y + 5, 3, 3, "#ffffff") + OR(x + 7, y + 5, 3, 4, "#ffe066") + OR(x + 3, y + 9, 4, 3, "#8fd3ff") + OR(x + 8, y + 10, 3, 2, "#ffd1dc") + OR(x + 3, y + 5, 1, 1, "#e5484d") + OR(x + 8, y + 5, 1, 1, "#3e8bff") + OR(x + 4, y + 9, 1, 1, "#2f8f4e")],
+    map: ["World map", (x, y) => OR(x, y + 4, 13, 9, "#c9a227") + OR(x + 1, y + 5, 11, 7, "#9fd2f0") + OP(x + 1, y + 5, ["..gg....g..", ".gggg..ggg.", "..gg..gggg.", "...g...gg..", "...gg...g..", "....g....gg", "..........g"], { g: "#5ea36a" }) + OR(x + 8, y + 7, 1, 1, "#e5484d")],
+    guitar: ["Guitar", (x, y) => OP(x + 3, y + 1, ["...kk..", "...kk..", "...n...", "...n...", "...n...", "...n...", ".ooooo.", "ooonooo", "oookooo", "ooonooo", ".ooooo.", "ooooooo", "ooooooo", ".ooooo."], { k: "#2b2b33", n: "#7a4a26", o: "#e07b2e" })],
+    mirror: ["Round mirror", (x, y) => OP(x + 2, y + 4, ["..yyyyy..", ".ycccccy.", "yccwccccy", "ycwcccccy", "ycccccccy", "ycccccccy", ".ycccccy.", "..yyyyy.."], { y: "#c9a227", c: "#bfe3f2", w: "#ffffff" })],
+    lights: ["String lights", (x, y) => OP(x, y + 3, ["k...........k", ".kk.......kk.", "...kkkkkkk..."], { k: "#2b2b33" }) + [[1, 5, "#ffd23f"], [3, 6, "#e5484d"], [6, 6, "#3d9a4f"], [9, 6, "#3e8bff"], [11, 5, "#ff4fd8"]].map(([a, b, c]) => OR(x + a, y + b, 1, 2, c)).join("")],
+    plaque: ["Star plaque", (x, y) => OR(x + 1, y + 3, 11, 13, "#5e3a22") + OR(x + 2, y + 4, 9, 11, "#e6b422") + OR(x + 3, y + 5, 7, 6, "#f5ecd6") + OP(x + 4, y + 6, ["..y..", "yyyyy", ".yyy.", ".y.y."], { y: "#e6b422" }) + OR(x + 3, y + 12, 7, 1, "#7a5a14") + OR(x + 4, y + 13, 5, 1, "#7a5a14")],
+    hangplant: ["Hanging plant", (x, y) => OR(x + 6, y, 1, 5, "#6b4a2b") + OR(x + 4, y + 5, 5, 3, "#c46a3b") + OP(x + 1, y + 7, ["gg.g...g.gg", ".ggg.g.ggg.", "..g.ggg.g..", "..g..g..g..", "..g.....g..", "........g.."], { g: "#3d9a4f" })],
   };
   // Floor items: 12 wide, standing on the floor (left x=1, right x=51; bottom y=62)
   const OF_FLOORI = {
@@ -8682,12 +8756,21 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     coat: ["Coat rack", (x) => OR(x + 5, 34, 2, 28, "#6b4a2b") + OR(x + 2, 61, 8, 1, "#6b4a2b") + OR(x + 3, 35, 6, 1, "#6b4a2b") + OR(x + 2, 36, 4, 12, "#3b5bdb") + OR(x + 3, 37, 2, 1, "#2a44a8") + OR(x + 6, 33, 5, 2, "#2b2b33") + OR(x + 7, 31, 3, 2, "#2b2b33")],
     beanbag: ["Beanbag", (x) => OP(x, 52, ["...rrrrr....", ".rrrrrrrrr..", "rrrRrrrrrrr.", "rrRRrrrrrrrr", "rrrrrrrrrrrr", "rrrrrrrrrrrr", ".rrrrrrrrrr.", "..rrrrrrrr.."], { r: "#e5484d", R: "#f27a7e" }) + OR(x + 1, 60, 10, 2, "#b9363a")],
     lamp: ["Floor lamp", (x) => OR(x + 3, 34, 7, 4, "#f5c518") + OR(x + 4, 33, 5, 1, "#f5c518") + OR(x + 2, 38, 9, 3, "#fff3b0", 0.35) + OR(x + 6, 38, 1, 23, "#3a3a40") + OR(x + 3, 61, 7, 1, "#3a3a40")],
+    printer: ["Printer", (x) => OR(x + 1, 50, 10, 12, "#5d636b") + OR(x + 2, 53, 8, 1, "#4b5058") + OR(x, 43, 12, 7, "#dfe3e8") + OR(x, 43, 12, 1, "#c4cad1") + OR(x + 2, 41, 8, 2, "#fafafa") + OR(x + 2, 47, 8, 1, "#2b2b33") + OR(x + 9, 45, 1, 1, "#3d9a4f") + OR(x + 3, 48, 6, 2, "#ffffff")],
+    trash: ["Wastebasket", (x) => OR(x + 3, 52, 7, 10, "#6f7781") + OR(x + 2, 51, 9, 1, "#5d636b") + OR(x + 5, 53, 1, 8, "#808893") + OR(x + 7, 53, 1, 8, "#808893") + OR(x + 4, 49, 3, 2, "#ffffff") + OR(x + 7, 50, 2, 1, "#f0f0f0")],
+    vending: ["Vending machine", (x) => OR(x, 28, 12, 34, "#c0392b") + OR(x + 1, 30, 7, 24, "#1f2733") + [32, 37, 42, 47].map((y) => OR(x + 2, y, 1, 2, "#ffd23f") + OR(x + 4, y, 1, 2, "#3e8bff") + OR(x + 6, y, 1, 2, "#3d9a4f")).join("") + OR(x + 9, 32, 2, 6, "#2b2b33") + OR(x + 9, 40, 2, 2, "#ffd23f") + OR(x + 1, 56, 7, 3, "#7a1f17")],
+    safe: ["Safe", (x) => OR(x + 1, 48, 10, 14, "#3a3f4a") + OR(x + 2, 49, 8, 12, "#4b5160") + OP(x + 4, 52, [".yy.", "yyyy", "yyyy", ".yy."], { y: "#c9a227" }) + OR(x + 8, 54, 1, 3, "#9aa0a6")],
+    golf: ["Golf bag", (x) => OR(x + 3, 40, 6, 22, "#2c6fbb") + OR(x + 3, 40, 6, 2, "#1f4f8a") + OR(x + 8, 44, 2, 10, "#e6b422") + OR(x + 3, 34, 1, 6, "#9aa0a6") + OR(x + 5, 33, 1, 7, "#9aa0a6") + OR(x + 7, 35, 1, 5, "#9aa0a6") + OR(x + 2, 33, 2, 2, "#d8dde3") + OR(x + 5, 32, 2, 1, "#d8dde3") + OR(x + 7, 34, 2, 1, "#2b2b33")],
+    tree: ["Holiday tree", (x) => OP(x, 45, [".....y......", "....yyy.....", ".....g......", "....ggg.....", "...gggrg....", "..ggggggg...", "...gbggg....", "..gggggyg...", ".ggrgggggg..", "..ggggggb...", ".ggggyggggg.", "gggggggrgggg", ".....nn.....", ".....nn....."], { y: "#ffd23f", g: "#2f7a3e", r: "#e5484d", b: "#3e8bff", n: "#6b4a2b" }) + OR(x + 3, 59, 6, 3, "#c0392b")],
   };
   const OF_CHAIR = {
     office: ["Office chair", () => OR(24, 18, 16, 20, "#2b2d36") + OR(25, 16, 14, 2, "#2b2d36") + [20, 23, 26, 29, 32].map((y) => OR(25, y, 14, 1, "#3a3d48")).join("") + OR(21, 33, 3, 2, "#2b2d36") + OR(40, 33, 3, 2, "#2b2d36")],
     exec: ["Leather chair", () => OR(22, 13, 20, 25, "#6b1d24") + OR(24, 11, 16, 2, "#6b1d24") + OR(23, 12, 18, 1, "#6b1d24") + OR(24, 11, 16, 1, "#8f2c35") + [[26, 16], [31, 16], [36, 16], [28, 21], [34, 21], [26, 26], [31, 26], [36, 26]].map(([a, b]) => OR(a, b, 1, 1, "#e6b422")).join("") + OR(20, 32, 3, 3, "#4d141a") + OR(41, 32, 3, 3, "#4d141a")],
     gamer: ["Gaming chair", () => OR(23, 12, 18, 26, "#1f1f24") + OR(21, 10, 4, 6, "#1f1f24") + OR(39, 10, 4, 6, "#1f1f24") + OR(26, 12, 2, 26, "#e5484d") + OR(36, 12, 2, 26, "#e5484d") + OR(29, 14, 6, 3, "#e5484d")],
     throne: ["Throne", () => OR(20, 9, 24, 29, "#e6b422") + OR(22, 12, 20, 26, "#a3243b") + OP(20, 5, ["g.....g....g.....g......", "gg...ggg..ggg...ggg....g", "gggggggggggggggggggggggg"].map((r) => r.slice(0, 24)), { g: "#e6b422" }) + OR(31, 14, 2, 2, "#8fd0ff")],
+    ball: ["Yoga ball", () => OR(25, 22, 14, 16, "#8e44ad") + OR(23, 24, 18, 12, "#8e44ad") + OR(22, 26, 20, 8, "#8e44ad") + OR(27, 24, 4, 2, "#b07cc6")],
+    stool: ["Bar stool", () => OR(24, 24, 16, 3, "#e5484d") + OR(25, 23, 14, 1, "#e5484d") + OR(26, 27, 2, 11, "#9aa0a6") + OR(36, 27, 2, 11, "#9aa0a6") + OR(27, 32, 10, 1, "#9aa0a6")],
+    couch: ["Couch", () => OR(14, 22, 36, 10, "#3e6fb0") + OR(14, 22, 36, 2, "#5a87c6") + OR(26, 24, 1, 8, "#2f5a93") + OR(38, 24, 1, 8, "#2f5a93") + OR(12, 27, 4, 11, "#2f5a93") + OR(48, 27, 4, 11, "#2f5a93") + OR(14, 32, 36, 6, "#2f5a93")],
     none: ["No chair", () => ""],
   };
   const OF_DESK = {
@@ -8696,6 +8779,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     white: ["Modern desk", () => OR(12, 36, 40, 2, "#fafafa") + OR(12, 38, 40, 1, "#cfd5db") + OR(13, 39, 38, 13, "#eef1f4") + OR(13, 44, 38, 1, "#3e8bff") + OR(13, 51, 38, 1, "#c4ccd4")],
     stand: ["Standing desk", () => OR(12, 33, 40, 2, "#e0e0e0") + OR(12, 35, 40, 1, "#9aa0a6") + OR(15, 36, 2, 16, "#7d838c") + OR(47, 36, 2, 16, "#7d838c") + OR(15, 46, 34, 1, "#7d838c") + OR(13, 51, 6, 1, "#5d636b") + OR(45, 51, 6, 1, "#5d636b")],
     glass: ["Glass desk", () => OR(12, 36, 40, 2, "#bfe7ff", 0.75) + OR(12, 38, 40, 1, "#8fc7e6", 0.8) + OR(14, 39, 1, 13, "#9aa0a6") + OR(49, 39, 1, 13, "#9aa0a6") + OR(14, 39, 1, 13, "#9aa0a6")],
+    metal: ["Steel desk", () => OR(12, 36, 40, 2, "#b8bec6") + OR(12, 38, 40, 1, "#8a9099") + OR(13, 39, 38, 13, "#9aa0a8") + OR(37, 40, 13, 11, "#8a9099") + OR(42, 43, 3, 1, "#d8dde3") + OR(42, 47, 3, 1, "#d8dde3") + OR(13, 51, 38, 1, "#6f757d")],
+    pink: ["Pastel desk", () => OR(12, 36, 40, 2, "#ffc4d6") + OR(12, 38, 40, 1, "#e8a3b8") + OR(13, 39, 38, 13, "#ffd6e2") + OR(13, 44, 38, 1, "#ff9ec7") + OR(13, 51, 38, 1, "#e8a3b8")],
+    box: ["Cardboard box", () => OR(14, 34, 36, 18, "#c89b62") + OR(14, 34, 36, 2, "#a87b44") + OR(30, 36, 4, 16, "#e0c08a") + OR(14, 51, 36, 1, "#8a6436") + OP(18, 40, ["..k..", ".kkk.", "k.k.k", "..k..", "..k.."], { k: "#6b4a2b" }) + OP(41, 40, ["..k..", ".kkk.", "k.k.k", "..k..", "..k.."], { k: "#6b4a2b" })],
     none: ["No desk", () => ""],
   };
   // Things on the desk: 10 wide, standing on the desk top (left x=14, right x=40)
@@ -8713,6 +8799,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     photo: ["Framed photo", (x, t) => OR(x + 2, t - 9, 7, 9, "#2b2b33") + OR(x + 3, t - 8, 5, 6, "#ffd1dc") + OR(x + 4, t - 6, 1, 3, "#3e8bff") + OR(x + 6, t - 6, 1, 3, "#e5484d") + OR(x + 4, t - 7, 1, 1, "#f2c79a") + OR(x + 6, t - 7, 1, 1, "#f2c79a")],
     stapler: ["Red stapler", (x, t) => OR(x + 1, t - 1, 8, 1, "#222") + OR(x + 1, t - 4, 8, 3, "#d4202a") + OR(x + 2, t - 5, 6, 1, "#d4202a") + OR(x + 2, t - 3, 2, 1, "#ff5a62")],
     books: ["Book pile", (x, t) => OR(x, t - 2, 9, 2, "#2c6fbb") + OR(x + 1, t - 4, 8, 2, "#c0392b") + OR(x, t - 6, 8, 2, "#2f8f4e") + OR(x + 1, t - 8, 7, 2, "#e6b422") + OR(x + 8, t - 2, 1, 2, "#f5ecd6") + OR(x + 8, t - 4, 1, 2, "#f5ecd6")],
+    phone: ["Desk phone", (x, t) => OR(x + 2, t - 3, 7, 3, "#2b2b33") + OR(x + 3, t - 2, 3, 1, "#9aa0a6") + OR(x + 6, t - 3, 2, 1, "#5ad1e6") + OR(x + 1, t - 5, 9, 2, "#3a3d48") + OR(x + 1, t - 4, 2, 1, "#3a3d48") + OR(x + 8, t - 4, 2, 1, "#3a3d48")],
+    pizza: ["Pizza box", (x, t) => OR(x, t - 3, 10, 3, "#d9b27c") + OR(x, t - 3, 10, 1, "#c49a5e") + OR(x + 7, t - 2, 2, 1, "#e5484d") + OP(x + 1, t - 6, ["yyyyyn", ".yryy.", "..yy..", "..y..."], { y: "#f5c25a", r: "#d23b3b", n: "#b5793a" })],
+    donut: ["Donuts", (x, t) => OP(x, t - 4, [".pppp.....", "pbpppp.oo.", "pp..pp.oooo", "nnnnnnnnnnn"].map((r) => r.slice(0, 10)), { p: "#ff8fb8", b: "#3e8bff", o: "#7a4a26", n: "#d79a55" }) + OR(x + 4, t - 4, 1, 1, "#ffd23f")],
+    headphones: ["Headphones", (x, t) => OP(x + 1, t - 7, [".kkkkkk.", "k......k", "k......k", "rr....rr", "rr....rr", "rr....rr"], { k: "#2b2b33", r: "#e5484d" }) + OR(x, t - 1, 10, 1, "#2b2b33", 0.25)],
+    fan: ["Desk fan", (x, t) => OP(x + 1, t - 10, ["..kkkk..", ".k.ww.k.", "k.wwww.k", "k.wkkw.k", "k.wwww.k", ".k.ww.k.", "..kkkk.."], { k: "#5d636b", w: "#cfe9ff" }) + OR(x + 4, t - 3, 2, 2, "#5d636b") + OR(x + 2, t - 1, 6, 1, "#5d636b")],
+    pencils: ["Pencil cup", (x, t) => OR(x + 3, t - 5, 4, 5, "#3e8bff") + OR(x + 3, t - 8, 1, 3, "#ffd23f") + OR(x + 5, t - 9, 1, 4, "#e5484d") + OR(x + 6, t - 7, 1, 2, "#3d9a4f") + OR(x + 3, t - 9, 1, 1, "#2b2b33") + OR(x + 5, t - 10, 1, 1, "#2b2b33")],
+    cactus: ["Tiny cactus", (x, t) => OR(x + 4, t - 8, 2, 5, "#4c9a52") + OR(x + 3, t - 6, 1, 2, "#4c9a52") + OR(x + 6, t - 7, 1, 2, "#4c9a52") + OR(x + 5, t - 9, 1, 1, "#ff6fa8") + OR(x + 3, t - 3, 4, 3, "#c46a3b")],
+    hourglass: ["Hourglass", (x, t) => OP(x + 3, t - 7, ["nnnnn", ".c.c.", ".ccc.", "..y..", ".cyc.", "cyyyc", "nnnnn"], { n: "#6b4a2b", c: "#cfeeff", y: "#e6b422" })],
   };
   /** A soft shadow under a pet so it stands out on any floor. */
   const ofShadow = (x, y, w) => OR(x, y, w, 1, "#000", 0.28);
@@ -8723,12 +8817,20 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     bunny: ["Bunny", () => ofShadow(47, 60, 7) + OP(47, 52, [".w.w...", ".w.w...", ".www...", "wkww...", "wwwwww.", ".wwwwww", ".wwwww.", "..w.w.."], { w: "#f4f4f4", k: "#e5484d" })],
     robot: ["Robot vacuum", () => OR(45, 59, 12, 3, "#5d636b") + OR(46, 58, 10, 1, "#7d838c") + OR(50, 58, 2, 1, "#5ad1e6") + OR(45, 62, 12, 1, "#33363f")],
     fish: ["Fish tank", () => OR(44, 51, 13, 9, "#8fd0ff", 0.55) + OR(44, 50, 13, 1, "#2b2b33") + OR(44, 60, 13, 3, "#2b2b33") + OR(47, 54, 3, 2, "#f08a24") + OR(50, 55, 1, 1, "#f08a24") + OR(52, 52, 2, 1, "#ffd23f") + OR(45, 58, 11, 2, "#e8d8a0") + OR(54, 55, 1, 3, "#3d9a4f")],
+    turtle: ["Turtle", () => ofShadow(45, 61, 11) + OP(45, 56, ["...gggg....", "..gGgGgg...", ".gGgGgGggll", ".ggggggggkl", "..l....l..."], { g: "#3d7a3a", G: "#5a9e4e", l: "#8bc34a", k: "#222" })],
+    parrot: ["Parrot", () => OR(50, 50, 1, 11, "#6b4a2b") + OR(46, 49, 9, 1, "#6b4a2b") + OR(47, 61, 7, 1, "#6b4a2b") + OP(48, 42, [".rr..", "rrrk.", "rrryy", ".rbb.", ".rbb.", "..bb.", "...b."], { r: "#e5484d", k: "#222", y: "#ffd23f", b: "#3e8bff" })],
+    hamster: ["Hamster", () => ofShadow(48, 61, 7) + OP(48, 56, [".n...n.", "nnnnnnn", "nknnnwn", "nnnnnnn", ".nnnnn."], { n: "#e0a060", k: "#222", w: "#f7e1c4" })],
+    frog: ["Frog", () => ofShadow(47, 61, 8) + OP(47, 55, [".gg..gg.", "gkgggkg.", "gggggggg", "gg.rr.gg", "gggggggg", ".g.gg.g."], { g: "#4caf50", k: "#222", r: "#e5484d" })],
   };
   const OF_RUG = {
     none: ["No rug", () => ""],
     round: ["Round rug", () => OR(18, 53, 28, 8, "#3e8bff") + OR(15, 54, 34, 6, "#3e8bff") + OR(18, 55, 28, 4, "#8fc6ff") + OR(21, 56, 22, 2, "#3e8bff")],
     runner: ["Red runner", () => OR(14, 53, 36, 9, "#e6b422") + OR(15, 54, 34, 7, "#9a2f3a")],
     rainbow: ["Rainbow rug", () => ["#e5484d", "#f08a24", "#f5c518", "#3d9a4f", "#3e8bff", "#8e44ad"].map((c, i) => OR(16 + i * 5, 53, 5, 9, c)).join("")],
+    stripes: ["Striped rug", () => OR(14, 53, 36, 9, "#ffffff") + [0, 1, 2, 3, 4, 5].map((i) => OR(14 + i * 6, 53, 3, 9, "#3e8bff")).join("")],
+    shag: ["Shag rug", () => OR(16, 53, 32, 9, "#f4f1ea") + Array.from({ length: 16 }, (_, i) => OR(17 + i * 2, 55 + (i % 3) * 2, 1, 1, "#dcd6c8")).join("")],
+    checker: ["Checker rug", () => [0, 1, 2].map((rw) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => OR(14 + c * 4, 53 + rw * 3, 4, 3, (rw + c) % 2 ? "#2b2b33" : "#e5484d")).join("")).join("")],
+    welcome: ["Welcome mat", () => OR(18, 54, 28, 7, "#8a5a2e") + OR(19, 55, 26, 5, "#a8723c") + OR(22, 57, 20, 1, "#6b4a2b")],
   };
   const OF_SLOTS = [
     ["wall", "WALL", OF_WALL],
@@ -8757,7 +8859,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   /** The two SVG layers of an office. */
   function officeSvg(o) {
     const svg = (inner, cls) => `<svg class="${cls}" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`,
-      t = o.desk === "stand" ? 33 : o.desk === "exec" ? 35 : 36; // desk top
+      t = o.desk === "stand" ? 33 : o.desk === "exec" ? 35 : o.desk === "box" ? 34 : 36; // desk top
     const back =
       ofWall(OF_WALL[o.wall]) +
       ofWindow(o.view) +
@@ -9608,9 +9710,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       aw = last[0] > last[1];
     return {
       sig: "bot|" + F.id + "|" + done + "|" + F.msg,
-      html: `<div class="box"><div class="row2"><h2 class="px" style="margin:0">⚔ ${DMODES.d20} · VS A BOT</h2>${done ? '<button class="ghost px tiny" data-botclose="1">CLOSE</button>' : ""}</div>
+      html: `<div class="box"><div class="row2"><h2 class="px" style="margin:0">⚔ ${DMODES.d20} · VS A BOT</h2></div>
 <div class="arena">${fighter(A, "dA", done ? last[0] : "?", done ? (aw ? " win" : " lose") : "", "l")}<div class="px">VS</div>${fighter(B, "dB", done ? last[1] : "?", done ? (aw ? " lose" : " win") : "", "r")}</div>
-<div id="bres" class="px dmsg">${done ? F.msg : "ROLLING…"}</div></div>`,
+<div id="bres" class="px dmsg">${done ? F.msg : "ROLLING…"}</div>${done ? '<div class="dctl"><button class="px" data-botclose="1">CLOSE</button></div>' : ""}</div>`,
     };
   }
   /** Spin the dice once, then save the result. */
@@ -9690,6 +9792,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     render();
     dSig = "";
     duelRender();
+    setTimeout(() => {
+      // closes by itself 3 s after the result shows (CLOSE does it sooner)
+      if (botFight !== F) return;
+      botFight = null;
+      dSig = "";
+      duelRender();
+    }, 3000);
   }
 
   /* ---------- the incoming challenge pop-up ---------- */
@@ -9820,7 +9929,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
             ? `<div class="pick rpspick">${Object.keys(RPS).map((k) => `<span class="chip${dPick[d.id] === k ? " on" : ""}" data-drps="${k}"><b>${RPS[k][0]}</b> ${RPS[k][1].toUpperCase()}</span>`).join("")}</div><button class="px" data-dlock="${d.id}"${RPS[dPick[d.id]] ? "" : " disabled"}>⚔ BATTLE</button>`
             : `<button class="px" data-dlock="${d.id}">🎲 ROLL</button>`;
       } else msg = `Waiting for ${oName}… <span class="dcount" data-since="${(S.at["w" + st.rk] = S.at["w" + st.rk] || Date.now())}"></span>`;
-    } else if (st.phase === "void") msg = "That battle didn’t count: the two devices didn’t agree.";
+    } else if (st.phase === "void") {
+      msg = "That battle didn’t count: the two devices didn’t agree.";
+      ctl = `<button class="px" data-dclose="${d.id}">CLOSE</button>`;
+    }
     else {
       const r = st.res,
         iWon = r.W === me1;
@@ -9840,7 +9952,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           msg = `${nmOf(r.W)} wants DOUBLE OR NOTHING! <span class="dcount" data-luntil="${until}"></span>`;
           ctl = `<button class="px" data-ddna="${r.rk}">⚔ ACCEPT</button><button class="ghost px" data-ddnn="${r.rk}">DECLINE</button><div class="sub" style="margin:6px 0 0">Win the rematch and you get the win. Lose it and they get double. Decline and their win stands.</div>`;
         } else msg = `Waiting for ${nmOf(r.L)} to accept double or nothing… <span class="dcount" data-luntil="${until}"></span>`;
-      } else msg = S.result || `${nmOf(r.W)} WINS!`;
+      } else {
+        msg = S.result || `${nmOf(r.W)} WINS!`;
+        ctl = `<button class="px" data-dclose="${d.id}">CLOSE</button>`; // closes by itself 3 s after the result shows (dAutoClose)
+      }
     }
     const fighter = (P, dieId, face, cls, sideCls) => {
       const g = P && guildOf(P.id);
@@ -9852,7 +9967,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     return {
       sig: "arena|" + d.id + "|" + JSON.stringify([d.st, d.A, d.B, st.phase, st.rk, dPick[d.id], S.anim, S.result]),
       html: `<div class="box"><div class="row2"><h2 class="px" style="margin:0">⚔ ${DMODES[d.mode] || ""}${st.rematch ? " · DOUBLE OR NOTHING" : ""}</h2>${
-        live ? `<button class="ghost px tiny" data-dgiveup="${d.id}">GIVE UP</button>` : `<button class="ghost px tiny" data-dclose="${d.id}">CLOSE</button>`
+        live ? `<button class="ghost px tiny" data-dgiveup="${d.id}">GIVE UP</button>` : ""
       }</div>
 <div class="arena">${fighter(A, "dA", fa, ca, "l")}<div class="px">VS</div>${fighter(B, "dB", fb2, cb, "r")}</div>
 <div id="bres" class="px dmsg">${msg}</div><div class="dctl">${ctl}</div></div>`,
@@ -9880,7 +9995,23 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     }
     dCounts();
     if (botFight) botAnimate();
-    else if (act && act.st === "go") dAnimate(act);
+    else if (act && act.st === "go") {
+      dAnimate(act);
+      dAutoClose(act);
+    }
+  }
+  /** A finished battle closes by itself 3 seconds after its result shows (CLOSE does it sooner). */
+  function dAutoClose(d) {
+    const S = dSeen[d.id],
+      st = dState(d);
+    if (!S || S.acT || dAnim || !(st.phase === "final" || st.phase === "void")) return;
+    if (st.phase === "final" && (S.anim || {})[st.res.rk] !== "done") return; // dice still to show
+    S.acT = setTimeout(() => {
+      if (S.closed) return;
+      S.closed = 1;
+      dSig = "";
+      duelRender();
+    }, 3000);
   }
   /** Countdowns and "waiting" timers, updated every second without a redraw. */
   function dCounts() {
@@ -12940,7 +13071,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     brSeen = +lbGet("xpq_br_seen", "0") || 0,
     brEdit = null, // post being edited
     brDel = null, // post or comment waiting for a second tap to delete
-    brKnown = null; // post ids already seen this session (for "new post" toasts)
+    brKnown = null, // post ids already seen this session (for "new post" toasts)
+    brKnownC = null, // comment ids already seen (for "mentioned you" toasts)
+    brAtSeen = +lbGet("xpq_br_at", "0") || 0, // mentions up to here were seen (Breakroom opened)
+    brAtTold = false;
   const brDrafts = {}; // unsent comment / edit text, kept across redraws
   try {
     brCol = new Set(JSON.parse(lbGet("xpq_br_col", "[]")));
@@ -13013,6 +13147,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["l", "• List", "Bullet list (whole lines)", "• "],
     ["q", "❝ Quote", "Quote (whole lines)", "> "],
     ["e", "😀", "Add an emoji"],
+    ["a", "@", "Mention someone"],
   ];
   // whole-line marks, and how to spot one that's already there
   const BR_LINE = { h: /^# /, l: /^[•*-] /, q: /^> / };
@@ -13026,14 +13161,51 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       .replace(/~~(?=\S)(.*?\S)~~/g, "<s>$1</s>")
       .replace(/==(?=\S)(.*?\S)==/g, "<mark>$1</mark>")
       .replace(/(^|[^*\w])\*(?=[^\s*])(.*?[^\s*])\*(?![*\w])/g, "$1<i>$2</i>");
+  /* ---- @mentions: "@Name" of any player in posts and comments ----
+     Saved as plain text; shown as a highlighted tag that opens that player's
+     profile (brighter when it's you). Longest names match first, so "@Jo"
+     never steals "@Jordan". Typing "@" (or the @ button) lists teammates. */
+  const brRe = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const brAtNames = () =>
+    state.players
+      .filter((p) => p.name)
+      .map((p) => ({ id: p.id, n: p.name }))
+      .sort((a, b) => b.n.length - a.n.length);
+  const brIsMe = (id) => (ACC ? owns(id) : !!brPid && id === brPid);
+  /** Escaped text → the same with mentions swapped for numbered placeholders (parts holds their HTML). */
+  function brAtTok(h, parts) {
+    brAtNames().forEach(({ id, n }) => {
+      h = h.replace(new RegExp("(^|[^\\w@])@" + brRe(esc(n)) + "(?!\\w)", "gi"), (m, pre) => {
+        parts.push(`<span class="brat${brIsMe(id) ? " me" : ""}" data-brat="${id}" title="Open ${qa(n)}’s profile">@${esc(n)}</span>`);
+        return pre + "\u0001" + (parts.length - 1) + "\u0001";
+      });
+    });
+    return h;
+  }
+  const brAtFill = (h, parts) => h.replace(/\u0001(\d+)\u0001/g, (m, i) => parts[+i] || "");
+  /** A comment (plain text) with its mentions. */
+  const brAtText = (t) => {
+    const parts = [];
+    return brAtFill(brAtTok(esc(String(t || "")), parts), parts);
+  };
+  /** The players a text mentions (same matching as on screen). */
+  const brAtIds = (t) => {
+    const parts = [];
+    brAtTok(esc(String(t || "")), parts);
+    return parts.map((x) => /data-brat="([^"]+)"/.exec(x)[1]);
+  };
+  /** Does this text mention one of my characters? */
+  const brMentionsMe = (t) => !!t && brAtIds(t).some(brIsMe);
+  const brItemMentionsMe = (x) => !brIsMe(x.pid) && brMentionsMe((x.title || "") + "\n" + (x.body || ""));
   /** A post body as HTML (escaped, then formatted). */
   function brFmt(s) {
     let h = "",
       list = false,
       quote = false;
+    const parts = [];
     const endList = () => list && ((h += "</ul>"), (list = false)),
       endQuote = () => quote && ((h += "</blockquote>"), (quote = false));
-    esc(String(s || ""))
+    brAtTok(esc(String(s || "")), parts)
       .split("\n")
       .forEach((ln) => {
         let m = ln.match(/^\s*[•*-] (.*)$/);
@@ -13055,10 +13227,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       });
     endList();
     endQuote();
-    return h;
+    return brAtFill(h, parts);
   }
   /** The preview under a post box (only once there's some formatting in it). */
-  const brPrevInner = (v) => (/\*\*|__|~~|==|(^|[^*\w])\*[^\s*]|^(# |> |[•*-] )/m.test(v || "") ? `<div class="px lab" style="margin:0 0 4px">PREVIEW</div><div class="brbody">${brFmt(v)}</div>` : "");
+  const brPrevInner = (v) => (/\*\*|__|~~|==|(^|[^*\w])\*[^\s*]|^(# |> |[•*-] )|@\S/m.test(v || "") ? `<div class="px lab" style="margin:0 0 4px">PREVIEW</div><div class="brbody">${brFmt(v)}</div>` : "");
   /** A toolbar button on a text box: wrap the selection, or mark the selected lines. */
   function brFmtApply(ta, k) {
     const f = BR_FMT.find((x) => x[0] === k);
@@ -13121,6 +13293,16 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (!w) return;
     const ta = w.querySelector("textarea"),
       b = t.closest("[data-fmt]");
+    if (b && b.dataset.fmt === "a" && ta) {
+      // @: start a mention at the cursor and show who can be mentioned
+      const pre = ta.value.slice(0, ta.selectionStart),
+        add = pre && !/\s$/.test(pre) ? " @" : "@";
+      if (ta.value.length + add.length > (ta.maxLength > 0 ? ta.maxLength : 1e9)) return;
+      ta.focus();
+      ta.setRangeText(add, ta.selectionStart, ta.selectionEnd, "end");
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
     if (b && b.dataset.fmt === "e") {
       const g = w.querySelector(".brfemo");
       if (g) return g.remove();
@@ -13145,6 +13327,78 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (t.tagName !== "TEXTAREA" || !t.closest(".brfw")) return;
     const pv = t.closest(".brfw").querySelector(".brprev");
     if (pv) pv.innerHTML = brPrevInner(t.value);
+  });
+
+  /* ---- @ suggestions while typing a post or comment ---- */
+  let brAt = null; // { el, start, items, i }
+  const brAtField = (el) => !!el && ((el.tagName === "TEXTAREA" && !!el.closest(".brfw")) || /^c-/.test((el.dataset && el.dataset.brd) || ""));
+  function brAtClose() {
+    $$(".bratlist").forEach((x) => x.remove());
+    brAt = null;
+  }
+  /** After each keystroke: is the cursor right after "@" plus a few letters? Then list the matching teammates. */
+  function brAtCheck(el) {
+    const v = el.value,
+      c = el.selectionStart,
+      m = /(^|[^\w@])@([^\n@]{0,24})$/.exec(v.slice(0, c));
+    if (!m) return brAtClose();
+    const q = m[2].toLowerCase(),
+      me = (brMe() || {}).id, // no point suggesting yourself
+      items = state.players.filter((p) => p.name && p.id !== me && (p.name.toLowerCase().indexOf(q) === 0 || p.name.toLowerCase().split(/\s+/).some((w) => w.indexOf(q) === 0))).slice(0, 6);
+    if (!items.length || (/\s$/.test(m[2]) && !items.some((p) => p.name.toLowerCase().indexOf(q) === 0))) return brAtClose();
+    brAt = { el, start: c - m[2].length - 1, items, i: brAt && brAt.el === el ? Math.min(brAt.i, items.length - 1) : 0 };
+    brAtDraw();
+  }
+  function brAtDraw() {
+    const a = brAt;
+    $$(".bratlist").forEach((x) => x.remove());
+    if (!a) return;
+    const box = document.createElement("div");
+    box.className = "bratlist";
+    box.setAttribute("role", "listbox");
+    box.innerHTML = `<div class="px lab" style="margin:0 0 4px">MENTION</div>${a.items.map((p, i) => `<div class="brati${i === a.i ? " on" : ""}" data-bratpick="${p.id}" role="option">${miniHtml(p)} ${esc(p.name)}</div>`).join("")}`;
+    box.style.top = a.el.offsetTop + a.el.offsetHeight + 2 + "px";
+    box.style.left = a.el.offsetLeft + "px";
+    a.el.parentElement.appendChild(box);
+  }
+  /** Put "@Name " in place of what was typed after the @. */
+  function brAtPick(id) {
+    const a = brAt,
+      p = state.players.find((x) => x.id === id);
+    if (!a || !p) return brAtClose();
+    const el = a.el,
+      end = el.selectionStart,
+      ins = "@" + p.name + " ",
+      max = el.maxLength > 0 ? el.maxLength : 1e9;
+    brAtClose();
+    if (el.value.length - (end - a.start) + ins.length > max) return;
+    el.focus();
+    el.setRangeText(ins, a.start, end, "end");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    brAtClose();
+  }
+  document.addEventListener("input", (e) => (brAtField(e.target) ? brAtCheck(e.target) : null));
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!brAt || e.target !== brAt.el) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        brAt.i = (brAt.i + (e.key === "ArrowDown" ? 1 : brAt.items.length - 1)) % brAt.items.length;
+        brAtDraw();
+      } else if (e.key === "Enter" || e.key === "Tab") brAtPick(brAt.items[brAt.i].id);
+      else if (e.key === "Escape") brAtClose();
+      else return;
+      e.preventDefault();
+      e.stopPropagation(); // Enter picks a name here instead of sending the comment
+    },
+    true,
+  );
+  document.addEventListener("mousedown", (e) => {
+    const x = e.target.closest && e.target.closest("[data-bratpick]");
+    if (x) {
+      e.preventDefault(); // keep the cursor in the text box
+      brAtPick(x.dataset.bratpick);
+    } else if (brAt && e.target !== brAt.el) brAtClose();
   });
 
   /* ---------- the tab ---------- */
@@ -13195,6 +13449,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       brSeen = newest;
       lbSet("xpq_br_seen", brSeen);
     }
+    const newestAll = state.comments.reduce((m, x) => Math.max(m, x.ts), newest);
+    if (newestAll > brAtSeen) {
+      brAtSeen = newestAll;
+      lbSet("xpq_br_at", brAtSeen);
+    }
     brBadge();
   }
   /** The composer's emoji button and (when open) its grid. */
@@ -13208,7 +13467,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       ed = brEdit === x.id;
     const nl = brLikes(x.id).length,
       counts = `<span class="brct">💬 ${cs.length}</span>${nl ? `<span class="brct">❤ ${nl}</span>` : ""}`;
-    let h = `<div class="box brpost${x.ann ? " ann" : ""}${col ? " cl" : ""}" data-post="${x.id}">
+    let h = `<div class="box brpost${x.ann ? " ann" : ""}${col ? " cl" : ""}${brItemMentionsMe(x) || cs.some(brItemMentionsMe) ? " brme" : ""}" data-post="${x.id}">
 <div class="brhead" data-brtoggle="1" title="${col ? "Show post" : "Collapse to the header"}"><span class="brcaret" aria-hidden="true"></span><span class="px brtitle">${x.ann ? "📢 " : ""}${brEmoOk(x.e) ? `<span class="bremo" aria-hidden="true">${esc(x.e)}</span>` : ""}${esc(x.title)}</span><span class="brcounts">${counts}</span></div>`;
     if (col) return h + "</div>";
     h += `<div class="brmeta">${brWho(x)} · <span class="sub">${brAgo(x.ts)}${x.edited ? " · edited" : ""}</span></div>`;
@@ -13230,7 +13489,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     // comments (one level)
     h += `<div class="brcomments">${cs
       .map(
-        (c) => `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${esc(c.body)}</div>
+        (c) => `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${brAtText(c.body)}</div>
 <div class="bracts">${brLikeBtn(c.id)}${brMine(c) ? `<button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button>` : ""}</div>${brLikedHtml(c.id)}</div>`,
       )
       .join("")}
@@ -13241,17 +13500,40 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function brBadge() {
     const b = $('.tb[data-t="br"]');
     if (!b) return;
-    const n = tab === "br" ? 0 : state.posts.filter((x) => x.ts > brSeen && x.pid !== brPid).length;
-    b.textContent = n ? `BREAKROOM (${n})` : "BREAKROOM";
+    const n = tab === "br" ? 0 : state.posts.filter((x) => x.ts > brSeen && x.pid !== brPid).length,
+      at = tab === "br" ? 0 : brAtUnseen().length;
+    b.textContent = (n ? `BREAKROOM (${n})` : "BREAKROOM") + (at ? " @" : "");
+    b.title = at ? `You were mentioned ${at === 1 ? "once" : at + " times"}` : "";
   }
+  /** Posts and comments that mention me and came in after I last looked at the Breakroom. */
+  const brAtUnseen = () => state.posts.concat(state.comments).filter((x) => x.ts > brAtSeen && brItemMentionsMe(x));
   /** After every render: badge, plus a pop-up when someone else posts while you're here. */
   function brWatch() {
     const ids = new Set(state.posts.map((x) => x.id));
-    if (brKnown && SAVE)
+    const cids = new Set(state.comments.map((x) => x.id)),
+      postOf = (c) => state.posts.find((x) => x.id === c.post) || { title: "a post" };
+    if (brKnown && SAVE) {
       state.posts
         .filter((x) => !brKnown.has(x.id) && x.pid !== brPid && Date.now() - x.ts < 120000)
-        .forEach((x) => toast(`${x.ann ? "📢 ANNOUNCEMENT" : "☕ NEW BREAKROOM POST"}<br>${brEmoOk(x.e) ? esc(x.e) + " " : ""}${esc(x.title)}`));
+        .forEach((x) =>
+          toast(
+            brItemMentionsMe(x)
+              ? `📣 ${esc(x.name || "SOMEONE").toUpperCase()} MENTIONED YOU<br>${brEmoOk(x.e) ? esc(x.e) + " " : ""}${esc(x.title)}`
+              : `${x.ann ? "📢 ANNOUNCEMENT" : "☕ NEW BREAKROOM POST"}<br>${brEmoOk(x.e) ? esc(x.e) + " " : ""}${esc(x.title)}`,
+          ),
+        );
+      if (brKnownC)
+        state.comments
+          .filter((c) => !brKnownC.has(c.id) && Date.now() - c.ts < 120000 && brItemMentionsMe(c))
+          .forEach((c) => toast(`📣 ${esc(c.name || "SOMEONE").toUpperCase()} MENTIONED YOU<br>in a comment on “${esc(postOf(c).title)}”`));
+    } else if (SAVE && !brAtTold && state.players.length) {
+      // just opened: mentions that came in while I was away
+      const n = brAtUnseen().length;
+      brAtTold = true;
+      if (n) setTimeout(() => toast(`📣 YOU WERE MENTIONED IN THE BREAKROOM${n > 1 ? ` (${n})` : ""}`), 1200);
+    }
     brKnown = ids;
+    brKnownC = cids;
     brBadge();
   }
 
@@ -13348,6 +13630,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const t = e.target,
       q = (a) => t.closest(`[${a}]`);
     let el;
+    if ((el = q("data-brat")) && !q("data-brtoggle")) return openProfile(el.dataset.brat);
     if ((el = q("data-brtoggle"))) {
       const id = el.closest("[data-post]").dataset.post;
       brCol.has(id) ? brCol.delete(id) : brCol.add(id);
