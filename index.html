@@ -11,6 +11,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"> <!-- keeps search engines from listing the site -->
+<meta name="theme-color" content="#14112a">
 <title>Cubicle Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
@@ -916,6 +917,16 @@ body.locked { overflow: hidden }
 button.dangerbtn { background: #e5484d; color: #fff }
 .dwarn { color: #e5484d }
 .sdel { margin: 18px 0 0; padding: 16px 0 2px; border-top: 2px dashed var(--hl); text-align: center }
+/* Version zd: team rules (#rlmod), reporting (#rpmod), blocking */
+#rlmod, #rpmod { z-index: 65 }
+#rlmod .box, #rpmod .box { max-width: 560px; margin: 8vh auto 0; border-left-width: 4px }
+#rlbox p, #rpbox p { line-height: 1.4; margin: 0 0 8px }
+#rlbox a, #gate a[data-rules] { color: var(--gold) }
+.rpwhy { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px }
+.rpwhy label { display: flex; gap: 8px; align-items: center; cursor: pointer }
+.rpq { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--hl); opacity: .85; word-break: break-word }
+.brhid { margin: 0 0 10px; opacity: .75 }
+.prsafe { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0 }
 
 /* ---------- 15. RESPONSIVE & REDUCED MOTION ------------------------- */
 @media (max-width: 820px) {
@@ -1109,6 +1120,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
 <div class="mod" id="pwmod" role="dialog" aria-modal="true" aria-labelledby="pwmsg"><div class="box" id="pwbox"></div></div> <!-- admin password for EDIT -->
 <div class="mod" id="ppmod" role="dialog" aria-modal="true" aria-label="Privacy policy"><div class="box" id="ppbox"></div></div> <!-- privacy policy -->
 <div class="mod" id="delmod" role="alertdialog" aria-modal="true" aria-label="Delete my account and data"><div class="box" id="delbox"></div></div> <!-- delete my account / data -->
+<div class="mod" id="rlmod" role="dialog" aria-modal="true" aria-label="Team rules"><div class="box" id="rlbox"></div></div> <!-- team rules -->
+<div class="mod" id="rpmod" role="dialog" aria-modal="true" aria-label="Report"><div class="box" id="rpbox"></div></div> <!-- report to the admins -->
 <div id="toast" class="px"></div>
 <!-- Lock screen: choose a save file and enter its password (drawn by gateDraw) -->
 <div class="mod" id="dmod" role="dialog" aria-modal="true"><div class="box" id="dbox"></div></div> <!-- incoming challenge (sign-in version) -->
@@ -1213,7 +1226,6 @@ button.dangerbtn { background: #e5484d; color: #fff }
                   ddOn / dd10 / dd8 / dd6 / ddLoss / ddDef (double down: on/off, win XP
                   per die, XP for losing a double down, XP for beating one),
                   btz (time zone the daily cap resets in, set when an admin changes it),
-                  hz / hz2 (house rules 1 and 2 on/off, see section 18),
                   bpause (battles paused: the Battle tab only shows a "work time" box) }
        posts:       [{ id, pid, name, title, body, ts, ann, edited }]  Breakroom posts (ann = admin announcement)
        comments:    [{ id, post, pid, name, body, ts }]   one level of comments
@@ -1237,7 +1249,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-10 zc";
+  const APP_VERSION = "2026-12-10 zd";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1285,7 +1297,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
      contact  an email address for privacy questions and deletion requests
      updated  the date the policy text last changed                          */
   // TODO before Google Play: fill in `contact` (Play requires a contact for privacy and deletion requests).
-  const PRIVACY = { by: "", contact: "", updated: "December 9, 2026" };
+  const PRIVACY = { by: "", contact: "", updated: "December 10, 2026" };
 
   /* ==== ACCOUNTS (sign-in version; Firebase only) ========================
      With a Firebase config filled in, everyone signs in with an email and a
@@ -1692,7 +1704,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
-  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, bdayOn: false, bday: 15, ddOn: true, dd10: 30, dd8: 40, dd6: 50, ddLoss: 0, ddDef: 5, hz: true, hz2: true, bpause: false };
+  const DEFAULT_SETTINGS = { theme: "retro", base: 300, growth: 0, bxp: true, bWin: 20, bLoss: 5, bshow: true, bph: 5, bdayOn: false, bday: 15, ddOn: true, dd10: 30, dd8: 40, dd6: 50, ddLoss: 0, ddDef: 5, bpause: false };
   const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   /* ==== 3. STATE ========================================================= */
@@ -1817,6 +1829,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
     o.typeScores = Array.isArray(o.typeScores) ? o.typeScores.filter((x) => x && x.pid) : [];
     ["posts", "comments"].forEach((k) => (o[k] = Array.isArray(o[k]) ? o[k].filter((x) => x && x.id) : []));
     o.likes = Array.isArray(o.likes) ? o.likes.filter((x) => x && x.pid && x.t) : []; // { id, pid, t (post or comment id), ts }; older saves had another kind
+    o.reports = Array.isArray(o.reports) ? o.reports.filter((r) => r && r.id && r.by) : []; // { id, by, k: post|comment|user, ref, pid, why, note, txt, ts }
+    o.blocks = o.blocks && typeof o.blocks === "object" ? o.blocks : {}; // { pid: [blocked pids] }
+    o.tos = o.tos && typeof o.tos === "object" ? o.tos : {}; // { pid: when they agreed to the team rules }
     delete o.votes; // ...and polls, briefly (2026-12-03 p); a poll becomes a plain post
     o.posts.forEach((x) => {
       delete x.poll;
@@ -1832,6 +1847,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
       return !m;
     });
     o.settings = Object.assign({ ...DEFAULT_SETTINGS }, o.settings || {});
+    delete o.settings.hz; // retired switches (removed in zd): dropped on the next save
+    delete o.settings.hz2;
     delete o.live; // left over from the removed live-battle viewer
     if (!THEMES.some((t) => t[0] === o.settings.theme)) o.settings.theme = "retro";
     if (o.title === "OFFICE QUEST") o.title = "CUBICLE QUEST";
@@ -3450,12 +3467,16 @@ button.dangerbtn { background: #e5484d; color: #fff }
     s.battles.forEach((b) => put("battles/" + fbMonth(b.ts) + (b.bot ? "~" + b.a : b.r ? "~" + b.w : ""), b.id, b)); // challenges: the winner's document; bot battles: the challenger's
     (s.likes || []).forEach((x) => put("data/p~" + x.pid, "lk:" + x.t, { t: x.t, ts: x.ts || 0 }));
     Object.keys(s.lbrec || {}).forEach((pid) => s.lbrec[pid] && put("data/p~" + pid, "lbr", s.lbrec[pid]));
+    // reports, blocks and the team-rules agreement live in the person's own document (no rules change needed)
+    (s.reports || []).forEach((r) => r.by && put("data/p~" + r.by, "rp:" + r.id, { k: r.k, ref: r.ref, pid: r.pid || "", why: r.why, note: r.note || "", txt: r.txt || "", ts: r.ts }));
+    Object.keys(s.blocks || {}).forEach((pid) => (s.blocks[pid] || []).length && put("data/p~" + pid, "bl", { p: s.blocks[pid] }));
+    Object.keys(s.tos || {}).forEach((pid) => s.tos[pid] && put("data/p~" + pid, "tos", { ts: s.tos[pid] }));
     return L;
   }
   /** Rebuild state from the sign-in layout. Who wrote something comes from the document's name. */
   function acStateFrom(cache) {
     cache = JSON.parse(JSON.stringify(cache || {}));
-    const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [], likes: [] },
+    const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [], likes: [], reports: [], blocks: {}, tos: {} },
       m = cache["data/meta"] || {},
       v2 = !!(m.settings && m.settings.sv2); // protected scores: the old ds:/fs:/ts: items are left out (and cleared on the next save)
     Object.keys(cache).forEach((p) => {
@@ -3467,6 +3488,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
           const v = items[k];
           if (k === "pl") return s.players.push(Object.assign(v, { id: own }));
           if (k === "lbr") return ((s.lbrec = s.lbrec || {})[own] = v); // old scores this person's device remembers (see scReport)
+          if (k === "bl") return Array.isArray(v.p) && (s.blocks[own] = v.p.filter((x) => typeof x === "string")); // people this character blocked
+          if (k === "tos") return (s.tos[own] = +v.ts || 1); // agreed to the team rules
+          if (k.indexOf("rp:") === 0) return s.reports.push(Object.assign({}, v, { id: k.slice(3), by: own })); // a report to the admins
           if (k.indexOf("lk:") === 0) return s.likes.push({ id: own + ":" + k.slice(3), pid: own, t: k.slice(3), ts: v.ts || 0 });
           const c = AC_KEYS[k.slice(0, 2)];
           if (!c || k[2] !== ":") return;
@@ -4299,7 +4323,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
 <div class="row2" style="justify-content:space-between;margin:4px 0 0"><button class="ghost px tiny" data-ac="forgot">FORGOT PASSWORD?</button><button class="ghost px tiny" data-ac="v:create">NEW HERE? CREATE ACCOUNT</button></div>${note}${acResetSent ? acPasteHtml() : ""}`;
     else if (acView === "create")
       h = `<div class="px lab" style="text-align:center;margin:0 0 12px">CREATE YOUR ACCOUNT</div>${mail}${field("acPw", "CHOOSE A PASSWORD (AT LEAST 8 CHARACTERS)", "password", 'autocomplete="new-password"')}${field("acPw2", "PASSWORD AGAIN", "password", 'autocomplete="new-password"')}
-<button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>${err}${back("signin", "I ALREADY HAVE AN ACCOUNT")}`;
+<button class="px acgo" data-ac="create" style="width:100%">CREATE ACCOUNT</button>
+<div class="sub" style="margin:8px 0 0;text-align:center;font-size:.8em">By creating an account you confirm you’re 18 or older and agree to the <a href="#" data-rules="1">team rules</a> and the <a href="#" data-privacy="1">privacy policy</a>.</div>${err}${back("signin", "I ALREADY HAVE AN ACCOUNT")}`;
     else if (acView === "verify")
       h = `<div class="px lab" style="text-align:center">✉ CHECK YOUR EMAIL</div><div class="sub" style="margin:8px 0 12px;text-align:center">We sent a link to <b>${esc(u ? u.email : "")}</b>. Click it (check spam), using the newest email: each resend cancels the earlier links. This screen carries on by itself once you have, or press CONTINUE.</div>
 <button class="px acgo" data-ac="verified" style="width:100%">CONTINUE</button>${err}${note}
@@ -5137,7 +5162,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
   /** Red number on the gear: requests waiting. */
   function acBadge() {
-    const n = ACC && adminOn ? acPending().length + (scV2() ? (state.scPend || []).length + scCandidates().length : 0) : 0; // claims + scores waiting or to recover
+    const n = ACC && adminOn ? acPending().length + (state.reports || []).length + (scV2() ? (state.scPend || []).length + scCandidates().length : 0) : 0; // claims, reports, scores waiting or to recover
     if (n) $("#btnSet").dataset.badge = n;
     else delete $("#btnSet").dataset.badge;
   }
@@ -5231,7 +5256,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
           u
             ? `<button class="ghost px tiny" data-acunlink="${p.id}"${sure("u" + p.id)}>${acSure === "u" + p.id ? "TAP AGAIN" : "UNLINK"}</button>`
             : `<button class="ghost px tiny" data-acmine="${p.id}">THIS IS ME</button> <button class="ghost px tiny" data-acnpc="${p.id}">${p.npc ? "LET PEOPLE CLAIM" : "🤖 ADMIN-MANAGED"}</button>`
-        } <button class="${p.bot ? "px" : "ghost px"} tiny" data-acbot="${p.id}" title="Always online; battles against it are instant luck rolls">${p.bot ? "🎲 BOT: ON" : "🎲 BOT"}</button></span></div>`;
+        } <button class="${p.bot ? "px" : "ghost px"} tiny" data-acbot="${p.id}" title="Always online; battling it is an instant luck roll">${p.bot ? "🎲 BOT: ON" : "🎲 MAKE BOT"}</button></span></div>`;
       })
       .join("");
     const free = state.players.filter((p) => !o[p.id]);
@@ -5250,12 +5275,12 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const code = acCodeDraft != null ? acCodeDraft : acInfo.code || "";
     return `<div class="px lab">REQUESTS TO JOIN</div>${reqs}
 <div class="px lab">JOIN CODE</div><div class="row2" style="justify-content:flex-start;flex-wrap:nowrap;margin:0"><input id="acCodeIn" maxlength="20" autocomplete="off" value="${qa(code)}" style="flex:1;text-transform:uppercase" aria-label="Join code"><button class="px tiny" data-accode="1">SAVE</button></div>
-<div class="sub" style="margin:4px 0 8px">${acInfo.code ? `New people join with <b>${esc(acInfo.code)}</b>. Changing it stops new requests; nobody already in is affected.` : "No join code yet. Set one so people can ask to join."}</div>
+<div class="sub" style="margin:4px 0 8px">${acInfo.code ? `Give new teammates <b>${esc(acInfo.code)}</b> to ask to join. A new code makes the old one stop working; nobody already in is affected.` : "No join code yet. Set one so people can ask to join."}</div>
 <div class="px lab">CHARACTERS</div>${chars}
 <div class="px lab">ACCOUNTS</div>${accts || '<div class="sub" style="margin:2px 0 8px">None yet.</div>'}
-<div class="sub" style="margin:6px 0">One character per person; ＋ CHARACTER makes an exception. REMOVE takes away access (the XP they gave stays). 🤖 ADMIN-MANAGED keeps a character, like a bot, off the claim list. 🎲 BOT makes a character always online; battling it is an instant 🎲 LUCK roll, no waiting for anyone to accept.</div>${
+<div class="sub" style="margin:6px 0;line-height:1.5">Each person gets one character. ＋ CHARACTER gives someone another one.<br>REMOVE takes away a person’s access; the XP they gave stays.<br>🤖 ADMIN-MANAGED: nobody can claim the character; admins play it.<br>🎲 MAKE BOT: always online; battling it is an instant luck roll.</div>${
       me.boss && acInfo.oldSlug
-        ? `<div class="px lab">OLD DATA COPY</div><button class="ghost px tiny" data-acdelold="1"${sure("old")}>${acSure === "old" ? "TAP AGAIN: DELETES IT FOR GOOD" : "🗑 DELETE OLD DATA COPY"}</button><div class="sub" style="margin:4px 0 6px">The password-protected copy from before the upgrade, kept so you can go back. Delete it once everyone has claimed their character.</div>`
+        ? `<div class="px lab">OLD DATA COPY</div><button class="ghost px tiny" data-acdelold="1"${sure("old")}>${acSure === "old" ? "TAP AGAIN: DELETES IT FOR GOOD" : "🗑 DELETE OLD DATA COPY"}</button><div class="sub" style="margin:4px 0 6px">Your team’s data from before sign-in accounts, kept in case you need it. Delete it once everyone has claimed their character.</div>`
         : ""
     }`;
   }
@@ -5573,6 +5598,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     if (flap) flapBoard(); // same for Corporate Flyer
     if (kw) kwBoard(); // and Keyboard Warriors
     brWatch(); // Breakroom: tab badge + pop-up for new posts
+    rpWatch(); // admins: pop-up for a new report
 
     // Level-up toasts. Each level and achievement is announced at most once per player per session
     // (annLv / annAch): data that briefly disappears and comes back, such as a battle record while it
@@ -5692,7 +5718,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
      and the recap's RECENT CHANGES, after ✎ EDIT and the admin password
      (asked every time). Leaving the tab, DONE or reloading ends it.        */
   let logEdit = false,
-    recapEdit = false;
+    recapEdit = false,
+    profLogEdit = false; // a profile's quest log in edit mode (admins), like the board's
   const LREDRAW = { main: () => renderLog(), prof: () => drawProfile(), recap: () => renderRecap() };
   // Long logs draw the newest 100 lines and a SHOW MORE button: thousands of rows made every redraw slow
   const LOG_PAGE = 100;
@@ -5700,7 +5727,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     pLogShow = LOG_PAGE; // profile quest log (back to 100 on each profile open)
   const logMore = (left, attr) =>
     left > 0 ? `<div class="logmore"><button class="ghost px tiny" ${attr}="1">SHOW ${Math.min(LOG_PAGE, left)} MORE (${left} OLDER)</button></div>` : "";
-  const editingScope = (scope) => (scope === "main" ? logEdit : scope === "recap" ? recapEdit : false);
+  const editingScope = (scope) => (scope === "main" ? logEdit : scope === "recap" ? recapEdit : scope === "prof" ? profLogEdit : false);
   /** "Dec 3 · 3:35 PM" (the year only shows when it isn't this year: "Dec 3, 25 · 3:35 PM") */
   const logWhen = (ts) => {
     const d = new Date(ts);
@@ -6573,6 +6600,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     profAdmin = ACC && adminOn; // sign-in version: admins don't need the password
     pLogShow = LOG_PAGE;
     LV.prof.sel.clear(); // ticks belong to one profile
+    profLogEdit = false;
     emojiOpen = false;
     pedit = false;
     drawProfile();
@@ -6734,9 +6762,22 @@ button.dangerbtn { background: #e5484d; color: #fff }
           colorGroup("p:" + f, label, f, p[f], PROFILE_COLORS, specials, f === "bg" ? color(i) : f === "xc" ? color(i) : f === "dc" ? "#ffd24a" : ""),
         ).join("")}</div></div>`
       : "";
-    // Same lines as the board's quest log, view only (changes happen there, in edit mode)
-    const pRows = logView("prof", p.id);
-    const logRows = pRows.length ? pRows.slice(0, pLogShow).map(logRowView).join("") + logMore(pRows.length - pLogShow, "data-plogmore") : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
+    // Same lines as the board's quest log. Admins can ✎ EDIT them here too (change XP or text, delete, undo).
+    const pRows = logView("prof", p.id),
+      pEd = profLogEdit && (!ACC || adminOn),
+      pSel = LV.prof.sel;
+    const logRows = pRows.length
+      ? pRows
+          .slice(0, pLogShow)
+          .map((e) => (pEd ? logRowEdit(e, pSel) : logRowView(e)))
+          .join("") + logMore(pRows.length - pLogShow, "data-plogmore")
+      : `<div class="sub">${ents.length ? "Nothing matches these filters." : "No quests yet."}</div>`;
+    const pLogBtn =
+      !ACC || adminOn
+        ? `<div class="row2" style="justify-content:flex-start;margin:0 0 6px"><button class="ghost px tiny ledit${pEd ? " on" : ""}" data-plogedit="1" title="Change or remove this player's XP">${pEd ? "✓ DONE" : "✎ EDIT XP"}</button>${
+            pEd ? '<span class="sub" style="margin:0">Change a line’s XP or text, ✕ removes it (with UNDO), or tick lines to remove several.</span>' : ""
+          }</div>`
+        : "";
     const wl = leftHtml(p.id);
 
     // Stat tiles under the office
@@ -6779,8 +6820,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
       ${skills}
       <div class="col${achHidden ? " cl" : ""}" data-achsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🏅 ACHIEVEMENTS</h2><div class="ach">${tiles(p.id, c.lvl)}</div></div>
       <div class="col${logHidden ? " cl" : ""}" data-logsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 6px" title="Show or hide">📜 QUEST LOG (${ents.length})</h2>
-      <div id="pLogTools">${logToolsHtml("prof", pRows, false)}</div>
-      <div class="logwrap" style="max-height:320px" id="pLog">${logRows}</div></div>
+      ${pLogBtn}<div id="pLogTools">${logToolsHtml("prof", pRows, pEd)}</div>
+      <div class="logwrap${pEd ? " editing" : ""}" style="max-height:320px" id="pLog">${logRows}</div></div>
+      ${ACC && myPid() && !owns(p.id) ? `<div class="prsafe"><button class="ghost px tiny" data-prrep="${p.id}">🚩 REPORT</button><button class="ghost px tiny" data-prblock="${p.id}">${isBlocked(p.id) ? "UNBLOCK" : "🚫 BLOCK"}</button></div>` : ""}
       ${profAdminHtml()}</div></div>${side}`;
     const ps1 = box.querySelector(".pset");
     if (ps1) ps1.scrollTop = psTop;
@@ -6855,10 +6897,28 @@ button.dangerbtn { background: #e5484d; color: #fff }
 
   // --- profile events ---
   // Close, edit toggle, photo upload, icon pick, color swatches, remove player (two-tap)
-  // Profile quest log: filter chips only (it's view only)
+  // Profile quest log: filter chips; admins: ✎ EDIT XP (same editing as the board's quest log)
   $("#mod").addEventListener("click", (e) => {
     if (e.target.closest("[data-plogmore]")) return (pLogShow += LOG_PAGE), drawProfile();
+    if (e.target.closest("[data-plogedit]")) {
+      if (profLogEdit) {
+        profLogEdit = false;
+        LV.prof.sel.clear();
+        return drawProfile();
+      }
+      return askAdmin("Editing XP", () => {
+        profLogEdit = true;
+        logHidden = false;
+        drawProfile();
+      });
+    }
     if (e.target.closest("#pLogTools")) return logToolClick(e, "prof", () => logView("prof", openId));
+    if (profLogEdit && e.target.closest("#pLog")) logEditClick(e, "prof");
+  });
+  $("#mod").addEventListener("change", (e) => {
+    if (!profLogEdit || !e.target.closest("#pLog")) return;
+    logEditChange(e);
+    drawProfile(); // level, bar and totals follow the change
   });
   $("#mod").addEventListener("click", (e) => {
     const t = e.target;
@@ -7074,7 +7134,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     // --- BATTLE MODE (anyone): display option + a summary of the admin-locked rules
     const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}${ACC && !adminOn ? " disabled" : ""}> Show battle wins/losses on profiles</label>
 <div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"} · ${s.bdayOn ? `${dayMax()} per person per day` : "no daily cap"} · ${ACC ? `double or nothing ${s.dnOn !== false ? "on" : "off"}` : `double down ${s.ddOn !== false ? "on" : "off"}`}.</div>
-<div class="lockline px">🔒 Battle XP and the battle limits are in ADMIN SETTINGS.</div>`;
+<div class="lockline px">🔒 Admins change battle XP and limits in ADMIN SETTINGS.</div>`;
     // --- SOUNDS (this browser)
     const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
 <details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE: ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
@@ -7107,20 +7167,18 @@ button.dangerbtn { background: #e5484d; color: #fff }
 <details class="cdet" data-dk="s:xp"${openDet.has("s:xp") ? " open" : ""}><summary><span class="px lab">⭐ XP &amp; LEVELS: ${s.base} XP · +${s.growth}% PER LEVEL</span></summary>
 <div class="px lab">XP NEEDED PER LEVEL ${savedTag("base")}</div><input type="number" min="10" step="10" data-set="base" value="${s.base}">
 <div class="px lab">EXTRA XP PER LEVEL (%) ${savedTag("growth")}</div><input type="number" min="0" max="100" step="1" data-set="growth" value="${s.growth}">
-<div class="sub" style="margin:4px 0 0">0% extra means every level costs the same. Changing these recalculates every level from the log.</div>
-<label class="chk"><input type="checkbox" data-sck="friAuto" ${s.friAuto !== false ? "checked" : ""}> Friday Mode every Friday (turns on by itself)</label>
+<div class="sub" style="margin:4px 0 0">At 0% every level needs the same XP. Changing either number recalculates everyone’s level.</div>
+<label class="chk"><input type="checkbox" data-sck="friAuto" ${s.friAuto !== false ? "checked" : ""}> Friday Mode turns on by itself every Friday</label>
 </details>
-<details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>${ACC ? '<div class="sub" style="margin:6px 0">Battles are challenges: each player fights from their own device. Pause battles stops new ones.</div>' : ""}
-<label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (work time)</label>
+<details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>
+<label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (nobody can start one until you turn this off)</label>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
-<label class="chk"><input type="checkbox" data-sck="hz" ${s.hz !== false ? "checked" : ""}> ${esc(HOUSE_LABEL)}</label>
-<label class="chk"><input type="checkbox" data-sck="hz2" ${s.hz2 !== false ? "checked" : ""}> ${esc(HOUSE_LABEL2)}</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
-<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
-<div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b>. 0 = no limit. Type a number, then press Enter or click away to save.</div>
+<div class="row2" style="justify-content:flex-start;gap:8px">Battles per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
+<div class="sub" style="margin:0 0 6px">Now: <b>${bph > 0 ? `${bph} per person per hour` : "no limit"}</b> (0 = no limit). Numbers save when you press Enter or click away.</div>
 <details class="cdet" data-dk="s:bday"${openDet.has("s:bday") ? " open" : ""}><summary><span class="px lab">📅 DAILY BATTLE CAP: ${s.bdayOn ? `${dayMax()} PER DAY` : "OFF"}</span></summary>
-<label class="chk"><input type="checkbox" data-sck="bdayOn" ${s.bdayOn ? "checked" : ""}> Daily battle cap on</label>
-<div class="row2" style="justify-content:flex-start;gap:8px">Battles allowed per person, per day <input type="number" min="1" step="1" data-set="bday" value="${s.bday ?? 15}" style="width:80px">${savedTag("bday")}</div>
+<label class="chk"><input type="checkbox" data-sck="bdayOn" ${s.bdayOn ? "checked" : ""}> Limit battles per day</label>
+<div class="row2" style="justify-content:flex-start;gap:8px">Battles per person, per day <input type="number" min="1" step="1" data-set="bday" value="${s.bday ?? 15}" style="width:80px">${savedTag("bday")}</div>
 <div class="sub" style="margin:0 0 6px">Now: <b>${s.bdayOn ? `${dayMax()} per person per day` : "off"}</b>${s.bdayOn ? ", on top of the hourly limit" : ""}. The count resets at midnight${s.btz ? ` (${esc(String(s.btz).replace(/_/g, " "))} time)` : ""}.</div>
 </details>
 ${ACC ? dnSettingsHtml() : `<details class="cdet" data-dk="s:dd"${openDet.has("s:dd") ? " open" : ""}><summary><span class="px lab">🎲 DOUBLE DOWN: ${s.ddOn !== false ? "ON" : "OFF"}</span></summary>
@@ -7130,6 +7188,7 @@ ${ACC ? dnSettingsHtml() : `<details class="cdet" data-dk="s:dd"${openDet.has("s
 <div class="sub" style="margin:0 0 6px">Win chances against a d20: d10 24%, d8 18%, d6 13%. When fighter 1 wins a double down, fighter 2 gets the normal Loss XP. Buffs apply as usual.</div>
 </details>`}
 </details>
+${ACC ? reportsHtml() : ""}
 ${ACC && scV2() ? scSettingsHtml() : ""}
 ${
       orphAll
@@ -7139,7 +7198,7 @@ ${state.players
       .map(([P, n, b]) => `<div class="brow"><span>${miniHtml(P)} ${esc(P.name)} · ${b.w} W · ${b.l} L${n ? ` · <b style="color:#e5484d">${n} to remove</b>` : ""}</span><button class="ghost px tiny" data-retallyone="${P.id}"${n ? "" : " disabled"}>🔄 RETALLY</button></div>`)
       .join("")}
 <div class="row2" style="justify-content:flex-start;margin-top:6px"><button class="ghost px tiny" data-retallyall="1"${orphAll ? "" : " disabled"}>🔄 RETALLY EVERYONE${orphAll ? ` (REMOVE ${orphAll})` : ""}</button></div>
-<div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} (Battles fought while “Battles give XP” was off never had log lines, so retally would remove them too.)</div>
+<div class="sub" style="margin:0 0 6px">${orphAll ? `${orphAll} battle${orphAll === 1 ? " is" : "s are"} still counted in W/L records but ${orphAll === 1 ? "has" : "have"} no XP line left in the quest log.` : "✓ Every W/L record matches the quest log."} Note: battles fought while “Battles give XP” was off have no log lines, so retally removes them too.</div>
 </details>`
         : ""
     }
@@ -7149,19 +7208,20 @@ ${state.players
 <div class="row2" style="justify-content:flex-start;margin:6px 0"><button class="px tiny" data-annpost="1">📢 POST ANNOUNCEMENT</button><span class="sub" style="margin:0">Shows in the Breakroom for everyone.</span></div></details>
 <details class="cdet" data-dk="s:backup"${openDet.has("s:backup") ? " open" : ""}><summary><span class="px lab">💾 BACKUP (EXPORT / IMPORT)</span></summary>
 <div class="row2" style="justify-content:flex-start;margin:6px 0 0"><button class="px tiny" data-bexp="1">EXPORT</button><button class="ghost px tiny" data-bimp="1">IMPORT</button></div>
-<div class="sub" id="bmsg" style="margin:8px 0 6px">${bkMsg || "Export downloads cubiclequestexport.json and shows the same backup as text you can copy straight into your file. Import replaces all data with a backup."}</div>
+<div class="sub" id="bmsg" style="margin:8px 0 6px">${bkMsg || "EXPORT downloads a backup file (cubiclequestexport.json) and also shows it as text you can copy. IMPORT replaces everything in this save file with a backup."}</div>
 ${bkText ? `<div><button class="px tiny" data-bcopy="1">COPY TEXT</button></div><textarea id="btxt" readonly style="width:100%;height:140px;margin:8px 0 6px;font:14px ui-monospace,monospace">${esc(bkText)}</textarea>` : ""}</details>
 ${ACC ? "" : '<div class="row2" style="justify-content:flex-start;margin-top:10px"><button class="ghost px tiny" data-adminlock="1">🔒 LOCK ADMIN SETTINGS</button></div>'}`
       : `<div class="apw${adminErr ? " shake" : ""}"><label class="px lab" for="adminPw">ADMIN PASSWORD</label><div class="row2" style="flex-wrap:nowrap;margin:0"><input id="adminPw" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="px tiny" data-admingo="1">UNLOCK</button></div><div class="px gerr" role="alert" style="font-size:9px;margin-top:6px;color:#e5484d">${adminErr}</div></div>
 <div class="sub" style="margin:4px 0 0">Save file, XP per level and battle rules. Stays unlocked until this tab is closed.</div>`;
     $("#sbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
-<div class="row2" style="justify-content:flex-start;margin:0 0 10px"><button class="ghost px tiny" data-privacy="1">📄 PRIVACY POLICY</button></div>
+<div class="row2" style="justify-content:flex-start;margin:0 0 10px"><button class="ghost px tiny" data-privacy="1">📄 PRIVACY POLICY</button>${ACC ? '<button class="ghost px tiny" data-rules="1">📜 TEAM RULES</button>' : ""}</div>
 ${ACC && SAVE ? acAccountHtml() : SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(curName())}</b></div>` : ""}
 <div class="px lab">THEME (${ACC ? "THIS DEVICE" : "SAVED FOR THE WHOLE TEAM"})</div><div class="pick">${THEMES.map((t) => `<span class="chip${skinNow() === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
 <div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
 <div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs.</div>
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
+${blockedHtml()}
 ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? "🔓 ADMIN SETTINGS" : "🔒 ADMIN SETTINGS", admin, "admin")}
 <div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:right">Version ${APP_VERSION}</div>
 <div class="sdel"><button class="px dangerbtn" data-delacct="1">🗑 ${ACC ? "DELETE MY ACCOUNT AND DATA" : "DELETE MY DATA ON THIS DEVICE"}</button></div>`;
@@ -7344,12 +7404,11 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
     if (e.target.id === "volr") sfx("xp", true);
     if (e.target.dataset.sck) {
       const k = e.target.dataset.sck;
-      if ((k === "bxp" || k === "hz" || k === "hz2" || k === "bpause" || k === "bdayOn" || k === "ddOn" || k === "friAuto" || k === "dnOn" || k === "graveOn" || (ACC && k === "bshow")) && !adminOn) return; // admin-only switches
+      if ((k === "bxp" || k === "bpause" || k === "bdayOn" || k === "ddOn" || k === "friAuto" || k === "dnOn" || k === "graveOn" || (ACC && k === "bshow")) && !adminOn) return; // admin-only switches
       state.settings[k] = e.target.checked;
       if (k === "bdayOn") setCapTz();
       persist();
       render();
-      if (k === "hz" || k === "hz2") toast(`✓ ${k === "hz" ? HOUSE_LABEL : HOUSE_LABEL2} ${e.target.checked ? "ON" : "OFF"}`);
       if (k === "ddOn") {
         if (!e.target.checked) bdd = 0;
         toast(e.target.checked ? "✓ Double down ON" : "✓ Double down OFF");
@@ -7428,7 +7487,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
   };
   const ppWho = () => (PRIVACY.by ? esc(PRIVACY.by) : "The people who run this site");
   const ppContact = (fallback) => (PRIVACY.contact ? `<a href="mailto:${qa(PRIVACY.contact)}">${esc(PRIVACY.contact)}</a>` : fallback);
-  const ppSec = (t, body) => `<h3 class="px pph">${t}</h3>${body}`;
+  const ppSec = (t, body) => `<h3 class="px pph" id="pp-${t.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "")}">${t}</h3>${body}`;
   const ppList = (items) => `<ul class="ppl">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   /** The privacy policy as HTML (wording depends on how this copy runs). */
   function privacyHtml() {
@@ -7495,6 +7554,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
           "<b>Your character:</b> name, title, motto, skills, avatar or a photo you upload (shrunk to a small 128 × 128 picture), colors, office design and guild.",
           "<b>Your activity:</b> XP you give and receive and the notes typed with it, buffs, battles and challenges, game scores (for Keyboard Warriors also typing speed and accuracy), Office Trail runs, Breakroom posts, comments and likes, and Graveyard headstones.",
           "<b>Online status:</b> whether you’re online, away, playing a game or in a battle (the colored dots), with the time. It’s erased automatically when you close the app.",
+          "<b>Reports, blocks and the team rules:</b> when you report something, the report (what it’s about, the reason, your note and a short quote of the post or comment) is saved with your name; the app shows reports only to your save file’s admins. The people you block are saved with your character, so blocking works on all your devices; the app never shows that list to anyone else. The date you agreed to the team rules is saved too.",
           "<b>A clock check:</b> a time from Firebase’s clock, kept under your account, so battle and buff limits can’t be dodged by changing your computer’s clock.",
           "<b>On your device only:</b> your settings (theme, sounds, display size and similar), your email if you tick “Remember my email”, and an offline copy of your save file so the app opens quickly. These stay on that device until you delete your account or clear the browser’s data for this site.",
           "<b>Not collected:</b> your location, contacts, phone number or anything else from your device.",
@@ -7507,6 +7567,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
           "Someone who has your save file’s join code can see the save file’s name and its list of character names and avatars (so they can pick theirs) before an admin lets them in, and nothing else.",
           "Your save file’s admins also see the email addresses of members and of people asking to join. They can change or remove anything in the save file, and export a backup copy of it to their own device.",
           "Other players never see your email address.",
+          "What’s saved in a save file can be read by its members’ apps; the app only shows reports to admins and your blocked list to you.",
           "The site’s owners can open every save file, to keep the service running and to help with problems.",
         ]),
       ) +
@@ -7526,6 +7587,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
         ppList([
           "Until you delete your account, or an admin removes your character.",
           "Online status: until you close the app.",
+          "Reports: until an admin closes them, or you delete your account.",
           "Deleted data can stay in Google’s backup systems for up to about 6 months before it’s erased for good.",
           "Backups that admins exported stay on their devices until they delete them.",
         ]),
@@ -7537,12 +7599,12 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
             "your sign-in account and email address",
             "your memberships and join requests, in every save file",
             "your characters: names, profiles, photos, office designs and the guilds you made",
-            "your Breakroom posts, comments and likes, your game scores and runs, the buffs you gave and your challenges",
+            "your Breakroom posts, comments and likes, your reports and blocks, your game scores and runs, the buffs you gave and your challenges",
             "your online status and clock entry",
             "everything Cubicle Quest saved on that device",
           ]) +
           `<p>The rest happens the next time an admin of each save file opens Cubicle Quest: XP you were given and battles you were in are removed, your name is taken out of teammates’ Office Trail runs, and the XP you gave teammates stays on their totals with your notes replaced by “XP from a former teammate”.</p>
-<p>Not deleted: things other people wrote that mention you, announcements you posted as an admin, Graveyard headstones and backups admins exported earlier. Ask that person or an admin to remove them.</p>
+<p>Not deleted: things other people wrote that mention you, reports other people made about you (until an admin closes them), announcements you posted as an admin, Graveyard headstones and backups admins exported earlier. Ask that person or an admin to remove them.</p>
 <p>Can’t sign in? ${PRIVACY.contact ? "Email " + ppContact("") + " and your account and data will be deleted for you." : "Ask your save file’s admin: they can remove your character, and they’ll ask the site’s owners to delete your sign-in account."}</p>`,
       ) +
       ppSec("AGE", "<p>Cubicle Quest is a workplace tool for adults. It isn’t meant for anyone under 18.</p>") +
@@ -7551,11 +7613,24 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
       `<div style="text-align:right;margin-top:14px"><button class="px" data-ppclose="1">CLOSE</button></div>`
     );
   }
-  function openPrivacy() {
+  function openPrivacy(sec) {
     $("#ppbox").innerHTML = privacyHtml();
     $("#ppmod").classList.add("open");
     $("#ppmod").scrollTop = 0;
+    const h = sec && document.getElementById("pp-" + sec);
+    if (h) setTimeout(() => h.scrollIntoView({ block: "start" }), 30);
   }
+  /* Links that work without signing in (Google Play asks for them):
+       …/#privacy         the privacy policy
+       …/#delete-account  how to delete your account and data (the policy, at that part)
+       …/#rules           the team rules                                      */
+  function hashLinks() {
+    const h = (location.hash || "").toLowerCase();
+    if (h === "#privacy") openPrivacy();
+    else if (h === "#delete-account") openPrivacy("deleting-your-account-and-data");
+    else if (h === "#rules" && ACC) openRules();
+  }
+  window.addEventListener("hashchange", hashLinks);
   document.addEventListener("click", (e) => {
     const t = e.target.closest ? e.target.closest("[data-privacy],[data-ppclose]") : null;
     if (e.target.id === "ppmod" || (t && t.dataset.ppclose)) return $("#ppmod").classList.remove("open");
@@ -8062,67 +8137,19 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (e.key === "Escape") e.stopPropagation(); // no sneaking out: click Okay
   });
 
-  /* House odds: a few players get a fixed win chance. Keys are hashed
-     name words (sha256("hz|" + word), first 16 hex digits) so the names
-     aren't readable here. Matching is any whole word of the player name,
-     ignoring case. Both fighters on the list (or neither) = normal fair roll. */
-  const HOUSE = { "43f83e84e8599c66": 0.1 };
-  // Admin switch labels (encoded like the names). settings.hz = house odds on/off;
-  // settings.hz2 = house players can't battle at all: BATTLE! opens the surprise instead.
-  const HOUSE_LABEL = atob("Sm9obnNvbiBjbGF1c2U="),
-    HOUSE_LABEL2 = atob("Sm9obnNvbiBjbGF1c2UgMg==");
-  function houseOdds(P) {
-    const words = String((P && P.name) || "").toLowerCase().match(/[a-z0-9]+/g) || [];
-    for (const w of words) {
-      const k = sha256("hz|" + w).slice(0, 16);
-      if (HOUSE[k] != null) return HOUSE[k];
-    }
-    return null;
-  }
-  /** A uniform number in [0, 1) from the same crypto source as the dice. */
-  const rand01 = () => {
-    if (window.crypto && crypto.getRandomValues) {
-      const u = new Uint32Array(1);
-      crypto.getRandomValues(u);
-      return u[0] / 4294967296;
-    }
-    return Math.random();
-  };
   /**
    * Roll a whole battle up front: [[ra, rb], ...] where every pair but the
-   * last is a tie, decided before the dice spin. Normally a fair d20 each.
-   * With house odds the winner is picked first, then the dice are drawn to
-   * match (ties still turn up 1 time in 20, faces look the same as usual).
+   * last is a tie, decided before the dice spin. A fair d20 each (fighter 1
+   * throws the double-down die instead when there is one).
    */
   function rollBattle(A, B, nA = 20) {
-    const rolls = [],
-      oa = houseOdds(A),
-      ob = houseOdds(B);
-    if (state.settings.hz === false || (oa == null) === (ob == null)) {
-      for (;;) {
-        const ra = rndN(nA), // fighter 1's die: d20, or the double-down die
-          rb = rnd();
-        rolls.push([ra, rb]);
-        if (ra !== rb) return rolls;
-      }
+    const rolls = [];
+    for (;;) {
+      const ra = rndN(nA),
+        rb = rnd();
+      rolls.push([ra, rb]);
+      if (ra !== rb) return rolls;
     }
-    const aWins = rand01() < (oa != null ? oa : 1 - ob);
-    while (rnd() === 1) {
-      const t = rndN(nA);
-      rolls.push([t, t]);
-    }
-    let x, y;
-    do (x = rndN(nA)), (y = rnd());
-    while (aWins ? x <= y : x >= y); // draw until the dice agree with the winner
-    rolls.push([x, y]);
-    return rolls;
-  }
-  /** Opens the surprise in a new tab (must run straight from the click so pop-up blockers allow it). */
-  const SURPRISE = "aHR0cHM6Ly93d3cueW91dHViZS5jb20vd2F0Y2g/dj05TmNQdm1rNHZmbw==";
-  function surprise() {
-    try {
-      window.open(atob(SURPRISE), "_blank", "noopener");
-    } catch (e) {}
   }
   /**
    * Play a rolled battle on two dice elements: spin 1.7 s per roll, a tie
@@ -8164,18 +8191,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const A = state.players.find((p) => p.id === bsel.a),
       B = state.players.find((p) => p.id === bsel.b);
     if (rolling || !A || !B || A === B || state.settings.bpause || ACC) return;
-    if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise(); // no battle, just the surprise
     if (!srvReady()) {
       // battles are timed by Firebase's clock; it's checked a moment after the page opens
       srvSync();
       return toast("⏳ Checking the time with Firebase…<br>Try again in a moment.");
     }
     const over = overLimit(A, B);
-    if (over) {
-      // a house-odds player who's out of battles gets a little something extra
-      if ([A, B].some((P) => houseOdds(P) != null && (battlesLeft(P.id) || { left: 1 }).left === 0)) surprise();
-      return backToWork(over);
-    }
+    if (over) return backToWork(over);
     rolling = true;
     lastRes = null;
     $("#btnFight").disabled = true;
@@ -9336,28 +9358,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         while (u >= 4294967280);
         return (u % 20) + 1;
       },
-      rolls = [],
-      oa = houseOdds(A),
-      ob = houseOdds(B);
-    if (state.settings.hz === false || (oa == null) === (ob == null)) {
-      for (let i = 0; i < 60; i++) {
-        const ra = r20(),
-          rb = r20();
-        rolls.push([ra, rb]);
-        if (ra !== rb) return rolls;
-      }
-      rolls.push([2, 1]);
-      return rolls;
+      rolls = [];
+    for (let i = 0; i < 60; i++) {
+      const ra = r20(),
+        rb = r20();
+      rolls.push([ra, rb]);
+      if (ra !== rb) return rolls;
     }
-    const aWins = u32() / 4294967296 < (oa != null ? oa : 1 - ob);
-    while (r20() === 1) {
-      const t = r20();
-      rolls.push([t, t]);
-    }
-    let x, y;
-    do (x = r20()), (y = r20());
-    while (aWins ? x <= y : x >= y);
-    rolls.push([x, y]);
+    rolls.push([2, 1]);
     return rolls;
   }
   /** What a round's two reveals add up to: { w: winner id | "tie", ra, rb, rolls }. */
@@ -9668,9 +9676,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function presSettingsHtml() {
     const st =
       presOk === "ok"
-        ? "🟢 ON · green = online, yellow = away, red = playing a game or in a battle"
+        ? "🟢 ON · green: online · yellow: away · red: in a game or battle"
         : presOk === "no"
-          ? `⚪ NOT SET UP (${presWhy}) · needs a Realtime Database in Firebase with the dots rules. Until then nobody shows a dot; battles still work.`
+          ? `⚪ NOT SET UP (${presWhy}). The dots need a Realtime Database in Firebase with the dots rules. Battles work without them.`
           : "checking…";
     return `<div class="sub" style="margin:8px 0 4px"><b class="px" style="font-size:.85em">ONLINE DOTS:</b> ${st}</div>`;
   }
@@ -9711,7 +9719,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         }
         if (side === "B") {
           const busy = dBusy();
-          if (busy && busy.id !== d.id) {
+          if (isBlocked(d.a)) {
+            // blocked: declined for you, no pop-up (they see an ordinary "declined")
+            if (!S.told.blk) {
+              S.told.blk = 1;
+              dRef(d.id).set({ st: "no", B: {} }, { merge: true }).catch(() => {});
+            }
+          } else if (busy && busy.id !== d.id) {
             if (!S.told.busy) {
               S.told.busy = 1;
               dRef(d.id).set({ st: "no", B: { busy: true } }, { merge: true }).catch(() => {});
@@ -9887,7 +9901,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (!A) return toast("You need a character to battle");
     if (!B || owns(B.id)) return toast("Pick who to challenge");
     if (state.settings.bpause) return;
-    if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) return surprise();
     if (!srvReady()) {
       srvSync();
       return toast("⏳ Checking the time with Firebase…<br>Try again in a moment.");
@@ -9896,10 +9909,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (isBot(B.id)) return botBattle(A, B);
     if (presRed(B.id)) return toast(presBusyText(B.id));
     const over = overLimit(A, B);
-    if (over) {
-      if ([A, B].some((P) => houseOdds(P) != null && (battlesLeft(P.id) || { left: 1 }).left === 0)) surprise();
-      return backToWork(over);
-    }
+    if (over) return backToWork(over);
     dLast = "";
     fb.root
       .collection("duels")
@@ -9915,10 +9925,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       B = plOf(d.b),
       busy = dBusy();
     if ((busy && busy.id !== id) || (botFight && !botFight.done)) return toast("Finish your current battle first");
-    if (state.settings.hz2 !== false && [A, B].some((P) => houseOdds(P) != null)) {
-      surprise();
-      return dDecline(id);
-    }
     const over = A && B ? overLimit(B, A) : null;
     if (over) {
       backToWork(over);
@@ -10132,7 +10138,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       win = xpNum(s.bWin, 20),
       rules = [
         bot
-          ? `🎲 ${nmOf(dsel.b)} is a bot: always online, luck only. Press BATTLE and you both roll a d20 straight away. Higher roll wins; ties re-roll.`
+          ? `🎲 ${nmOf(dsel.b)} is a bot, so it’s luck only. Press BATTLE and you both roll a d20 right away. Higher roll wins; ties roll again.`
           : dsel.mode === "rps"
             ? "You each pick in secret and press BATTLE. Ties throw again."
             : "You each press ROLL. Higher roll wins; ties re-roll.",
@@ -10387,9 +10393,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const s = state.settings,
       win = xpNum(s.bWin, 20);
     return `<details class="cdet" data-dk="s:dn"${openDet.has("s:dn") ? " open" : ""}><summary><span class="px lab">🎲 DOUBLE OR NOTHING: ${dnOn() ? "ON" : "OFF"}</span></summary>
-<label class="chk"><input type="checkbox" data-sck="dnOn" ${dnOn() ? "checked" : ""}> Double or nothing on (after a win, the winner can risk it on a rematch)</label>
-<div class="row2" style="justify-content:flex-start;gap:8px">Winning it again pays Win XP × <input type="number" min="1" max="5" step="0.5" data-set="dnMul" value="${dnMul()}" style="width:80px">${savedTag("dnMul")}</div>
-<div class="sub" style="margin:0 0 6px">Now: win the rematch +${Math.round(win * dnMul())} XP; lose it 0, and the other side gets the comeback win (+${win}). The other side has to accept, and the rematch doesn't count toward the limits.</div></details>${presSettingsHtml()}`;
+<label class="chk"><input type="checkbox" data-sck="dnOn" ${dnOn() ? "checked" : ""}> Double or nothing (after a win, the winner can bet it on a rematch)</label>
+<div class="row2" style="justify-content:flex-start;gap:8px">A rematch win pays Win XP × <input type="number" min="1" max="5" step="0.5" data-set="dnMul" value="${dnMul()}" style="width:80px">${savedTag("dnMul")}</div>
+<div class="sub" style="margin:0 0 6px">Now: winning the rematch pays +${Math.round(win * dnMul())} XP. Losing it pays 0 and gives the other player a comeback win (+${win}). The other player has to accept; rematches don’t count toward the limits.</div></details>${presSettingsHtml()}`;
   }
 
   /* ==== 19. GRAVEYARD ====================================================
@@ -13469,7 +13475,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   };
   /** Does this text mention one of my characters? */
   const brMentionsMe = (t) => !!t && brAtIds(t).some(brIsMe);
-  const brItemMentionsMe = (x) => !brIsMe(x.pid) && brMentionsMe((x.title || "") + "\n" + (x.body || ""));
+  const brItemMentionsMe = (x) => !brIsMe(x.pid) && !isBlocked(x.pid) && brMentionsMe((x.title || "") + "\n" + (x.body || ""));
   /** A post body as HTML (escaped, then formatted). */
   function brFmt(s) {
     let h = "",
@@ -13703,10 +13709,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const fe = document.activeElement,
       fk = fe && fe.dataset && fe.dataset.brd,
       fs = fk ? [fe.selectionStart, fe.selectionEnd] : null;
-    const posts = state.posts.slice().sort((a, b) => (brSort === "old" ? a.ts - b.ts : b.ts - a.ts));
-    $("#brFeed").innerHTML = posts.length
-      ? posts.map(brPostHtml).join("")
-      : '<div class="box sub">No posts yet. Say hello!</div>';
+    const all = state.posts.slice().sort((a, b) => (brSort === "old" ? a.ts - b.ts : b.ts - a.ts)),
+      posts = all.filter((x) => x.ann || !isBlocked(x.pid)), // blocked people's posts are hidden (announcements aren't)
+      hid = all.length - posts.length;
+    $("#brFeed").innerHTML =
+      (hid ? `<div class="sub brhid">${hid} post${hid === 1 ? "" : "s"} from people you blocked ${hid === 1 ? "is" : "are"} hidden. Settings → Blocked people.</div>` : "") +
+      (posts.length ? posts.map(brPostHtml).join("") : '<div class="box sub">No posts yet. Say hello!</div>');
     if (fk) {
       const el = $(`[data-brd="${fk}"]`);
       if (el) {
@@ -13735,7 +13743,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     $("#brEmoGrid").innerHTML = brEmoOpen ? brEmoGrid(brEmo, "data-bremo") : "";
   }
   function brPostHtml(x) {
-    const cs = brComments(x.id),
+    const cs = brComments(x.id).filter((c) => !isBlocked(c.pid)),
       col = brCol.has(x.id),
       ed = brEdit === x.id;
     const nl = brLikes(x.id).length,
@@ -13753,7 +13761,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const mine = brMine(x);
     h +=
       brLikedHtml(x.id) +
-      `<div class="bracts">${brLikeBtn(x.id)}${
+      `<div class="bracts">${brLikeBtn(x.id)}${ACC && myPid() && x.pid && x.pid !== myPid() ? `<button class="ghost px tiny" data-brrep="post:${x.id}" title="Report this post to the admins">🚩</button>` : ""}${
         mine
           ? `${!ed && brCanEdit(x) ? `<button class="ghost px tiny" data-bredit="${x.id}">✎ EDIT</button>` : ""}
 <button class="ghost px tiny" data-brdel="${x.id}">${brDel === x.id ? "TAP AGAIN TO DELETE" : "🗑 DELETE"}</button>`
@@ -13763,7 +13771,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     h += `<div class="brcomments">${cs
       .map(
         (c) => `<div class="brc" data-c="${c.id}"><div class="brmeta">${brWho(c)} · <span class="sub">${brAgo(c.ts)}</span></div><div class="brbody">${brAtText(c.body)}</div>
-<div class="bracts">${brLikeBtn(c.id)}${brMine(c) ? `<button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button>` : ""}</div>${brLikedHtml(c.id)}</div>`,
+<div class="bracts">${brLikeBtn(c.id)}${ACC && myPid() && c.pid && c.pid !== myPid() ? `<button class="ghost px tiny" data-brrep="comment:${c.id}" title="Report this comment to the admins">🚩</button>` : ""}${brMine(c) ? `<button class="ghost px tiny" data-brdel="${c.id}">${brDel === c.id ? "TAP AGAIN" : "🗑"}</button>` : ""}</div>${brLikedHtml(c.id)}</div>`,
       )
       .join("")}
 <div class="brreply">${state.players.length && !ACC ? `<select data-brwho="1" aria-label="Comment as" title="Comment as">${state.players.map((p) => `<option value="${p.id}"${p.id === brPid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}<input data-brd="c-${x.id}" maxlength="300" placeholder="${brPid ? "Write a comment" : "Add a player to comment"}" value="${qa(brDrafts["c-" + x.id] || "")}" autocomplete="off"><button class="px tiny" data-brcomment="${x.id}"${brPid ? "" : " disabled"}>💬 COMMENT</button></div></div>`;
@@ -13773,7 +13781,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function brBadge() {
     const b = $('.tb[data-t="br"]');
     if (!b) return;
-    const n = tab === "br" ? 0 : state.posts.filter((x) => x.ts > brSeen && x.pid !== brPid).length,
+    const n = tab === "br" ? 0 : state.posts.filter((x) => x.ts > brSeen && x.pid !== brPid && !isBlocked(x.pid)).length,
       at = tab === "br" ? 0 : brAtUnseen().length;
     b.textContent = (n ? `BREAKROOM (${n})` : "BREAKROOM") + (at ? " @" : "");
     b.title = at ? `You were mentioned ${at === 1 ? "once" : at + " times"}` : "";
@@ -13787,7 +13795,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       postOf = (c) => state.posts.find((x) => x.id === c.post) || { title: "a post" };
     if (brKnown && SAVE) {
       state.posts
-        .filter((x) => !brKnown.has(x.id) && x.pid !== brPid && Date.now() - x.ts < 120000)
+        .filter((x) => !brKnown.has(x.id) && x.pid !== brPid && !isBlocked(x.pid) && Date.now() - x.ts < 120000)
         .forEach((x) =>
           toast(
             brItemMentionsMe(x)
@@ -13834,6 +13842,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   $("#brTop").addEventListener("click", (e) => {
     const t = e.target;
     if (t.id === "brPost") {
+      if (!tosOk() && brMe()) return withRules(() => $("#brPost").click()); // the team rules, once
       const title = $("#brTitle").value.trim(),
         body = $("#brBody").value.trim();
       if (!brMe()) return ($("#brMsg").textContent = "ADD A PLAYER FIRST");
@@ -13927,6 +13936,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         v = (brDrafts[key] || "").trim(),
         p = brMe();
       if (!v || !p) return;
+      if (!tosOk()) return withRules(() => el.click()); // the team rules, once
       state.comments.push({ id: uid(), post: id, pid: p.id, name: p.name, body: v.slice(0, 300), ts: Date.now() });
       delete brDrafts[key];
       persist();
@@ -13989,6 +13999,222 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     }
   });
 
+
+  /* ==== 21e. TEAM RULES, REPORTS AND BLOCKING (sign-in version) ==========
+     What Google Play asks of apps where people post: everyone agrees to the
+     team rules before their first post or comment, and can report posts,
+     comments and people to the save file's admins (🚩) and block people (🚫).
+     All of it lives in the person's own data/p~<pid> document, so the
+     Firestore rules don't change: rp:<id> = a report { k: post|comment|user,
+     ref, pid (who it's about), why, note, txt (a short quote), ts },
+     bl = { p: [blocked pids] }, tos = { ts } (agreed to the team rules).
+     Admins see reports in Admin settings → REPORTS; DISMISS or REMOVE IT
+     deletes the report (admins can write every document).
+     Blocking hides that person's posts, comments and mentions from you and
+     declines their challenges for you. They aren't told.                  */
+  const rawName = (id) => ((ACC && state && state.players.find((p) => p.id === id)) || { name: "a removed player" }).name;
+  const myBlocks = () => (ACC && state && state.blocks && myPid() && state.blocks[myPid()]) || [];
+  const isBlocked = (pid) => !!pid && myBlocks().indexOf(pid) >= 0;
+  const tosOk = () => !ACC || !myPid() || !!(state.tos || {})[myPid()];
+  const RP_WHY = [
+    ["harass", "Harassment, bullying or threats"],
+    ["hate", "Hateful or discriminatory"],
+    ["sexual", "Sexual or violent"],
+    ["private", "Shares private information"],
+    ["spam", "Spam, scams or ads"],
+    ["other", "Something else"],
+  ];
+  function rulesHtml(agree) {
+    return `<div class="row2"><h2 class="px" style="margin:0">📜 TEAM RULES</h2><button class="ghost px" data-rlclose="1" aria-label="Close">✕</button></div>
+<p class="sub" style="margin:4px 0 12px">For everyone using ${esc(document.title || "this app")}. Last updated ${esc(PRIVACY.updated)}.</p>
+<p>This is a private space for your team. Keep it friendly and work-appropriate. Posts, comments, mentions, names, mottos, photos and everything else you add must follow these rules.</p>
+<p><b>Not allowed:</b></p>
+<ul class="ppl">
+<li>harassment, bullying, threats or encouraging anyone to hurt themselves</li>
+<li>hateful or discriminatory content about anyone’s race, ethnicity, religion, disability, gender, age, sexual orientation or any other personal trait</li>
+<li>sexual content, nudity, graphic violence or anything else not suitable for work</li>
+<li>sharing someone’s private information (such as addresses, phone numbers or health details)</li>
+<li>spam, scams, ads, or anything illegal or against your workplace’s policies</li>
+</ul>
+<p><b>If something’s wrong:</b> tap 🚩 on a post, comment or profile to report it to your save file’s admins, and 🚫 BLOCK on a profile to stop seeing someone’s posts, comments and mentions.</p>
+<p><b>What admins do:</b> they review reports and can remove posts, comments, characters or someone’s access. Breaking these rules can get your access removed.</p>
+<div class="row2" style="justify-content:flex-end;margin-top:12px">${agree ? '<button class="ghost px" data-rlclose="1">NOT NOW</button><button class="px" data-rlagree="1">I AGREE</button>' : '<button class="px" data-rlclose="1">CLOSE</button>'}</div>`;
+  }
+  let rulesThen = null;
+  function openRules(then) {
+    rulesThen = then || null;
+    $("#rlbox").innerHTML = rulesHtml(!!then);
+    $("#rlmod").classList.add("open");
+  }
+  /** Do fn, asking for the team rules first if this character hasn't agreed yet. */
+  function withRules(fn) {
+    if (tosOk()) return fn();
+    openRules(fn);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-rules],[data-rlclose],[data-rlagree]") : null;
+    if (e.target.id === "rlmod" || (t && t.dataset.rlclose)) return $("#rlmod").classList.remove("open");
+    if (!t) return;
+    if (t.dataset.rules) {
+      e.preventDefault();
+      return openRules();
+    }
+    if (t.dataset.rlagree && myPid()) {
+      state.tos = Object.assign({}, state.tos, { [myPid()]: Date.now() });
+      persist();
+      $("#rlmod").classList.remove("open");
+      const f = rulesThen;
+      rulesThen = null;
+      if (f) f();
+    }
+  });
+
+  // ---- reporting ----
+  let rpT = null; // what's being reported: { k, ref, pid, txt, what }
+  function openReport(k, ref) {
+    let pid = "",
+      txt = "",
+      what = "";
+    if (k === "post") {
+      const x = state.posts.find((y) => y.id === ref);
+      if (!x) return;
+      (pid = x.pid || ""), (txt = x.title + (x.body ? " — " + x.body : "")), (what = `a post by ${x.name || rawName(pid)}`);
+    } else if (k === "comment") {
+      const c = state.comments.find((y) => y.id === ref);
+      if (!c) return;
+      (pid = c.pid || ""), (txt = c.body), (what = `a comment by ${c.name || rawName(pid)}`);
+    } else {
+      const p = plOf(ref);
+      if (!p) return;
+      (pid = p.id), (txt = p.name), (what = p.name);
+    }
+    rpT = { k, ref, pid, txt: String(txt || "").slice(0, 140), what };
+    const me1 = myPid(),
+      canBlock = pid && pid !== me1 && !isBlocked(pid);
+    $("#rpbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">🚩 REPORT</h2><button class="ghost px" data-rpclose="1" aria-label="Close">✕</button></div>
+<p class="sub" style="margin:4px 0 10px">Reporting ${esc(what)}. Your report goes to this save file’s admins, with your name.</p>
+${k !== "user" ? `<div class="rpq">${esc(rpT.txt)}</div>` : ""}
+<div class="px lab">WHAT’S WRONG?</div><div class="rpwhy">${RP_WHY.map(([v, n], i) => `<label><input type="radio" name="rpwhy" value="${v}"${i ? "" : " checked"}> ${n}</label>`).join("")}</div>
+<div class="px lab">ANYTHING TO ADD? (OPTIONAL)</div><textarea id="rpNote" maxlength="300" rows="2" style="width:100%;resize:vertical"></textarea>
+${canBlock ? `<label class="chk"><input type="checkbox" id="rpBlock"> Also block ${esc(rawName(pid))} (you won’t see their posts, comments or mentions)</label>` : ""}
+<div class="row2" style="justify-content:flex-end;margin-top:12px"><button class="ghost px" data-rpclose="1">CANCEL</button><button class="px" data-rpsend="1">🚩 SEND REPORT</button></div>`;
+    $("#rpmod").classList.add("open");
+  }
+  function sendReport() {
+    const me1 = myPid();
+    if (!rpT || !me1) return;
+    const w = $('#rpbox input[name="rpwhy"]:checked'),
+      r = { id: uid(), by: me1, k: rpT.k, ref: rpT.ref, pid: rpT.pid, why: w ? w.value : "other", note: ($("#rpNote").value || "").trim().slice(0, 300), txt: rpT.txt, ts: Date.now() };
+    state.reports = (state.reports || []).concat([r]);
+    const blk = $("#rpBlock") && $("#rpBlock").checked ? rpT.pid : "";
+    rpT = null;
+    $("#rpmod").classList.remove("open");
+    if (blk) return setBlock(blk, true, "🚩 REPORT SENT AND BLOCKED");
+    persist();
+    toast("🚩 REPORT SENT<br>The admins will take a look.");
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.id === "rpmod" || (e.target.closest && e.target.closest("[data-rpclose]"))) return $("#rpmod").classList.remove("open");
+    if (e.target.closest && e.target.closest("[data-rpsend]")) sendReport();
+  });
+
+  // ---- blocking ----
+  function setBlock(pid, on, msg) {
+    const me1 = myPid();
+    if (!me1 || !pid || pid === me1) return;
+    const cur = myBlocks().filter((x) => x !== pid);
+    if (on) cur.push(pid);
+    state.blocks = Object.assign({}, state.blocks, { [me1]: cur });
+    persist();
+    render();
+    if ($("#mod").classList.contains("open")) drawProfile();
+    if ($("#smod").classList.contains("open")) drawSettings();
+    toast(msg || (on ? `🚫 ${esc(rawName(pid))} BLOCKED<br>You won’t see their posts, comments or mentions.` : `✓ ${esc(rawName(pid))} UNBLOCKED`));
+  }
+  /** Settings: the people I blocked (sign-in version). */
+  function blockedHtml() {
+    const L = myBlocks();
+    if (!ACC || !myPid()) return "";
+    return sgrp(
+      "s:blocked",
+      `🚫 BLOCKED PEOPLE${L.length ? ` (${L.length})` : ""}`,
+      (L.length
+        ? L.map((pid) => `<div class="brow"><span>${plOf(pid) ? miniHtml(plOf(pid)) + " " : ""}${esc(rawName(pid))}</span><button class="ghost px tiny" data-unblock="${qa(pid)}">UNBLOCK</button></div>`).join("")
+        : '<div class="sub" style="margin:2px 0 6px">Nobody. Block someone from their profile.</div>') +
+        '<div class="sub" style="margin:6px 0">You don’t see a blocked person’s posts, comments or mentions, and their challenges are declined for you. They aren’t told.</div>',
+    );
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-unblock],[data-prblock],[data-prrep],[data-brrep]") : null;
+    if (!t || !ACC) return;
+    if (t.dataset.unblock) return setBlock(t.dataset.unblock, false);
+    if (t.dataset.prblock) return setBlock(t.dataset.prblock, !isBlocked(t.dataset.prblock));
+    if (t.dataset.prrep) return openReport("user", t.dataset.prrep);
+    if (t.dataset.brrep) {
+      const [k, ref] = t.dataset.brrep.split(":");
+      openReport(k, ref);
+    }
+  });
+
+  // ---- admins: the reports ----
+  const RP_N = Object.fromEntries(RP_WHY);
+  function reportsHtml() {
+    const R = (state.reports || []).slice().sort((a, b) => b.ts - a.ts);
+    const row = (r) => {
+      const post = r.k === "post" && state.posts.find((x) => x.id === r.ref),
+        com = r.k === "comment" && state.comments.find((x) => x.id === r.ref),
+        gone = r.k !== "user" && !post && !com,
+        about = r.k === "user" ? `<b>${esc(rawName(r.ref))}</b>` : `a ${r.k} by <b>${esc(rawName(r.pid))}</b>${gone ? " (already removed)" : ""}`;
+      return `<div class="brow" style="align-items:flex-start"><span><span class="sub">${brAgo(r.ts)}</span> · ${esc(rawName(r.by))} reported ${about}: <b>${esc(RP_N[r.why] || r.why)}</b>${r.note ? `<br>“${esc(r.note)}”` : ""}${r.txt && r.k !== "user" ? `<div class="rpq" style="margin:4px 0 0">${esc(r.txt)}</div>` : ""}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${
+        !gone && r.k !== "user" ? `<button class="ghost px tiny" data-rprm="${r.id}">${acSure === "rp" + r.id ? "TAP AGAIN" : "🗑 REMOVE IT"}</button>` : ""
+      }${r.pid || r.k === "user" ? `<button class="ghost px tiny" data-rpprof="${qa(r.k === "user" ? r.ref : r.pid)}">PROFILE</button>` : ""}<button class="ghost px tiny" data-rpok="${r.id}">DISMISS</button></span></div>`;
+    };
+    return `<details class="cdet" data-dk="s:reports"${openDet.has("s:reports") ? " open" : ""}><summary><span class="px lab">🚩 REPORTS${R.length ? ` · ${R.length} TO REVIEW` : ""}</span></summary>
+${R.length ? R.map(row).join("") : '<div class="sub" style="margin:6px 0">No reports. Players report posts, comments and people with 🚩.</div>'}
+<div class="sub" style="margin:6px 0">REMOVE IT deletes the post or comment and closes its reports. PROFILE opens the person, where you can remove them. DISMISS closes a report without changing anything.</div></details>`;
+  }
+  function rpClose(ids) {
+    ids = new Set(ids);
+    state.reports = (state.reports || []).filter((r) => !ids.has(r.id));
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target.closest("[data-rpok],[data-rprm],[data-rpprof]") : null;
+    if (!t || !adminOn) return;
+    if (t.dataset.rpok) {
+      rpClose([t.dataset.rpok]);
+      persist();
+      return drawSettings();
+    }
+    if (t.dataset.rpprof) {
+      $("#smod").classList.remove("open");
+      return openProfile(t.dataset.rpprof);
+    }
+    if (t.dataset.rprm) {
+      const r = (state.reports || []).find((x) => x.id === t.dataset.rprm);
+      if (!r) return;
+      if (acSure !== "rp" + r.id) {
+        acArm("rp" + r.id);
+        return drawSettings();
+      }
+      acSure = null;
+      rpClose((state.reports || []).filter((x) => x.ref === r.ref).map((x) => x.id));
+      brRemove(r.ref); // saves and redraws
+      drawSettings();
+      toast("🗑 REMOVED<br>Its reports are closed.");
+    }
+  });
+  // admins: a pop-up when a new report comes in (while the app is open)
+  let rpKnown = null;
+  function rpWatch() {
+    if (!ACC || !state) return;
+    const ids = (state.reports || []).map((r) => r.id);
+    if (rpKnown && adminOn) {
+      const n = (state.reports || []).filter((r) => !rpKnown.has(r.id) && r.by !== myPid() && Date.now() - r.ts < 600000).length;
+      if (n) toast(`🚩 NEW REPORT${n > 1 ? "S (" + n + ")" : ""}<br>Settings → Admin settings → Reports`);
+    }
+    rpKnown = new Set(ids);
+  }
+
   /* ---------- admin: announcements (Settings → Admin Settings, at the bottom) ---------- */
   const annDraft = { t: "", b: "" };
   $("#smod").addEventListener("input", (e) => {
@@ -14024,7 +14250,25 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     } else renderBuffs();
   }, 30000);
   drawIcons();
+  /* Installable app (Google Play / "Add to home screen"): on the hosted sign-in
+     site only, link the manifest and register the service worker that the deploy
+     step (minify.js) writes next to index.html. Elsewhere (Claude, a downloaded
+     file, GitHub Pages without those files) this does nothing harmful.      */
+  if (FIREBASE.config && location.protocol === "https:" && window.top === window) {
+    try {
+      const m = document.createElement("link");
+      m.rel = "manifest";
+      m.href = "manifest.webmanifest";
+      document.head.appendChild(m);
+      const ic = document.createElement("link");
+      ic.rel = "apple-touch-icon";
+      ic.href = "icons/apple-touch-icon.png";
+      document.head.appendChild(ic);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    } catch (e) {}
+  }
   gateStart(); // lock screen first; init() runs once a save file is unlocked
+  setTimeout(hashLinks, 0); // #privacy, #delete-account, #rules
 })();
 </script>
 </body>
