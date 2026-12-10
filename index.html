@@ -1237,7 +1237,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-09 zb";
+  const APP_VERSION = "2026-12-10 zc";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1734,6 +1734,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
     loaded = false,
     prevLevels = null,
     prevAch = null,
+    annLv = {}, // highest level announced per player (this session)
+    annAch = {}, // achievements announced (or already held) per player (this session)
     sig = "",
     tab = "board",
     openId = null,
@@ -5572,24 +5574,33 @@ button.dangerbtn { background: #e5484d; color: #fff }
     if (kw) kwBoard(); // and Keyboard Warriors
     brWatch(); // Breakroom: tab badge + pop-up for new posts
 
-    // Level-up toasts
+    // Level-up toasts. Each level and achievement is announced at most once per player per session
+    // (annLv / annAch): data that briefly disappears and comes back, such as a battle record while it
+    // saves, mustn't announce it again. Bots (Winston) get no pop-ups; their profile still shows them.
     const lv = {};
     R.forEach((r) => (lv[r.p.id] = r.c.lvl));
+    if (!prevLevels) state.players.forEach((p) => (annLv[p.id] = Math.max(annLv[p.id] || 0, lv[p.id] || 0)));
     if (prevLevels)
       state.players.forEach((p) => {
-        if (lv[p.id] > prevLevels[p.id]) {
+        if (lv[p.id] > prevLevels[p.id] && lv[p.id] > (annLv[p.id] || 0) && !p.bot) {
+          const was = Math.max(prevLevels[p.id], annLv[p.id] || 0);
+          annLv[p.id] = lv[p.id];
           sfx("level");
-          const m = MS.filter((m) => m[0] > prevLevels[p.id] && m[0] <= lv[p.id]).pop();
+          const m = MS.filter((m) => m[0] > was && m[0] <= lv[p.id]).pop();
           toast(`⬆ LEVEL UP!<br>${esc(p.name)} reached LV ${lv[p.id]}${m ? `<br>${m[1]} ${m[2]} unlocked!` : ""}`);
         }
       });
     // Achievement toasts
     const cur = {};
     state.players.forEach((p) => (cur[p.id] = specials(p.id, lv[p.id]).filter((x) => x.ok).map((x) => x.id)));
+    state.players.forEach((p) => {
+      const A = (annAch[p.id] = annAch[p.id] || new Set());
+      if (!prevAch || !prevAch[p.id]) cur[p.id].forEach((id) => A.add(id)); // already there: nothing to announce
+    });
     if (prevAch)
       state.players.forEach((p) =>
         cur[p.id].forEach((id) => {
-          if (prevAch[p.id] && prevAch[p.id].indexOf(id) < 0) {
+          if (prevAch[p.id] && prevAch[p.id].indexOf(id) < 0 && !annAch[p.id].has(id) && (annAch[p.id].add(id), !p.bot)) {
             const x = specials(p.id, lv[p.id]).find((y) => y.id === id);
             sfx("ach");
             toast(`🏅 ACHIEVEMENT!<br>${esc(p.name)}: ${x.e} ${x.n}`);
