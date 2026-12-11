@@ -588,6 +588,7 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .shc button.sure { background: var(--ok); color: var(--og) }
 .chip.lock { opacity: .42; filter: grayscale(1); cursor: help }
 /* zj: nameplates from the Shop */
+.ofn.pl-brass { background: linear-gradient(#f0b27a, #c07a3e 45%, #7e4620); color: #2b1407; border-color: #4a2610; box-shadow: 0 0 .8cqw rgba(240, 160, 90, .45), 0 .8cqw 0 rgba(0,0,0,.3) }
 .ofn.pl-wood { background: linear-gradient(#c38d55, #8a5a2e); color: #fff4e0; border-color: #5a3a1c }
 .ofn.pl-silver { background: linear-gradient(#f4f6f9, #a9b0ba); color: #23272e; border-color: #5d636b }
 .ofn.pl-marble { background: linear-gradient(135deg, #faf8f3 0%, #e2ddd2 35%, #faf8f3 55%, #d6d0c3 100%); color: #3a3328; border-color: #8c8577 }
@@ -892,6 +893,12 @@ body.locked { overflow: hidden }
 .ofc.nodesk .oav.pic { top: 42% }
 .ofc.standd .oav.ch { top: 11% }
 .ofn { position: absolute; left: 50%; bottom: 3.5%; transform: translateX(-50%); z-index: 3; background: linear-gradient(#f3d27a, #c99a2e); color: #3b2a08; border: max(2px, .6cqw) solid #6b4f12; border-radius: 1cqw; padding: 1cqw 3cqw; text-align: center; max-width: 82%; box-shadow: 0 .8cqw 0 rgba(0,0,0,.3) }
+.plqpv { container-type: inline-size; width: min(100%, 340px); margin: 0 auto 10px; padding: 10px 8px 14px; text-align: center; background: linear-gradient(#a86b3c, #7a4a24); border: 3px solid var(--line) }
+.plqpv .ofn { position: static; transform: none; display: inline-block; max-width: 92% }
+.plsw { display: inline-block; width: 18px; height: 11px; border: 2px solid #000; border-radius: 2px; vertical-align: -1px; margin-right: 5px; background: linear-gradient(#f3d27a, #c99a2e) }
+.plsw.pl-wood { background: linear-gradient(#c38d55, #8a5a2e) } .plsw.pl-brass { background: linear-gradient(#f0b27a, #7e4620) } .plsw.pl-silver { background: linear-gradient(#f4f6f9, #a9b0ba) }
+.plsw.pl-gold { background: linear-gradient(#fff6c2, #c99212) } .plsw.pl-marble { background: linear-gradient(135deg, #faf8f3, #d6d0c3) } .plsw.pl-neon { background: #140f24; border-color: #5ad1e6 }
+.plsw.pl-royal { background: linear-gradient(#7a3fb3, #3f1a66) } .plsw.pl-diamond { background: linear-gradient(135deg, #f2fdff, #8fd8f5) } .plsw.pl-rainbow { background: linear-gradient(90deg, #e5484d, #f5c518, #3d9a4f, #3e8bff, #8e44ad) } .plsw.pl-lava { background: linear-gradient(#ffb04a, #6b1407) }
 .ofn b { display: block; font-size: max(9px, 3.3cqw); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: normal }
 .ofn span { display: block; font-size: max(10px, 3.2cqw); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .ofd { position: absolute; top: 2%; right: 2%; z-index: 3; margin: 0 !important; transform: scale(.6); transform-origin: top right }
@@ -1379,7 +1386,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zk";
+  const APP_VERSION = "2026-12-11 zl";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -7057,7 +7064,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     // While editing: the settings panel (beside the profile on wide screens, under the office on phones held upright)
     const side = ed
       ? `<aside class="pset"><div class="row2 psethead"><h2 class="px" style="margin:0">✎ EDITING</h2><button class="px tiny" data-act="edit">✓ DONE</button></div>
-<div class="pedit">${left}${info}</div>${emojiOpen ? emojiGrid(p) : ""}${colors}${charSec(p, true)}${officeSecHtml(p)}</aside>`
+<div class="pedit">${left}${info}</div>${emojiOpen ? emojiGrid(p) : ""}${colors}${charSec(p, true)}${plaqueSecHtml(p)}${officeSecHtml(p)}</aside>`
       : "";
     // keep the edit panel's scroll spot and the focused field through the redraw
     const fe = document.activeElement,
@@ -9468,14 +9475,15 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     royal: ["Royal rug", () => OR(14, 53, 36, 9, "#e6b422") + OR(15, 54, 34, 7, "#5b2a86") + OR(17, 55, 30, 5, "#6d35a0") + OP(30, 55, [".y.", "yyy", ".y."], { y: "#e6b422" }) + OR(13, 55, 1, 5, "#e6b422") + OR(50, 55, 1, 5, "#e6b422")], // zi: Shop
     welcome: ["Welcome mat", () => OR(18, 54, 28, 7, "#8a5a2e") + OR(19, 55, 26, 5, "#a8723c") + OR(22, 57, 20, 1, "#6b4a2b")],
   };
-  // zj: the brass nameplate on the profile's desk, and the ones from the Shop (CSS classes .ofn.pl-<key>)
+  // zj: the nameplate on the profile's desk (CSS classes .ofn.pl-<key>). zl: wood is the free default;
+  // bronze (id "brass", kept so saved choices still work), silver and gold lead the Shop's shelf
   const OF_PLAQUE = {
-    brass: ["Brass"],
     wood: ["Wood"],
+    brass: ["Bronze"],
     silver: ["Silver"],
+    gold: ["Gold"],
     marble: ["Marble"],
     neon: ["Neon"],
-    gold: ["Polished gold"],
     royal: ["Royal purple"],
     diamond: ["Diamond"],
     rainbow: ["Rainbow"],
@@ -9497,7 +9505,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["pet", "PET", OF_PET],
     ["plaque", "NAMEPLATE", OF_PLAQUE],
   ];
-  const OF_DEFAULT = { wall: "beige", floor: "blue", view: "city", wallL: "clock", wallR: "poster", chair: "office", desk: "wood", deskL: "monitor", deskR: "mug", floorL: "plant", floorR: "cabinet", rug: "none", pet: "none", plaque: "brass" };
+  const OF_DEFAULT = { wall: "beige", floor: "blue", view: "city", wallL: "clock", wallR: "poster", chair: "office", desk: "wood", deskL: "monitor", deskR: "mug", floorL: "plant", floorR: "cabinet", rug: "none", pet: "none", plaque: "wood" };
   /** A player's office, filling anything missing or unknown with the default. */
   function officeOf(p) {
     const o = Object.assign({}, OF_DEFAULT, (p && p.office) || {});
@@ -9555,7 +9563,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["walls", "🖼 WALL ART", ["wallL", "wallR"]],
     ["desk", "🖥 DESK", ["desk", "chair", "deskL", "deskR"]],
     ["floor", "🪴 FLOOR & PET", ["floorL", "floorR", "pet"]],
-    ["plate", "🪪 NAMEPLATE", ["plaque"]],
   ];
   let ofTab = "room";
   document.addEventListener("click", (e) => {
@@ -9564,6 +9571,42 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ofTab = t.dataset.oftab;
     drawProfile();
   });
+  /** A choice list with its "No …" / "Nothing" option first (zl). */
+  const noneFirst = (cat) => {
+    const ks = Object.keys(cat);
+    return cat.none ? ["none"].concat(ks.filter((k) => k !== "none")) : ks;
+  };
+  // Is the profile's NAMEPLATE section collapsed? (per browser)
+  let plHidden = true;
+  try {
+    plHidden = localStorage.getItem("xpq_plhide") !== "0";
+  } catch (e) {}
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest("[data-plsec] > h2");
+    if (!h) return;
+    plHidden = h.parentElement.classList.contains("cl");
+    try {
+      localStorage.setItem("xpq_plhide", plHidden ? "1" : "0");
+    } catch (x) {}
+  });
+  /** The profile's 🪪 NAMEPLATE section (zl): a live plate and every style (Shop ones locked until bought). */
+  function plaqueSecHtml(p) {
+    if (!canEdit(p.id)) return "";
+    const o = officeOf(p),
+      lvl = calc(totals()[p.id]).lvl,
+      chips = Object.keys(OF_PLAQUE)
+        .map((v) => {
+          const nm = esc(OF_PLAQUE[v][0]),
+            sw = `<i class="plsw pl-${v}"></i>`,
+            lk = o.plaque !== v && ofLock(p.id, OF_PLAQUE, v);
+          return lk ? lockChip(lk, nm) : `<span class="chip${o.plaque === v ? " on" : ""}" data-of="plaque" data-v="${v}">${sw}${nm}</span>`;
+        })
+        .join("");
+    return `<div class="col${plHidden ? " cl" : ""}" data-plsec="1" style="margin-top:14px"><h2 class="px" style="margin:0 0 8px" title="Show or hide">🪪 NAMEPLATE</h2>
+<div class="sub" style="margin:0 0 8px">The plate under your name on your profile. More styles are in the Shop.</div>
+<div class="plqpv"><div class="ofn pl-${o.plaque}"><b class="px">${esc(p.name)}</b><span>${esc(titleFor(p, lvl))}</span></div></div>
+<div class="pick">${chips}</div></div>`;
+  }
   /** The profile's 🏢 OFFICE section: a small live preview and the designer (for whoever can edit this profile). */
   function officeSecHtml(p) {
     if (!canEdit(p.id)) return "";
@@ -9574,7 +9617,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         .map((k) => OF_SLOTS.find((s) => s[0] === k))
         .map(
           ([k, label, cat]) =>
-            `<div class="px lab">${label}</div><div class="pick">${Object.keys(cat)
+            `<div class="px lab">${label}</div><div class="pick">${noneFirst(cat)
               .map((v) => {
                 const nm = esc(typeof cat[v] === "string" ? cat[v] : cat[v].n || cat[v][0]),
                   lk = o[k] !== v && ofLock(p.id, cat, v); // zi: not unlocked in the Shop yet
@@ -9706,11 +9749,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["look", "headwear", "laurel", "r", "avatar"],
     ["look", "headwear", "knight", "r", "avatar"],
     ["look", "headwear", "unicorn", "e", "avatar"],
-    ["of", "plaque", "wood", "c", "plaque"],
+    ["of", "plaque", "brass", "c", "plaque"],
     ["of", "plaque", "silver", "u", "plaque"],
+    ["of", "plaque", "gold", "r", "plaque"],
     ["of", "plaque", "marble", "u", "plaque"],
     ["of", "plaque", "neon", "r", "plaque"],
-    ["of", "plaque", "gold", "r", "plaque"],
     ["of", "plaque", "royal", "e", "plaque"],
     ["of", "plaque", "diamond", "e", "plaque"],
     ["of", "plaque", "rainbow", "l", "plaque"],
@@ -9872,6 +9915,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       wk = qWeek(today),
       news = [];
     let changed = false;
+    const refunds = [];
     questPids().forEach((pid) => {
       const q = qsOf(pid),
         before = JSON.stringify(q),
@@ -9880,6 +9924,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           q.e += n;
           news.push([pid, what, n, ico, head]);
         };
+      // zl: the wood nameplate is free now: coins back for anyone who bought it
+      const wi = q.own.indexOf("of:plaque:wood");
+      if (wi >= 0) q.own.splice(wi, 1), (q.c += 150), (q.s = Math.max(0, q.s - 150)), refunds.push(pid);
       // login streak (weekends don't break it)
       if (q.ls.d !== today) {
         const c = q.ls.d && qGapOk(q.ls.d, today) ? (q.ls.c || 0) + 1 : 1;
@@ -9912,6 +9959,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     persist();
     qBusy = false;
     if (news.length) sfx("ach");
+    refunds.forEach((pid) => toast(`🪵 Wood nameplates are free now<br>+150 ${COIN} back${ACC && me.pids.length > 1 ? ` · ${esc((plOf(pid) || {}).name || "")}` : ""}`, true));
     // the quest pop-ups first, then any achievement they unlocked (render)
     news.forEach(([pid, what, n, ico, head]) => toast(`${head ? "🏆 " + head : qCheck() + " QUEST COMPLETE!"}<br>${ico} ${esc(what)} · +${n} ${COIN}${ACC && me.pids.length > 1 ? `<br>${esc((plOf(pid) || {}).name || "")}` : ""}`, true));
     render();
