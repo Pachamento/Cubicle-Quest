@@ -529,6 +529,75 @@ button.shw.on { background: var(--gold); color: var(--og) }
 #moveBan button { font-size: 10px; padding: 4px 8px }
 #conf { position: fixed; inset: 0; pointer-events: none; z-index: 20 }  /* confetti canvas */
 #rain { position: fixed; inset: 0; pointer-events: none; z-index: 19 }  /* graveyard rain canvas */
+/* zi: QUESTS & SHOP tabs. --ok = the "done" color of each theme */
+:root { --ok: #4ade80 }
+:root[data-skin=atari] { --ok: #7ee787 }
+:root[data-skin=modern] { --ok: #16a34a }
+:root[data-skin=msdos] { --ok: #55ff55 }
+:root[data-skin=scifi] { --ok: #39ff9f }
+:root[data-skin=tavern] { --ok: #3f7d3a }
+.coin { width: 1.05em; height: 1.05em; vertical-align: -.18em; display: inline-block }
+.qcoin { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.qcbig { display: flex; align-items: center; gap: 10px; font-size: 22px; color: var(--gold) }
+.qcbig .coin { width: 30px; height: 30px }
+.qcols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 0 16px; align-items: start }
+.qbox h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.qcount { color: var(--mute); font-size: .9em }
+.qreset { margin: -4px 0 10px }
+.qrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px; margin: 0 0 8px; border: var(--bw) solid var(--hl); border-radius: var(--r); background: color-mix(in srgb, var(--panel) 85%, var(--hl)) }
+.qi { font-size: 20px; text-align: center; line-height: 1 }
+.qi .crest { width: 24px; height: 24px }
+.qn { font-weight: 700; line-height: 1.25 }
+.qsub { color: var(--mute); font-size: .85em; margin-top: 2px }
+.qp { font-size: 11px; color: var(--mute); white-space: nowrap }
+.qrw { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 11px; color: var(--gold) }
+.qrow.qdone { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--panel)) }
+.qrow.qdone .qp, .qok { color: var(--ok) }
+.qok { font-size: 10px }
+.qck { display: inline-flex; width: 20px; height: 20px; color: var(--ok); flex: none; vertical-align: middle }
+.qck svg { width: 100%; height: 100% }
+.qckt { width: auto; font-family: var(--f1); font-size: 18px; line-height: 1 }
+.qrow.qdone .qck { animation: qpop .45s ease-out }
+@keyframes qpop { 0% { transform: scale(.3) } 70% { transform: scale(1.25) } 100% { transform: scale(1) } }
+.qall { display: flex; align-items: center; gap: 8px; justify-content: center; color: var(--ok); font-size: 10px; margin-top: 4px }
+.qbar { height: 12px; margin: 6px 0 2px; border: 2px solid var(--line); background: var(--hl); border-radius: var(--r); overflow: hidden }
+.qbar i { display: block; height: 100%; background: var(--gold); transition: width .6s ease }
+.qdone .qbar i { background: var(--ok) }
+.qls { display: flex; align-items: center; gap: 12px }
+.qlsn { font-size: 28px; color: var(--gold); min-width: 1.5em; text-align: center }
+.qcn { white-space: nowrap }
+.shgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px }
+.shc { display: flex; flex-direction: column; border: var(--bw) solid var(--hl); border-radius: var(--r); background: var(--panel); overflow: hidden }
+.shc.r-u { border-color: #3e8bff } .shc.r-r { border-color: #a855f7 } .shc.r-e { border-color: #f08a24 } .shc.r-l { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255, 210, 63, .45) }
+.shpv { aspect-ratio: 1; background: var(--hl) }
+.shpv .ofc { width: 100%; height: 100% }
+.shz { width: 100%; height: 100%; overflow: hidden }
+.shz .ofc { transform: scale(var(--sz, 1)); transform-origin: var(--so, 50% 50%) }
+.shz .oav { display: none } /* the item is the star: nobody at the desk */
+.shch { width: 100%; height: 100%; padding: 12%; box-sizing: border-box; image-rendering: pixelated }
+.shinfo { padding: 8px; display: flex; flex-direction: column; gap: 4px; flex: 1 }
+.shn { font-size: 10px; line-height: 1.35 }
+.shr { font-size: 8px; color: var(--mute) }
+.r-u .shr { color: #3e8bff } .r-r .shr { color: #a855f7 } .r-e .shr { color: #f08a24 } .r-l .shr { color: #e6b422 }
+.shpr { font-size: 10px; color: var(--gold); display: flex; align-items: center; gap: 4px; margin-top: auto }
+.shown { color: var(--ok); display: inline-flex; align-items: center; gap: 4px; font-size: 9px }
+.shown .qck { width: 14px; height: 14px }
+.shc button { width: 100%; white-space: normal; line-height: 1.6 }
+.shc button.sure { background: var(--ok); color: var(--og) }
+.chip.lock { opacity: .42; filter: grayscale(1); cursor: help }
+.dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 0 16px; align-items: start }
+.dside h2 { margin-bottom: 10px }
+.dsr { margin: 0 0 12px }
+.dsn { font-size: 22px; color: var(--gold); margin: 4px 0 0 }
+.dsn small { font-size: .55em; color: var(--mute) }
+.dsn.out { color: #e5484d }
+.dbar.out i { background: #e5484d }
+.dsb { margin: 4px 0 0 }
+@media (max-width: 760px) {
+  .qcols, .dgrid { grid-template-columns: minmax(0, 1fr) }
+  .dside { order: -1 }
+  .shgrid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) }
+}
 /* body.fri is set while Friday mode is on: board cards bob (avatars stay still).
    The bob is locked to the page's clock (fbobLock, after every redraw), so new cards carry on
    exactly where the old ones were instead of starting over (zg). --fbd: older browsers only. */
@@ -1029,11 +1098,13 @@ button.dangerbtn { background: #e5484d; color: #fff }
   <!-- ===== TABS (each button's data-t matches a <section id="t-..."> below) ===== -->
   <div class="tabs">
     <button class="ghost px tb on" data-t="board">BOARD</button>
+    <button class="ghost px tb" data-t="quests">QUESTS</button>
     <button class="ghost px tb" data-t="guilds">GUILDS</button>
     <button class="ghost px tb" data-t="recap">RECAP</button>
     <button class="ghost px tb" data-t="battle">BATTLE</button>
     <button class="ghost px tb" data-t="grave">GRAVEYARD</button>
     <button class="ghost px tb" data-t="lb">LEADERBOARD</button>
+    <button class="ghost px tb" data-t="shop">SHOP</button>
     <button class="ghost px tb" data-t="br">BREAKROOM</button>
   </div>
 
@@ -1115,6 +1186,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
   </section>
 
   <section id="t-lb" hidden><div id="lbs"></div></section>
+  <section id="t-quests" hidden><div id="quests"></div></section>
+  <section id="t-shop" hidden><div id="shop"></div></section>
   <section id="t-br" hidden><div id="brTop"></div><div id="brFeed"></div></section>
 </div>
 
@@ -1255,7 +1328,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zh";
+  const APP_VERSION = "2026-12-11 zi";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1838,6 +1911,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     o.reports = Array.isArray(o.reports) ? o.reports.filter((r) => r && r.id && r.by) : []; // { id, by, k: post|comment|user, ref, pid, why, note, txt, ts }
     o.blocks = o.blocks && typeof o.blocks === "object" ? o.blocks : {}; // { pid: [blocked pids] }
     o.tos = o.tos && typeof o.tos === "object" ? o.tos : {}; // { pid: when they agreed to the team rules }
+    o.qs = o.qs && typeof o.qs === "object" ? o.qs : {}; // zi: { pid: quests, coins, shop items, login streak } (see 18e)
     delete o.votes; // ...and polls, briefly (2026-12-03 p); a poll becomes a plain post
     o.posts.forEach((x) => {
       delete x.poll;
@@ -2022,6 +2096,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const CHAR_W = 24, CHAR_H = 24, CHAR_TOP = 2, CHAR_OX = 3; // canvas size; design row 0 = canvas row 2; design column 0 = canvas column 3
   /** A full-width (24) row for left-hand items: column 0 of the string is design column -3; the hand sits at string columns 5-6. */
   const lh = (s) => s.padEnd(24, ".");
+  /** A full-width (24) row mirrored left to right: for things on both sides of the body (wings, jetpack). */
+  const sym24 = (l) => l + ".".repeat(24 - 2 * l.length) + l.split("").reverse().join("");
 
   // Base body. Placeholder letters are swapped for real colors per style.
   const CHAR_BODY = {
@@ -2205,6 +2281,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
       bunny:   { n: 'Bunny ears', px: { [-2]: '....kk....kk....', [-1]: '...kXpk..kpXk...', 0: '...kXpk..kpXk...', 1: '....kXk..kXk....' } },
       cat:     { n: 'Cat ears', px: { 0: '...k........k...', 1: '...kXk....kXk...', 2: '...kXpkkkkpXk...' } },
       halo:    { n: 'Halo', px: { [-2]: '.....yyyyyy.....', [-1]: '....y......y....', 0: '.....yyyyyy.....' } },
+      // zi: Shop items (locked until bought, see SHOP)
+      jester:  { n: 'Jester hat', px: { [-2]: '..y..........y..', [-1]: '..kk........kk..', 0: '...kXk....kxk...', 1: '....kXXkkxxk....', 2: '...kXXXXxxxxk...', 3: '...kkkkkkkkkk...' } },
+      horns:   { n: 'Dragon horns', px: { [-1]: '..k..........k..', 0: '..kLk......kLk..', 1: '...kXk....kXk...', 2: '....kXk..kXk....' } },
+      flamecrown: { n: 'Flame crown', px: { [-2]: '....r..rr..r....', [-1]: '...ryr.yy.ryr...', 0: '...kyykyykyyk...', 1: '...kXXXXXXXXk...', 2: '...kkkkkkkkkk...' } },
     } },
     { key: 'accessory', label: 'ACCESSORY', opts: {
       none:     { n: 'None', px: {} },
@@ -2226,6 +2306,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
       mask:     { n: 'Face mask', px: { 6: '...kXXXXXXXXk...', 7: '....XxXXXXxX....', 8: '....XXXXXXXX....', 9: '.....XXXXXX.....' } },
       gum:      { n: 'Bubble gum', px: { 7: '.......pp.......', 8: '......pppp......', 9: '.......pp.......' } },
       vr:       { n: 'VR goggles', px: { 3: '...kkkkkkkkkk...', 4: '...kXXXXXXXXk...', 5: '...kXcXXXXcXk...', 6: '....kkkkkkkk....' } },
+      // zi: Shop items
+      wings:    { n: 'Wings', back: true, px: { 9: sym24('kk'), 10: sym24('kLLk'), 11: sym24('kLXXk'), 12: sym24('.kLXXk'), 13: sym24('..kLXk'), 14: sym24('..kLXk'), 15: sym24('...kXk'), 16: sym24('....kk') } },
+      jetpack:  { n: 'Jetpack', back: true, px: { 11: sym24('..kk'), 12: sym24('.kXXk'), 13: sym24('.kXLk'), 14: sym24('.kXXk'), 15: sym24('.kXXk'), 16: sym24('.kddk'), 17: sym24('..ry'), 18: sym24('..yr'), 19: sym24('...r') } },
+      goldchain: { n: 'Gold chain', px: { 12: '....y......y....', 13: '.....y....y.....', 14: '......yyyy......', 15: '......kXXk......', 16: '.......kk.......' } },
     } },
     { key: 'held', label: 'HELD ITEM (LEFT HAND)', grp: 'L', opts: {
       none:      { n: 'None', px: {} },
@@ -2250,6 +2334,11 @@ button.dangerbtn { background: #e5484d; color: #fff }
       moneybag:  { n: 'Money bag', px: { 11: lh('..kk'), 12: lh('.kXXk'), 13: lh('kXXXXk'), 14: lh('kXyXXk'), 15: lh('kXyyXk'), 16: lh('kXXyXk'), 17: lh('.kkkk') } },
       icecream:  { n: 'Ice cream', px: { 8: lh('.kkk'), 9: lh('kXXXk'), 10: lh('kXLXk'), 11: lh('kpppk'), 12: lh('kXpXk'), 13: lh('.kyk'), 14: lh('.kyk'), 15: lh('..k') } },
       plane:     { n: 'Paper airplane', px: { 10: lh('kk'), 11: lh('kwwkk'), 12: lh('.kwwwwkk'), 13: lh('..kdwwwk'), 14: lh('...kdkk'), 15: lh('....k') } },
+      // zi: Shop items
+      goldstapler: { n: 'Golden stapler', px: { 13: lh('.kkkkk'), 14: lh('kyywyyk'), 15: lh('kkkkkkk'), 16: lh('kyyyyyk'), 17: lh('.kkkkk') } },
+      chicken:   { n: 'Rubber chicken', px: { 7: lh('..kk'), 8: lh('.kyyk'), 9: lh('kryyk'), 10: lh('.kyk'), 11: lh('.kyk'), 12: lh('.kyyk'), 13: lh('kyyyyk'), 14: lh('kyyyyyk'), 15: lh('.kyyyk'), 16: lh('..kyk'), 17: lh('...r') } },
+      orb:       { n: 'Crystal orb', px: { 11: lh('.kkkk'), 12: lh('kXLXXk'), 13: lh('kLXXXk'), 14: lh('kXXXXk'), 15: lh('.kkkk'), 16: lh('.kddk'), 17: lh('kddddk') } },
+      extinguisher: { n: 'Fire extinguisher', px: { 9: lh('..kkk'), 10: lh('..kdk.k'), 11: lh('.krrrkk'), 12: lh('.krrrk'), 13: lh('.krwrk'), 14: lh('.krwrk'), 15: lh('.krrrk'), 16: lh('.krrrk'), 17: lh('.kkkkk') } },
       guitar:    { n: 'Guitar', px: { 2: lh('..kk'), 3: lh('..kk'), 4: lh('...n'), 5: lh('...n'), 6: lh('...n'), 7: lh('...n'), 8: lh('...n'), 9: lh('...n'), 10: lh('.kXXXk'), 11: lh('kXXnXXk'), 12: lh('kXXkXXk'), 13: lh('kXXnXXk'), 14: lh('.kXXXk'), 15: lh('kXXXXXk'), 16: lh('kXXXXXk'), 17: lh('.kkkkk') } },
     } },
   ];
@@ -2991,7 +3080,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const st = stats(pid),
       bt = bstats(pid),
       ws = wstats(pid),
-      p = state.players.find((x) => x.id === pid) || {};
+      p = state.players.find((x) => x.id === pid) || {},
+      qx = qsOf(pid),
+      lsb = Math.max(qx.ls.b || 0, lsNow(pid));
     return [
       { id: "lvl1", e: "🎮", n: "Tutorial Complete", d: "Reached level 1", ok: l >= 1 },
       { id: "big", e: "💥", n: "Critical Hit!", d: "Gained 200+ XP in one task", ok: st.big },
@@ -3021,6 +3112,17 @@ button.dangerbtn { background: #e5484d; color: #fff }
       { id: "bls3", e: "🌧", n: "Cursed Dice", d: "Lose 3 battles in a row", ok: bt.ml >= 3 },
       { id: "n20", e: "✨", n: "Natural 20!", d: "Roll a 20 in battle", ok: bt.n20 },
       { id: "n1", e: "💀", n: "Natural 1", d: "Roll a 1 in battle", ok: bt.n1 },
+      // zi: quests, the shop and logging in
+      { id: "q1", e: "📜", n: "Side Quest", d: "Complete a daily quest", ok: qx.qn >= 1 },
+      { id: "q25", e: "🗓", n: "Daily Grinder", d: "Complete 25 daily quests", ok: qx.qn >= 25 },
+      { id: "qall", e: "🌟", n: "Overachiever", d: "Finish all 3 daily quests in one day", ok: qx.qf >= 1 },
+      { id: "gq1", e: "🛡", n: "Guild Goals", d: "Help your guild reach its weekly XP goal", ok: qx.gq >= 1 },
+      { id: "buy1", e: "🛍", n: "Retail Therapy", d: "Buy something in the Shop", ok: qx.own.length >= 1 },
+      { id: "own10", e: "🗃", n: "Collector’s Edition", d: "Own 10 items from the Shop", ok: qx.own.length >= 10 },
+      { id: "leg", e: "💎", n: "Legendary Loot", d: "Own a legendary item", ok: qx.own.some((id) => (SHOP_BY[id] || {}).r === "l") },
+      { id: "c1k", e: "🐷", n: "Piggy Bank", d: "Earn 1,000 coins", ok: qx.e >= 1000 },
+      { id: "ls5", e: "📅", n: "Regular", d: "Log in 5 days in a row", ok: lsb >= 5 },
+      { id: "ls20", e: "🏢", n: "Creature of Habit", d: "Log in 20 days in a row", ok: lsb >= 20 },
     ];
   }
   /** Achievement tiles for the profile (specials + level milestones). */
@@ -3497,12 +3599,13 @@ button.dangerbtn { background: #e5484d; color: #fff }
     (s.reports || []).forEach((r) => r.by && put("data/p~" + r.by, "rp:" + r.id, { k: r.k, ref: r.ref, pid: r.pid || "", why: r.why, note: r.note || "", txt: r.txt || "", ts: r.ts }));
     Object.keys(s.blocks || {}).forEach((pid) => (s.blocks[pid] || []).length && put("data/p~" + pid, "bl", { p: s.blocks[pid] }));
     Object.keys(s.tos || {}).forEach((pid) => s.tos[pid] && put("data/p~" + pid, "tos", { ts: s.tos[pid] }));
+    Object.keys(s.qs || {}).forEach((pid) => s.qs[pid] && put("data/p~" + pid, "qs", s.qs[pid])); // zi: quests, coins, shop, login streak
     return L;
   }
   /** Rebuild state from the sign-in layout. Who wrote something comes from the document's name. */
   function acStateFrom(cache) {
     cache = JSON.parse(JSON.stringify(cache || {}));
-    const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [], likes: [], reports: [], blocks: {}, tos: {} },
+    const s = { players: [], guilds: [], grave: [], buffs: [], dashScores: [], flapScores: [], typeScores: [], trailRuns: [], trailFallen: [], log: [], posts: [], comments: [], battles: [], likes: [], reports: [], blocks: {}, tos: {}, qs: {} },
       m = cache["data/meta"] || {},
       v2 = !!(m.settings && m.settings.sv2); // protected scores: the old ds:/fs:/ts: items are left out (and cleared on the next save)
     Object.keys(cache).forEach((p) => {
@@ -3516,6 +3619,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
           if (k === "lbr") return ((s.lbrec = s.lbrec || {})[own] = v); // old scores this person's device remembers (see scReport)
           if (k === "bl") return Array.isArray(v.p) && (s.blocks[own] = v.p.filter((x) => typeof x === "string")); // people this character blocked
           if (k === "tos") return (s.tos[own] = +v.ts || 1); // agreed to the team rules
+          if (k === "qs") return v && typeof v === "object" && (s.qs[own] = v); // zi: quests, coins, shop, login streak
           if (k.indexOf("rp:") === 0) return s.reports.push(Object.assign({}, v, { id: k.slice(3), by: own })); // a report to the admins
           if (k.indexOf("lk:") === 0) return s.likes.push({ id: own + ":" + k.slice(3), pid: own, t: k.slice(3), ts: v.ts || 0 });
           const c = AC_KEYS[k.slice(0, 2)];
@@ -5711,6 +5815,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       acBadge();
       acRosterSync();
     }
+    questSoon(); // zi: daily quests, guild quest, login streak
   }
   /** Redraw the contents of whichever non-board tab is open. */
   function renderTab() {
@@ -5720,6 +5825,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
     if (tab === "grave") renderGrave();
     if (tab === "lb") renderLB();
     if (tab === "br") renderBR();
+    if (tab === "quests") renderQuests();
+    if (tab === "shop") renderShop();
   }
   /**
    * Switch tabs. The graveyard tab turns the rain on, and its "add a
@@ -6195,6 +6302,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       if (ACC) by ? (e.by = by) : (e.adm = true); // sign-in version: labeled with the giver
       state.log.push(e);
     });
+    if (pts > 0) questGave(ids); // zi: daily quest (copy without sign-in)
     ev.target.querySelector("[name=text]").value = "";
     ev.target.querySelector("[name=pts]").value = "";
     sfx(pts < 0 ? "oof" : "xp");
@@ -6850,11 +6958,11 @@ button.dangerbtn { background: #e5484d; color: #fff }
             pEd ? '<span class="sub" style="margin:0">Change a line’s XP or text, ✕ removes it (with UNDO), or tick lines to remove several.</span>' : ""
           }</div>`
         : "";
-    const wl = leftHtml(p.id);
 
     // Stat tiles under the office
     const ws = wstats(p.id),
-      bl = battlesLeft(p.id),
+      lsr = qsOf(p.id).ls,
+      lsn = lsNow(p.id),
       // a long number shrinks to fit its box (the pixel font is wide)
       fit = (n) => (n > 4 ? ` style="font-size:min(17px, ${(88 / n).toFixed(1)}cqw)"` : ""),
       tile = (lab, val, extra, cls, n) => `<div${cls ? ` class="${cls}"` : ""}><span class="px">${lab}</span><b class="px"${fit(n || String(val).length)}>${val}</b>${extra || ""}</div>`;
@@ -6864,9 +6972,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
       "",
       "pws" + (ws.cur >= 10 ? " hot" : ""),
       String(ws.cur).length,
-    )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max)}${
-      bl ? tile("BATTLES LEFT", bl.max ? `${bl.h}/${bl.max}` : `${bl.d}/${bl.dmax}`, "", "pbl" + (bl.left ? "" : " out")).replace("<div", `<div title="${leftHtml(p.id).replace(/<[^>]+>/g, "")}"`) : ""
-    }</div>`;
+    )}${tile('<small class="lg">LONGEST WIN STREAK</small><small class="sh">LONGEST STREAK</small>', ws.max)}${tile("LOGIN STREAK", lsn, "", "pls" + (lsn >= 5 ? " hot" : "")).replace(
+      "<div",
+      `<div title="${lsn} day${lsn === 1 ? "" : "s"} in a row (weekends don’t break it) · best ${Math.max(lsr.b || 0, lsn)} · ${lsr.n || 0} day${lsr.n === 1 ? "" : "s"} in all"`,
+    )}</div>`;
     // Skills: always shown, in a box under the XP bar
     const skills = `<div class="psk"><div class="px pskh">SKILLS</div><div class="pskbox">${
       sk.length ? `<ul class="ulist">${sk.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div class="sub pskno">${canEdit(p.id) ? "No skills yet. Add some with ✎ EDIT." : "No skills listed yet."}</div>`
@@ -6936,7 +7045,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const parts = CHAR_UI_ORDER.map((key) => {
       const part = CHAR_PART[key];
       const chips = Object.keys(part.opts)
-        .map((o) => `<span class="chip${L[key] === o ? " on" : ""}" data-cp="${key}" data-v="${o}">${part.opts[o].n}</span>`)
+        .map((o) => {
+          const lk = L[key] !== o && lookLock(p.id, key, o); // zi: not unlocked in the Shop yet
+          return lk ? lockChip(lk, part.opts[o].n) : `<span class="chip${L[key] === o ? " on" : ""}" data-cp="${key}" data-v="${o}">${part.opts[o].n}</span>`;
+        })
         .join("");
       return `<div class="cpart"><div class="px lab">${part.label}</div><div class="pick">${chips}</div>
         ${colorGroup("c:" + key, part.colorLabel || "COLOR", "look:" + key + "Color", L[key + "Color"], CHAR_COLORS)}</div>`;
@@ -6956,11 +7068,11 @@ button.dangerbtn { background: #e5484d; color: #fff }
     drawProfile();
   }
   /** A random look (any style, any palette color). */
-  function randomLook() {
+  function randomLook(pid) {
     const r = (a) => a[Math.floor(Math.random() * a.length)],
       L = { skin: r(SKIN_TONES) };
     CHAR_PARTS.forEach((part) => {
-      L[part.key] = r(Object.keys(part.opts));
+      L[part.key] = r(Object.keys(part.opts).filter((o) => !lookLock(pid, part.key, o)));
       L[part.key + "Color"] = r(CHAR_COLORS);
     });
     L.expressionColor = r(["#1b1b2f", "#1b1b2f", "#3e8bff", "#2f9e6b", "#6b3e26"]);
@@ -7060,7 +7172,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     } else if (cp) setLook(p, cp.dataset.cp, cp.dataset.v);
     else if (t.dataset.cf && t.dataset.c !== undefined) setColor(p, t.dataset.cf, t.dataset.c);
     else if (t.dataset.act === "crand" || t.dataset.act === "creset") {
-      p.look = t.dataset.act === "crand" ? randomLook() : {};
+      p.look = t.dataset.act === "crand" ? randomLook(p.id) : {};
       persist();
       render();
       drawProfile();
@@ -8168,6 +8280,17 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (b.dmax) parts.push(b.max ? `${b.d} of ${b.dmax} today` : `${b.d} of ${b.dmax} battle${b.dmax === 1 ? "" : "s"} left today`);
     return `<div class="bleft px${b.left ? "" : " out"}">${parts.join(" · ")}</div>`;
   }
+  /** zi: the Battle tab's side box: battles left this hour and today (empty when there are no limits). */
+  function dSideHtml(pid) {
+    const b = pid && battlesLeft(pid);
+    if (!b) return "";
+    const now = srvNow(),
+      bar = (n, max) => `<div class="qbar dbar${n ? "" : " out"}"><i style="width:${max ? Math.round((n / max) * 100) : 100}%"></i></div>`,
+      row = (lab, n, max) => `<div class="dsr"><div class="px lab" style="margin:0">${lab}</div><div class="px dsn${n ? "" : " out"}">${n}<small>/${max}</small></div>${bar(n, max)}</div>`,
+      hr = battlesLastHour(pid, now),
+      back = !b.left ? (b.max && !b.h && hr.length ? `<div class="sub dsb">Next battle in <span class="dcount px" data-until="${hr[0].ts + HOUR}"></span></div>` : '<div class="sub dsb">Back tomorrow.</div>') : "";
+    return `<aside class="box dside"><h2 class="px">⏳ BATTLES LEFT</h2>${b.max ? row("THIS HOUR", b.h, b.max) : ""}${b.dmax ? row("TODAY", b.d, b.dmax) : ""}${back}</aside>`;
+  }
   /** "Limit: 5 battles per person per hour, 15 per day. " for the arena. */
   function limitText() {
     const max = hourMax(),
@@ -8976,6 +9099,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     lav: { n: "Lavender", c: "#ddd2ef", t: "#c4b6e0" },
     peach: { n: "Peach", c: "#f6d3bf", t: "#e8b99f" },
     char: { n: "Charcoal", c: "#3e434f", t: "#30343e", dark: 1 },
+    galaxy: { n: "Galaxy", c: "#1a1438", t: "#120e28", dark: 1, pat: "stars" }, // zi: Shop
+    gold: { n: "Gold leaf", c: "#d8b04a", t: "#b8923a", pat: "gold" }, // zi: Shop
     brick: { n: "Brick", c: "#b4553d", t: "#93412e", pat: "brick", dark: 1 },
     wood: { n: "Wood panels", c: "#8b5c38", t: "#74492a", pat: "wood", dark: 1 },
     dots: { n: "Polka dots", c: "#f2e2e8", t: "#e2bfcc", pat: "dots" },
@@ -9000,8 +9125,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     darkwood: { n: "Dark wood", c: "#5e3a22", d: "#4a2d19", pat: "plank" },
     checker: { n: "Checkerboard", c: "#efefef", d: "#2b2b33", pat: "check" },
     turf: { n: "Astroturf", c: "#3f9a4a", d: "#52b05c", pat: "speck" },
+    marble: { n: "Marble", c: "#e9e6df", d: "#c9c3b6", pat: "marble" }, // zi: Shop
   };
-  const OF_VIEW = { city: "City", night: "City at night", rain: "Rainy day", sunset: "Sunset", beach: "Beach", forest: "Forest", mountains: "Mountains", snow: "Snowy day", sea: "Under the sea", space: "Space", blinds: "Blinds down", none: "No window" };
+  const OF_VIEW = { city: "City", night: "City at night", rain: "Rainy day", sunset: "Sunset", beach: "Beach", forest: "Forest", mountains: "Mountains", snow: "Snowy day", sea: "Under the sea", space: "Space", aurora: "Northern lights", blinds: "Blinds down", none: "No window" }; // aurora: zi Shop
 
   function ofWall(w) {
     let s = OR(0, 0, 64, 42, w.c) + OR(0, 0, 64, 2, w.t);
@@ -9013,6 +9139,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (w.pat === "wood") for (let x = 3; x < 64; x += 6) s += OR(x, 2, 1, 39, w.t);
     if (w.pat === "dots") for (let y = 5, r = 0; y < 40; y += 5, r++) for (let x = r % 2 ? 1 : 4; x < 64; x += 6) s += OR(x, y, 1, 1, w.t);
     if (w.pat === "stripe") for (let x = 2; x < 64; x += 6) s += OR(x, 2, 3, 39, w.t);
+    if (w.pat === "stars")
+      [[4, 6], [11, 14], [17, 4], [25, 30], [33, 9], [40, 24], [48, 5], [56, 16], [60, 33], [7, 33], [14, 24], [52, 37], [30, 37], [45, 12]].forEach(([x, y], i) =>
+        (s += OR(x, y, 1, 1, i % 3 ? "#ffffff" : "#c98bff") + (i % 4 ? "" : OR(x - 1, y, 3, 1, "#ffffff", 0.35) + OR(x, y - 1, 1, 3, "#ffffff", 0.35))),
+      ),
+        (s += OR(48, 26, 7, 7, "#6d4bd1", 0.35) + OR(50, 24, 3, 11, "#6d4bd1", 0.25));
+    if (w.pat === "gold") for (let x = -40; x < 64; x += 12) for (let y = 2; y < 41; y++) s += OR(x + y, y, 2, 1, "#f0d27a", 0.55);
     if (w.pat === "chalk")
       s +=
         OR(3, 27, 7, 1, "#d9e2dc", 0.6) + OR(4, 29, 4, 1, "#d9e2dc", 0.6) + OR(11, 26, 1, 3, "#d9e2dc", 0.6) + OR(10, 27, 3, 1, "#d9e2dc", 0.6) +
@@ -9028,6 +9160,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         for (let x = r % 2 ? 6 : 15; x < 64; x += 18) s += OR(x, y - 3, 1, 3, f.d);
       }
     if (f.pat === "check") for (let y = 44, r = 0; y < 64; y += 4, r++) for (let x = r % 2 ? 4 : 0; x < 64; x += 8) s += OR(x, y, 4, 4, f.d);
+    if (f.pat === "marble")
+      [[2, 46, 9], [20, 49, 7], [38, 45, 10], [50, 53, 8], [8, 56, 6], [28, 58, 9]].forEach(([x, y, n]) => {
+        for (let i = 0; i < n; i++) s += OR(x + i * 2, y + Math.floor(i / 2), 2, 1, f.d);
+      });
     return s;
   }
   function ofWindow(v) {
@@ -9086,6 +9222,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       [[1, 2], [5, 9], [9, 3], [13, 13], [18, 5], [3, 14], [16, 1], [11, 8], [19, 12]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff")));
       s += OR(X + 12, Y + 5, 5, 5, "#c98bff") + OR(X + 13, Y + 4, 3, 1, "#c98bff") + OR(X + 13, Y + 10, 3, 1, "#c98bff") + OR(X + 9, Y + 7, 11, 1, "#ffd27a");
     }
+    if (v === "aurora") {
+      s += OR(X, Y, W, H, "#0b1430");
+      [[2, 1], [7, 3], [15, 1], [19, 4], [11, 2]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 1, "#ffffff")));
+      s += OR(X, Y + 5, W, 2, "#3ee6a0", 0.55) + OR(X + 2, Y + 4, 8, 1, "#3ee6a0", 0.45) + OR(X + 9, Y + 3, 9, 2, "#36d1c4", 0.45) + OR(X, Y + 8, W, 1, "#7a5cff", 0.5) + OR(X + 4, Y + 7, 6, 1, "#7a5cff", 0.35);
+      s += OR(X, Y + 13, W, 4, "#121a2e") + OR(X + 3, Y + 11, 4, 2, "#121a2e") + OR(X + 12, Y + 10, 5, 3, "#121a2e") + OR(X + 4, Y + 11, 2, 1, "#e8eef8") + OR(X + 14, Y + 10, 1, 1, "#e8eef8");
+    }
     if (v === "blinds") {
       s += OR(X, Y, W, H, "#d8d1bf");
       for (let yy = Y; yy < Y + H; yy += 2) s += OR(X, yy, W, 1, "#ece6d7");
@@ -9113,6 +9255,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     guitar: ["Guitar", (x, y) => OP(x + 3, y + 1, ["...kk..", "...kk..", "...n...", "...n...", "...n...", "...n...", ".ooooo.", "ooonooo", "oookooo", "ooonooo", ".ooooo.", "ooooooo", "ooooooo", ".ooooo."], { k: "#2b2b33", n: "#7a4a26", o: "#e07b2e" })],
     mirror: ["Round mirror", (x, y) => OP(x + 2, y + 4, ["..yyyyy..", ".ycccccy.", "yccwccccy", "ycwcccccy", "ycccccccy", "ycccccccy", ".ycccccy.", "..yyyyy.."], { y: "#c9a227", c: "#bfe3f2", w: "#ffffff" })],
     lights: ["String lights", (x, y) => OP(x, y + 3, ["k...........k", ".kk.......kk.", "...kkkkkkk..."], { k: "#2b2b33" }) + [[1, 5, "#ffd23f"], [3, 6, "#e5484d"], [6, 6, "#3d9a4f"], [9, 6, "#3e8bff"], [11, 5, "#ff4fd8"]].map(([a, b, c]) => OR(x + a, y + b, 1, 2, c)).join("")],
+    goldrecord: ["Gold record", (x, y) => OR(x + 1, y + 2, 12, 14, "#2b2b33") + OR(x + 2, y + 3, 10, 12, "#f4f1ea") + OR(x + 4, y + 4, 6, 8, "#e6b422") + OR(x + 3, y + 5, 8, 6, "#e6b422") + OR(x + 5, y + 5, 4, 1, "#ffe27a") + OR(x + 6, y + 7, 2, 2, "#7a5a10") + OR(x + 4, y + 13, 6, 1, "#9aa0a6")], // zi: Shop
+    neonbolt: ["Neon bolt", (x, y) => OR(x + 1, y + 2, 12, 13, "#1b1d2a") + OR(x + 1, y + 2, 12, 13, "#5ad1e6", 0.12) + OP(x + 4, y + 3, ["...yy", "..yy.", ".yy..", "yyyyy", "..yy.", ".yy..", "yy...", "y...."], { y: "#ffe94a" }) + OR(x + 3, y + 3, 7, 9, "#ffe94a", 0.12)], // zi: Shop
     plaque: ["Star plaque", (x, y) => OR(x + 1, y + 3, 11, 13, "#5e3a22") + OR(x + 2, y + 4, 9, 11, "#e6b422") + OR(x + 3, y + 5, 7, 6, "#f5ecd6") + OP(x + 4, y + 6, ["..y..", "yyyyy", ".yyy.", ".y.y."], { y: "#e6b422" }) + OR(x + 3, y + 12, 7, 1, "#7a5a14") + OR(x + 4, y + 13, 5, 1, "#7a5a14")],
     hangplant: ["Hanging plant", (x, y) => OR(x + 6, y, 1, 5, "#6b4a2b") + OR(x + 4, y + 5, 5, 3, "#c46a3b") + OP(x + 1, y + 7, ["gg.g...g.gg", ".ggg.g.ggg.", "..g.ggg.g..", "..g..g..g..", "..g.....g..", "........g.."], { g: "#3d9a4f" })],
   };
@@ -9132,6 +9276,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     printer: ["Printer", (x) => OR(x + 1, 50, 10, 12, "#5d636b") + OR(x + 2, 53, 8, 1, "#4b5058") + OR(x, 43, 12, 7, "#dfe3e8") + OR(x, 43, 12, 1, "#c4cad1") + OR(x + 2, 41, 8, 2, "#fafafa") + OR(x + 2, 47, 8, 1, "#2b2b33") + OR(x + 9, 45, 1, 1, "#3d9a4f") + OR(x + 3, 48, 6, 2, "#ffffff")],
     trash: ["Wastebasket", (x) => OR(x + 3, 52, 7, 10, "#6f7781") + OR(x + 2, 51, 9, 1, "#5d636b") + OR(x + 5, 53, 1, 8, "#808893") + OR(x + 7, 53, 1, 8, "#808893") + OR(x + 4, 49, 3, 2, "#ffffff") + OR(x + 7, 50, 2, 1, "#f0f0f0")],
     vending: ["Vending machine", (x) => OR(x, 28, 12, 34, "#c0392b") + OR(x + 1, 30, 7, 24, "#1f2733") + [32, 37, 42, 47].map((y) => OR(x + 2, y, 1, 2, "#ffd23f") + OR(x + 4, y, 1, 2, "#3e8bff") + OR(x + 6, y, 1, 2, "#3d9a4f")).join("") + OR(x + 9, 32, 2, 6, "#2b2b33") + OR(x + 9, 40, 2, 2, "#ffd23f") + OR(x + 1, 56, 7, 3, "#7a1f17")],
+    gumball: ["Gumball machine", (x) => OR(x + 4, 38, 4, 2, "#c0392b") + OR(x + 3, 40, 6, 1, "#dff3ff", 0.75) + OR(x + 2, 41, 8, 10, "#dff3ff", 0.75) + [[3, 43, "#e5484d"], [5, 42, "#ffd23f"], [7, 44, "#3e8bff"], [4, 46, "#3d9a4f"], [6, 47, "#ff8fb8"], [8, 46, "#f08a24"], [5, 49, "#a855f7"], [3, 48, "#ffd23f"]].map(([a, b, c]) => OR(x + a, b, 1, 1, c)).join("") + OR(x + 2, 51, 8, 1, "#c0392b") + OR(x + 3, 52, 6, 10, "#c0392b") + OR(x + 5, 55, 2, 2, "#9aa0a6") + OR(x + 2, 61, 8, 1, "#7a1f17")], // zi: Shop
+    armor: ["Suit of armor", (x) => OR(x + 11, 30, 1, 30, "#6b4a2b") + OR(x + 10, 28, 3, 3, "#c9ced6") + OR(x + 4, 30, 4, 5, "#9aa0a6") + OR(x + 4, 32, 4, 1, "#2b2b33") + OR(x + 5, 29, 2, 1, "#e5484d") + OR(x + 2, 35, 8, 10, "#b8bec6") + OR(x + 1, 36, 1, 8, "#9aa0a6") + OR(x + 10, 36, 1, 8, "#9aa0a6") + OR(x + 3, 45, 6, 2, "#7d838c") + OR(x + 3, 47, 2, 13, "#9aa0a6") + OR(x + 7, 47, 2, 13, "#9aa0a6") + OR(x + 2, 60, 4, 2, "#5d636b") + OR(x + 6, 60, 4, 2, "#5d636b")], // zi: Shop
+    jukebox: ["Jukebox", (x) => OR(x + 2, 33, 8, 1, "#ff8fb8") + OR(x + 1, 34, 10, 3, "#ff8fb8") + OR(x, 36, 12, 26, "#8a3a8a") + OR(x + 2, 38, 8, 8, "#2b1a3a") + OR(x + 3, 39, 6, 1, "#ffd23f") + OR(x + 3, 41, 6, 1, "#5ad1e6") + OR(x + 3, 43, 6, 1, "#ff8fb8") + OR(x + 2, 48, 8, 6, "#ffd23f", 0.85) + [0, 1, 2, 3].map((i) => OR(x + 3 + i * 2, 49, 1, 4, "#e5484d")).join("") + OR(x + 1, 56, 10, 4, "#6b2a6b") + OR(x + 1, 61, 10, 1, "#3a153a")], // zi: Shop
     safe: ["Safe", (x) => OR(x + 1, 48, 10, 14, "#3a3f4a") + OR(x + 2, 49, 8, 12, "#4b5160") + OP(x + 4, 52, [".yy.", "yyyy", "yyyy", ".yy."], { y: "#c9a227" }) + OR(x + 8, 54, 1, 3, "#9aa0a6")],
     golf: ["Golf bag", (x) => OR(x + 3, 40, 6, 22, "#2c6fbb") + OR(x + 3, 40, 6, 2, "#1f4f8a") + OR(x + 8, 44, 2, 10, "#e6b422") + OR(x + 3, 34, 1, 6, "#9aa0a6") + OR(x + 5, 33, 1, 7, "#9aa0a6") + OR(x + 7, 35, 1, 5, "#9aa0a6") + OR(x + 2, 33, 2, 2, "#d8dde3") + OR(x + 5, 32, 2, 1, "#d8dde3") + OR(x + 7, 34, 2, 1, "#2b2b33")],
     tree: ["Holiday tree", (x) => OP(x, 45, [".....y......", "....yyy.....", ".....g......", "....ggg.....", "...gggrg....", "..ggggggg...", "...gbggg....", "..gggggyg...", ".ggrgggggg..", "..ggggggb...", ".ggggyggggg.", "gggggggrgggg", ".....nn.....", ".....nn....."], { y: "#ffd23f", g: "#2f7a3e", r: "#e5484d", b: "#3e8bff", n: "#6b4a2b" }) + OR(x + 3, 59, 6, 3, "#c0392b")],
@@ -9155,6 +9302,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     metal: ["Steel desk", () => OR(12, 36, 40, 2, "#b8bec6") + OR(12, 38, 40, 1, "#8a9099") + OR(13, 39, 38, 13, "#9aa0a8") + OR(37, 40, 13, 11, "#8a9099") + OR(42, 43, 3, 1, "#d8dde3") + OR(42, 47, 3, 1, "#d8dde3") + OR(13, 51, 38, 1, "#6f757d")],
     pink: ["Pastel desk", () => OR(12, 36, 40, 2, "#ffc4d6") + OR(12, 38, 40, 1, "#e8a3b8") + OR(13, 39, 38, 13, "#ffd6e2") + OR(13, 44, 38, 1, "#ff9ec7") + OR(13, 51, 38, 1, "#e8a3b8")],
     box: ["Cardboard box", () => OR(14, 34, 36, 18, "#c89b62") + OR(14, 34, 36, 2, "#a87b44") + OR(30, 36, 4, 16, "#e0c08a") + OR(14, 51, 36, 1, "#8a6436") + OP(18, 40, ["..k..", ".kkk.", "k.k.k", "..k..", "..k.."], { k: "#6b4a2b" }) + OP(41, 40, ["..k..", ".kkk.", "k.k.k", "..k..", "..k.."], { k: "#6b4a2b" })],
+    gold: ["Golden desk", () => OR(12, 36, 40, 2, "#ffe27a") + OR(12, 38, 40, 1, "#b8860b") + OR(13, 39, 38, 13, "#e6b422") + OR(39, 40, 11, 5, "#d4a017") + OR(39, 46, 11, 5, "#d4a017") + OR(44, 42, 2, 1, "#fff3b0") + OR(44, 48, 2, 1, "#fff3b0") + OR(13, 51, 38, 1, "#9a7410") + OR(16, 41, 1, 9, "#ffe27a", 0.6)], // zi: Shop
     none: ["No desk", () => ""],
   };
   // Things on the desk: 10 wide, standing on the desk top (left x=14, right x=40)
@@ -9179,6 +9327,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     fan: ["Desk fan", (x, t) => OP(x + 1, t - 10, ["..kkkk..", ".k.ww.k.", "k.wwww.k", "k.wkkw.k", "k.wwww.k", ".k.ww.k.", "..kkkk.."], { k: "#5d636b", w: "#cfe9ff" }) + OR(x + 4, t - 3, 2, 2, "#5d636b") + OR(x + 2, t - 1, 6, 1, "#5d636b")],
     pencils: ["Pencil cup", (x, t) => OR(x + 3, t - 5, 4, 5, "#3e8bff") + OR(x + 3, t - 8, 1, 3, "#ffd23f") + OR(x + 5, t - 9, 1, 4, "#e5484d") + OR(x + 6, t - 7, 1, 2, "#3d9a4f") + OR(x + 3, t - 9, 1, 1, "#2b2b33") + OR(x + 5, t - 10, 1, 1, "#2b2b33")],
     cactus: ["Tiny cactus", (x, t) => OR(x + 4, t - 8, 2, 5, "#4c9a52") + OR(x + 3, t - 6, 1, 2, "#4c9a52") + OR(x + 6, t - 7, 1, 2, "#4c9a52") + OR(x + 5, t - 9, 1, 1, "#ff6fa8") + OR(x + 3, t - 3, 4, 3, "#c46a3b")],
+    lavalamp: ["Lava lamp", (x, t) => OR(x + 4, t - 11, 2, 1, "#5d636b") + OR(x + 4, t - 10, 2, 2, "#a855f7") + OR(x + 3, t - 8, 4, 6, "#a855f7") + OR(x + 4, t - 9, 1, 1, "#ff8a3d") + OR(x + 4, t - 6, 2, 2, "#ff8a3d") + OR(x + 5, t - 4, 1, 1, "#ff8a3d") + OR(x + 3, t - 2, 4, 2, "#5d636b")], // zi: Shop
+    bonsai: ["Bonsai tree", (x, t) => OR(x + 1, t - 10, 4, 3, "#3d7a3a") + OR(x + 5, t - 11, 4, 3, "#4c9a52") + OR(x + 3, t - 8, 5, 1, "#3d7a3a") + OR(x + 4, t - 7, 1, 1, "#6b4a2b") + OR(x + 5, t - 6, 1, 3, "#6b4a2b") + OR(x + 2, t - 3, 7, 3, "#8a5a2e") + OR(x + 2, t - 3, 7, 1, "#a8723c")], // zi: Shop
+    goldstapler: ["Golden stapler", (x, t) => OR(x + 1, t - 5, 8, 2, "#e6b422") + OR(x + 2, t - 5, 5, 1, "#ffe27a") + OR(x + 7, t - 4, 1, 2, "#b8860b") + OR(x + 1, t - 2, 9, 2, "#b8860b")], // zi: Shop
+    console: ["Retro console", (x, t) => OR(x + 4, t - 6, 4, 2, "#2b2b33") + OR(x + 5, t - 5, 1, 1, "#e5484d") + OR(x + 3, t - 4, 1, 1, "#2b2b33") + OR(x + 1, t - 3, 8, 3, "#c9ced6") + OR(x + 1, t - 3, 8, 1, "#e4e7eb") + OR(x + 2, t - 2, 3, 1, "#2b2b33") + OR(x + 6, t - 2, 1, 1, "#e5484d") + OR(x + 7, t - 2, 1, 1, "#3e8bff")], // zi: Shop
     hourglass: ["Hourglass", (x, t) => OP(x + 3, t - 7, ["nnnnn", ".c.c.", ".ccc.", "..y..", ".cyc.", "cyyyc", "nnnnn"], { n: "#6b4a2b", c: "#cfeeff", y: "#e6b422" })],
   };
   /** A soft shadow under a pet so it stands out on any floor. */
@@ -9193,6 +9345,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     turtle: ["Turtle", () => ofShadow(45, 61, 11) + OP(45, 56, ["...gggg....", "..gGgGgg...", ".gGgGgGggll", ".ggggggggkl", "..l....l..."], { g: "#3d7a3a", G: "#5a9e4e", l: "#8bc34a", k: "#222" })],
     parrot: ["Parrot", () => OR(50, 50, 1, 11, "#6b4a2b") + OR(46, 49, 9, 1, "#6b4a2b") + OR(47, 61, 7, 1, "#6b4a2b") + OP(48, 42, [".rr..", "rrrk.", "rrryy", ".rbb.", ".rbb.", "..bb.", "...b."], { r: "#e5484d", k: "#222", y: "#ffd23f", b: "#3e8bff" })],
     hamster: ["Hamster", () => ofShadow(48, 61, 7) + OP(48, 56, [".n...n.", "nnnnnnn", "nknnnwn", "nnnnnnn", ".nnnnn."], { n: "#e0a060", k: "#222", w: "#f7e1c4" })],
+    fox: ["Fox", () => ofShadow(45, 61, 11) + OP(45, 54, ["o.o........", "ooo......ow", "wko.....oow", "ooooooooo..", ".ooooooo...", ".oooooo....", ".k.k..k.k.."], { o: "#e8741e", w: "#fff4e6", k: "#222" })], // zi: Shop
+    penguin: ["Penguin", () => ofShadow(47, 61, 8) + OP(48, 52, ["..kkk..", ".kkkkk.", ".kwkwk.", "..kyk..", ".kwwwk.", "kkwwwkk", ".kwwwk.", ".kwwwk.", "..y.y.."], { k: "#1f2430", w: "#f4f4f4", y: "#ffb020" })], // zi: Shop
+    owl: ["Owl", () => OR(50, 50, 1, 11, "#6b4a2b") + OR(46, 49, 9, 1, "#6b4a2b") + OR(47, 61, 7, 1, "#6b4a2b") + OP(48, 42, ["n...n", "nnnnn", "wkywk", "nnnnn", "nWWWn", ".nWn.", "..n.."], { n: "#8a5a2e", W: "#d9b38c", w: "#f4f4f4", k: "#222", y: "#ffb020" })], // zi: Shop
+    dragon: ["Baby dragon", () => ofShadow(44, 61, 13) + OP(44, 50, ["....pp.......", "...pppp......", "...pkpp.rr...", "..pppppp.ry..", "gg.pppppp....", "ggg.ppppp....", ".gppppppppp..", "..ppppppppppp", "..p.p...p.p.."], { p: "#8e44ad", g: "#c39bd3", k: "#ffd23f", r: "#e5484d", y: "#ffb020" })], // zi: Shop
     frog: ["Frog", () => ofShadow(47, 61, 8) + OP(47, 55, [".gg..gg.", "gkgggkg.", "gggggggg", "gg.rr.gg", "gggggggg", ".g.gg.g."], { g: "#4caf50", k: "#222", r: "#e5484d" })],
   };
   const OF_RUG = {
@@ -9203,6 +9359,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     stripes: ["Striped rug", () => OR(14, 53, 36, 9, "#ffffff") + [0, 1, 2, 3, 4, 5].map((i) => OR(14 + i * 6, 53, 3, 9, "#3e8bff")).join("")],
     shag: ["Shag rug", () => OR(16, 53, 32, 9, "#f4f1ea") + Array.from({ length: 16 }, (_, i) => OR(17 + i * 2, 55 + (i % 3) * 2, 1, 1, "#dcd6c8")).join("")],
     checker: ["Checker rug", () => [0, 1, 2].map((rw) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => OR(14 + c * 4, 53 + rw * 3, 4, 3, (rw + c) % 2 ? "#2b2b33" : "#e5484d")).join("")).join("")],
+    royal: ["Royal rug", () => OR(14, 53, 36, 9, "#e6b422") + OR(15, 54, 34, 7, "#5b2a86") + OR(17, 55, 30, 5, "#6d35a0") + OP(30, 55, [".y.", "yyy", ".y."], { y: "#e6b422" }) + OR(13, 55, 1, 5, "#e6b422") + OR(50, 55, 1, 5, "#e6b422")], // zi: Shop
     welcome: ["Welcome mat", () => OR(18, 54, 28, 7, "#8a5a2e") + OR(19, 55, 26, 5, "#a8723c") + OR(22, 57, 20, 1, "#6b4a2b")],
   };
   const OF_SLOTS = [
@@ -9297,7 +9454,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         .map(
           ([k, label, cat]) =>
             `<div class="px lab">${label}</div><div class="pick">${Object.keys(cat)
-              .map((v) => `<span class="chip${o[k] === v ? " on" : ""}" data-of="${k}" data-v="${v}">${swatch(cat, v)}${esc(typeof cat[v] === "string" ? cat[v] : cat[v].n || cat[v][0])}</span>`)
+              .map((v) => {
+                const nm = esc(typeof cat[v] === "string" ? cat[v] : cat[v].n || cat[v][0]),
+                  lk = o[k] !== v && ofLock(p.id, cat, v); // zi: not unlocked in the Shop yet
+                return lk ? lockChip(lk, nm) : `<span class="chip${o[k] === v ? " on" : ""}" data-of="${k}" data-v="${v}">${swatch(cat, v)}${nm}</span>`;
+              })
               .join("")}</div>`,
         )
         .join("");
@@ -9322,13 +9483,462 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if (c.dataset.of) return officeSet(p, { [c.dataset.of]: c.dataset.v });
     if (c.dataset.act === "ofreset") return officeSet(p, null);
     const pickOne = (cat, skipNone) => {
-      const ks = Object.keys(cat).filter((k) => !skipNone || k !== "none");
+      const ks = Object.keys(cat).filter((k) => (!skipNone || k !== "none") && !ofLock(p.id, cat, k));
       return ks[Math.floor(Math.random() * ks.length)];
     };
     const r = {};
     OF_SLOTS.forEach(([k, , cat]) => (r[k] = pickOne(cat, k === "desk" || k === "view" || Math.random() < 0.75)));
     officeSet(p, r);
   });
+
+
+  /* ==== 18e. QUESTS, COINS & THE SHOP (zi) ===============================
+     Each character keeps one record, state.qs[pid] (sign-in version: item
+     "qs" in their own data/p~<pid>, so the rules don't change):
+       c  coins now · e coins earned in all · s coins spent
+       own  [shop item ids]
+       q  today's quests { d: day, gm: today's game, win, give, game, all }
+       qn daily quests done · qf days with all three done
+       gw week of the last guild reward · gq guild goals reached
+       gp { dash, flap, kw, trail: runs } (for the most played game)
+       ls login streak { d: last day, c: days in a row, b: best, n: days in all }
+     Days run from midnight to midnight Eastern, like buffs (qDay); weeks
+     start on Monday. Weekends don't break a login streak.
+     DAILY QUESTS: win a battle, give someone XP, and one game a day (it
+     rotates, leaning towards the game this character plays most).
+     GUILD QUEST: the guild's members gain 2,000 XP in the week; every
+     member gets the coins. Only the character's own devices record quests
+     (questTick, after each redraw), so coins land once.
+     SHOP: SHOP lists the items that need unlocking; everything else stays
+     free. Locked items show greyed out in the profile's AVATAR and OFFICE
+     choices. Coins are kept on trust (like the rest of a character's own
+     document) and only buy looks.
+     PAID ITEMS (not switched on): give a SHOP entry paid: { sku, label }
+     and set SHOP_PAID. Buying would go through Google Play Billing (the
+     Digital Goods API in the Android app) and a server function (Firebase
+     Cloud Functions, Blaze plan) that checks the purchase with Google and
+     writes files/<f>/ents/<pid> { ids: [...] }, which the rules would let
+     players read but never write; paidOwns() reads it as state.ents.     */
+  const QC = { win: 20, give: 15, game: 15, guild: 100 }, // coins per quest
+    GUILD_GOAL = 2000, // guild XP a week
+    SHOP_PRICE = { c: 150, u: 300, r: 450, e: 800, l: 1500 },
+    SHOP_RAR = { c: "COMMON", u: "UNCOMMON", r: "RARE", e: "EPIC", l: "LEGENDARY" },
+    SHOP_PAID = false; // paid items stay hidden until purchases are verified by a server
+  const Q_GAMES = {
+    dash: ["🏃", "Finish a run of Cubicle Dash"],
+    flap: ["🪽", "Finish a flight in Corporate Flyer"],
+    kw: ["⌨️", "Clear an inbox in Keyboard Warriors"],
+    trail: ["🪑", "Reach day 5 on the Office Trail"],
+  };
+  // office maps ↔ short codes used in item ids ("of:<code>:<option>"), and the slot an item goes in
+  const OF_CODE = new Map([[OF_PET, "pet"], [OF_DESKI, "deski"], [OF_WALLI, "walli"], [OF_FLOORI, "floori"], [OF_VIEW, "view"], [OF_WALL, "wall"], [OF_FLOOR, "floor"], [OF_RUG, "rug"], [OF_DESK, "desk"], [OF_CHAIR, "chair"]]);
+  const OF_BYCODE = {};
+  OF_CODE.forEach((c, m) => (OF_BYCODE[c] = m));
+  const OF_EQUIP = { pet: "pet", deski: "deskR", walli: "wallR", floori: "floorL", view: "view", wall: "wall", floor: "floor", rug: "rug", desk: "desk", chair: "chair" };
+  // [look | of, part or office code, option, rarity, shop shelf]
+  const SHOP = [
+    ["look", "headwear", "jester", "u", "avatar"],
+    ["look", "headwear", "horns", "r", "avatar"],
+    ["look", "headwear", "flamecrown", "l", "avatar"],
+    ["look", "accessory", "goldchain", "u", "avatar"],
+    ["look", "accessory", "jetpack", "r", "avatar"],
+    ["look", "accessory", "wings", "e", "avatar"],
+    ["look", "held", "chicken", "c", "held"],
+    ["look", "held", "extinguisher", "c", "held"],
+    ["look", "held", "orb", "u", "held"],
+    ["look", "held", "goldstapler", "r", "held"],
+    ["of", "pet", "fox", "u", "pets"],
+    ["of", "pet", "penguin", "u", "pets"],
+    ["of", "pet", "owl", "r", "pets"],
+    ["of", "pet", "dragon", "l", "pets"],
+    ["of", "deski", "lavalamp", "c", "office"],
+    ["of", "deski", "bonsai", "c", "office"],
+    ["of", "deski", "console", "u", "office"],
+    ["of", "deski", "goldstapler", "r", "office"],
+    ["of", "walli", "neonbolt", "c", "office"],
+    ["of", "walli", "goldrecord", "u", "office"],
+    ["of", "floori", "gumball", "c", "office"],
+    ["of", "floori", "armor", "r", "office"],
+    ["of", "floori", "jukebox", "e", "office"],
+    ["of", "floor", "marble", "u", "office"],
+    ["of", "rug", "royal", "u", "office"],
+    ["of", "view", "aurora", "r", "office"],
+    ["of", "wall", "galaxy", "e", "office"],
+    ["of", "wall", "gold", "e", "office"],
+    ["of", "desk", "gold", "l", "office"],
+  ].map(([k, slot, v, r, cat]) => ({ id: k + ":" + slot + ":" + v, k, slot, v, r, cat }));
+  const SHOP_BY = {};
+  SHOP.forEach((i) => (SHOP_BY[i.id] = i));
+  // office previews zoom onto the item: [scale, where]
+  const SHOP_ZOOM = { pet: [2.2, "80% 90%"], deski: [2.4, "70% 46%"], walli: [2.4, "88% 18%"], floori: [1.8, "6% 78%"], rug: [1.7, "50% 92%"], view: [2, "50% 16%"], floor: [1.5, "50% 92%"], desk: [1.3, "50% 66%"] };
+  const SHOP_CATS = [["all", "ALL"], ["avatar", "🧍 AVATAR"], ["held", "✋ HELD ITEMS"], ["office", "🏢 OFFICE"], ["pets", "🐾 PETS"], ["owned", "✓ OWNED"]];
+  const shopPrice = (i) => i.price || SHOP_PRICE[i.r];
+  function shopName(i) {
+    if (i.k === "look") return CHAR_PART[i.slot].opts[i.v].n;
+    const e = OF_BYCODE[i.slot][i.v];
+    return typeof e === "string" ? e : Array.isArray(e) ? e[0] : e.n;
+  }
+  /** One character's record, with every field present (a copy: change it, then qsPut). */
+  function qsOf(pid) {
+    const v = ((state && state.qs) || {})[pid] || {};
+    return Object.assign({ c: 0, e: 0, s: 0, own: [], q: {}, qn: 0, qf: 0, gw: 0, gq: 0, gp: {}, ls: {} }, JSON.parse(JSON.stringify(v)));
+  }
+  const qsPut = (pid, q) => (state.qs = Object.assign({}, state.qs || {}, { [pid]: q }));
+  const paidOwns = (pid, i) => !!(i.paid && ((state.ents || {})[pid] || []).indexOf(i.id) >= 0);
+  const ownsItem = (pid, i) => !i || qsOf(pid).own.indexOf(i.id) >= 0 || paidOwns(pid, i);
+  /** The shop item behind an avatar or office choice, if this character hasn't unlocked it. */
+  function lockOf(pid, k, slot, v) {
+    const i = SHOP_BY[k + ":" + slot + ":" + v];
+    return i && !ownsItem(pid, i) ? i : null;
+  }
+  const lookLock = (pid, part, v) => lockOf(pid, "look", part, v);
+  const ofLock = (pid, cat, v) => lockOf(pid, "of", OF_CODE.get(cat), v);
+
+  // days (Eastern, like buffs) and Monday weeks
+  const qDay = (t) => buffDay(t == null ? srvNow() : t);
+  const qWeek = (d) => Math.floor((d + 3) / 7);
+  const qDow = (d) => (d + 4) % 7; // 0 Sunday … 6 Saturday
+  /** Only weekend days between a and b (so a streak carries on)? */
+  function qGapOk(a, b) {
+    if (!(a < b) || b - a > 4) return b - a === 1;
+    for (let d = a + 1; d < b; d++) if (qDow(d) !== 0 && qDow(d) !== 6) return false;
+    return true;
+  }
+  /** The login streak to show right now (0 once it has lapsed). */
+  function lsNow(pid) {
+    const ls = qsOf(pid).ls,
+      today = qDay();
+    return ls.d && (ls.d === today || qGapOk(ls.d, today)) ? ls.c || 0 : 0;
+  }
+
+  /* Who the quests are for. Sign-in version: my characters. Without sign-in:
+     whoever picked "PLAYING AS" in the Quests or Shop tab on this device. */
+  let qMeNA = "";
+  const qMeKey = () => "xpq_qme_" + (SAVE ? SAVE.ls : "");
+  function questPid() {
+    if (ACC) {
+      const p = myPid();
+      return p && !(plOf(p) || {}).bot ? p : null;
+    }
+    try {
+      qMeNA = localStorage.getItem(qMeKey()) || "";
+    } catch (e) {}
+    return state.players.some((p) => p.id === qMeNA) ? qMeNA : null;
+  }
+  const questPids = () => (ACC ? me.pids.filter((id) => state.players.some((p) => p.id === id && !p.bot)) : questPid() ? [questPid()] : []);
+
+  // games played: counted on each device (no write per run), and added to the record when it's saved anyway
+  const gpKey = (pid) => "xpq_gp_" + (SAVE ? SAVE.ls : "") + "_" + pid;
+  function gpLocal(pid) {
+    try {
+      return JSON.parse(localStorage.getItem(gpKey(pid)) || "null") || { n: {}, d: 0, t: [] };
+    } catch (e) {
+      return { n: {}, d: 0, t: [] };
+    }
+  }
+  function gameCounts(pid, q) {
+    const a = (q || qsOf(pid)).gp || {},
+      b = gpLocal(pid).n || {},
+      out = {};
+    Object.keys(Q_GAMES).forEach((g) => (out[g] = Math.max(+a[g] || 0, +b[g] || 0)));
+    return out;
+  }
+  /** Today's game quest: one of the games, picked the same way on every device, most often the most played one. */
+  function pickGame(pid, day, counts) {
+    const ks = Object.keys(Q_GAMES),
+      top = ks.reduce((m, g) => ((counts[g] || 0) > (counts[m] || 0) ? g : m), ks[0]),
+      any = ks.some((g) => counts[g] > 0),
+      w = ks.map((g) => (any && g === top ? 3 : 1)),
+      r = (parseInt(sha256(pid + "|" + day).slice(0, 8), 16) / 4294967296) * w.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    for (let i = 0; i < ks.length; i++) if (r < (acc += w[i])) return ks[i];
+    return ks[0];
+  }
+  /** A game round finished (or the Office Trail reached day 5): count it, and maybe complete today's game quest. */
+  function questGame(g, pid) {
+    if (!pid || questPids().indexOf(pid) < 0 || !Q_GAMES[g]) return;
+    const L = gpLocal(pid),
+      d = qDay();
+    L.n = L.n || {};
+    L.n[g] = (L.n[g] || 0) + 1;
+    if (L.d !== d) (L.d = d), (L.t = []);
+    if ((L.t || []).indexOf(g) < 0) (L.t = L.t || []).push(g);
+    try {
+      localStorage.setItem(gpKey(pid), JSON.stringify(L));
+    } catch (e) {}
+    questSoon();
+  }
+  /** Without sign-in, XP lines don't say who gave them: XP given on this device while playing as someone counts for them. */
+  function questGave(ids) {
+    const pid = !ACC && questPid();
+    if (!pid || !ids.some((id) => id !== pid)) return;
+    const L = gpLocal(pid);
+    L.gv = qDay();
+    try {
+      localStorage.setItem(gpKey(pid), JSON.stringify(L));
+    } catch (e) {}
+  }
+  /** Guild XP this week (the members' XP gained since Monday). */
+  function guildWeekXp(g, wk) {
+    const m = new Set(g.members || []);
+    let n = 0;
+    state.log.forEach((e) => m.has(e.pid) && qWeek(qDay(e.ts)) === wk && (n += Number(e.pts) || 0));
+    return Math.max(0, n);
+  }
+  /** "Night Shift logs" / "The Night Owls log" (a plural-looking name takes "log"). */
+  const guildVerb = (name) => (/[^s]s$/i.test(String(name).trim()) && !/(us|is|ics)$/i.test(String(name).trim()) ? "log" : "logs");
+  /** Which of today's quests are done (from the shared data, and this device's game rounds). */
+  function questDone(pid, q) {
+    const today = qDay();
+    return {
+      win: !!q.q.win || (state.battles || []).some((b) => b.w === pid && qDay(b.ts) === today),
+      give: !!q.q.give || state.log.some((e) => e.by === pid && e.pid !== pid && (Number(e.pts) || 0) > 0 && qDay(e.ts) === today) || (!ACC && gpLocal(pid).gv === today),
+      game: !!q.q.game || (() => {
+        const L = gpLocal(pid);
+        return L.d === today && (L.t || []).indexOf(q.q.gm) >= 0;
+      })(),
+    };
+  }
+  let qT = 0,
+    qBusy = false;
+  const questSoon = () => {
+    clearTimeout(qT);
+    qT = setTimeout(questTick, 60);
+  };
+  /** Record logins, new days, finished quests and guild goals for my characters; pays out coins once. */
+  function questTick() {
+    if (qBusy || !SAVE || !state || (ACC && !fbReady)) return;
+    const today = qDay(),
+      wk = qWeek(today),
+      news = [];
+    let changed = false;
+    questPids().forEach((pid) => {
+      const q = qsOf(pid),
+        before = JSON.stringify(q),
+        pay = (n, what, ico) => {
+          q.c += n;
+          q.e += n;
+          news.push([pid, what, n, ico]);
+        };
+      // login streak (weekends don't break it)
+      if (q.ls.d !== today) {
+        const c = q.ls.d && qGapOk(q.ls.d, today) ? (q.ls.c || 0) + 1 : 1;
+        q.ls = { d: today, c, b: Math.max(q.ls.b || 0, c), n: (q.ls.n || 0) + 1 };
+      }
+      // a new day: new quests (today's game picked from the play counts so far)
+      if (q.q.d !== today) q.q = { d: today, gm: pickGame(pid, today, gameCounts(pid, q)) };
+      const st = questDone(pid, q);
+      if (st.win && !q.q.win) (q.q.win = 1), q.qn++, pay(QC.win, "Win a battle", "⚔");
+      if (st.give && !q.q.give) (q.q.give = 1), q.qn++, pay(QC.give, "Give someone XP", "⭐");
+      if (st.game && !q.q.game) (q.q.game = 1), q.qn++, pay(QC.game, Q_GAMES[q.q.gm][1], Q_GAMES[q.q.gm][0]);
+      if (q.q.win && q.q.give && q.q.game && !q.q.all) (q.q.all = 1), q.qf++;
+      const g = guildOf(pid);
+      if (g && q.gw !== wk && guildWeekXp(g, wk) >= GUILD_GOAL) (q.gw = wk), q.gq++, pay(QC.guild, `${g.name} ${guildVerb(g.name)} ${GUILD_GOAL.toLocaleString()} XP this week`, "🛡");
+      if (JSON.stringify(q) === before) return;
+      q.gp = gameCounts(pid, q); // the play counts travel along with a save that happens anyway
+      qsPut(pid, q);
+      changed = true;
+    });
+    if (!changed) return;
+    qBusy = true;
+    persist();
+    qBusy = false;
+    if (news.length) sfx("ach");
+    // the quest pop-ups first, then any achievement they unlocked (render)
+    news.forEach(([pid, what, n, ico]) => toast(`${qCheck()} QUEST COMPLETE!<br>${ico} ${esc(what)} · +${n} ${COIN}${ACC && me.pids.length > 1 ? `<br>${esc((plOf(pid) || {}).name || "")}` : ""}`));
+    render();
+  }
+
+  /** A pixel coin (looks the same everywhere, unlike the 🪙 emoji). */
+  const COIN =
+    '<svg class="coin" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-label="coins"><rect x="2" y="0" width="4" height="8" fill="#a8740a"/><rect x="0" y="2" width="8" height="4" fill="#a8740a"/><rect x="1" y="1" width="6" height="6" fill="#a8740a"/><rect x="2" y="1" width="4" height="6" fill="#ffd23f"/><rect x="1" y="2" width="6" height="4" fill="#ffd23f"/><rect x="3" y="2" width="2" height="4" fill="#e6a817"/><rect x="2" y="2" width="1" height="1" fill="#fff3b0"/></svg>';
+  /** The "done" check mark, drawn to suit the theme. */
+  function qCheck() {
+    const k = document.documentElement.dataset.skin || "retro";
+    if (k === "modern")
+      return '<span class="qck" aria-label="Done"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.4 8.3l2.4 2.4 4.8-5.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    if (k === "msdos") return '<span class="qck qckt" aria-label="Done">[√]</span>';
+    if (k === "scifi")
+      return '<span class="qck" aria-label="Done"><svg viewBox="0 0 16 16"><polygon points="8,0.8 14.6,4.4 14.6,11.6 8,15.2 1.4,11.6 1.4,4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>';
+    if (k === "tavern")
+      return '<span class="qck" aria-label="Done"><svg viewBox="0 0 16 16"><path d="M8 .6l1.7 1.3 2.1-.3.8 2 2 .8-.3 2.1L15.4 8l-1.3 1.7.3 2.1-2 .8-.8 2-2.1-.3L8 15.4l-1.7-1.3-2.1.3-.8-2-2-.8.3-2.1L.6 8l1.3-1.7-.3-2.1 2-.8.8-2 2.1.3z" fill="#9c2f17"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#c4512f" stroke-width=".9"/><path d="M5.3 8.2l1.9 1.9 3.6-4" fill="none" stroke="#fff3d6" stroke-width="1.5"/></svg></span>';
+    return '<span class="qck" aria-label="Done"><svg viewBox="0 0 9 9" shape-rendering="crispEdges"><rect width="9" height="9" fill="currentColor"/><g fill="var(--og)"><rect x="1" y="4" width="1" height="2"/><rect x="2" y="5" width="1" height="2"/><rect x="3" y="6" width="1" height="2"/><rect x="4" y="5" width="1" height="2"/><rect x="5" y="4" width="1" height="2"/><rect x="6" y="3" width="1" height="2"/><rect x="7" y="2" width="1" height="2"/></g></svg></span>';
+  }
+  const coinsHtml = (n) => `<span class="px qcn">${COIN} ${Number(n || 0).toLocaleString()}</span>`;
+  /** "Playing as" picker (without sign-in). */
+  function qWhoHtml() {
+    if (ACC) return "";
+    const cur = questPid();
+    return `<div class="box"><div class="px lab">PLAYING AS</div><div class="pick">${state.players
+      .map((p) => `<span class="chip${p.id === cur ? " on" : ""}" data-qme="${p.id}">${miniHtml(p)} ${esc(p.name)}</span>`)
+      .join("")}</div><div class="sub" style="margin:6px 0 0">Quests, coins and the shop belong to this character. Remembered on this device.</div></div>`;
+  }
+  /** Nobody to show quests for: why. */
+  function qNobodyHtml() {
+    if (!ACC) return '<div class="box sub">Pick who you are above to see your quests and coins.</div>';
+    return '<div class="box sub">You need a character for quests and the shop. An admin can link one to you.</div>';
+  }
+  /** The coin box (Quests and Shop tabs). */
+  function qCoinBox(pid, extra) {
+    const q = qsOf(pid);
+    return `<div class="box qcoin"><div><div class="px lab" style="margin:0 0 4px">COINS</div><div class="px qcbig">${COIN}<span>${q.c.toLocaleString()}</span></div></div><div class="sub" style="margin:0;text-align:right">Earned in all: ${q.e.toLocaleString()}<br>Spent: ${q.s.toLocaleString()}${extra || ""}</div></div>`;
+  }
+  const qLeft = (ms) => {
+    const m = Math.max(0, Math.round(ms / 60000));
+    return m >= 1440 ? Math.floor(m / 1440) + "d " + Math.floor((m % 1440) / 60) + "h" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+  };
+  function qRow(ico, text, done, coins, sub) {
+    return `<div class="qrow${done ? " qdone" : ""}"><span class="qi" aria-hidden="true">${ico}</span><div class="qt"><div class="qn">${text}</div>${sub || ""}</div><span class="px qp">${done ? 1 : 0}/1</span><span class="qrw">${
+      done ? `${qCheck()}<span class="px qok">COMPLETE</span>` : `<span class="px">+${coins}</span> ${COIN}`
+    }</span></div>`;
+  }
+  function renderQuests() {
+    const el = $("#quests");
+    if (!el) return;
+    const pid = questPid();
+    if (!pid) return void (el.innerHTML = qWhoHtml() + qNobodyHtml());
+    const q = qsOf(pid),
+      today = qDay(),
+      wk = qWeek(today),
+      qq = q.q.d === today ? q.q : { gm: pickGame(pid, today, gameCounts(pid, q)) },
+      st = questDone(pid, Object.assign({}, q, { q: qq })),
+      gm = Q_GAMES[qq.gm] || Q_GAMES.dash,
+      nextDay = (today + 1) * 86400000 + 5 * 3600000,
+      nDone = ["win", "give", "game"].filter((k) => st[k]).length,
+      g = guildOf(pid),
+      gxp = g ? guildWeekXp(g, wk) : 0,
+      gdone = !!g && (q.gw === wk || gxp >= GUILD_GOAL),
+      nextWk = ((wk + 1) * 7 - 3) * 86400000 + 5 * 3600000,
+      ls = lsNow(pid);
+    const daily = `<div class="box qbox"><h2 class="px">☀ DAILY QUESTS <span class="qcount">${nDone}/3</span></h2><div class="sub qreset">New quests at midnight (Eastern) · in ${qLeft(nextDay - srvNow())}</div>
+${qRow("⚔", "Win a battle", st.win, QC.win, '<div class="qsub">A teammate or the bot: any win counts.</div>')}
+${qRow("⭐", "Give someone XP", st.give, QC.give, '<div class="qsub">Award XP to a teammate on the Board tab.</div>')}
+${qRow(gm[0], gm[1], st.game, QC.game, '<div class="qsub">Today’s game. It changes every day, and picks your favorite more often.</div>')}
+${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK TOMORROW.</div>` : ""}</div>`;
+    const guild = g
+      ? `<div class="box qbox"><h2 class="px">🛡 GUILD QUEST</h2><div class="sub qreset">Weekly · resets Monday · in ${qLeft(nextWk - srvNow())}</div>
+<div class="qrow${gdone ? " qdone" : ""}"><span class="qi" aria-hidden="true">${crestHtml(g.crest)}</span><div class="qt"><div class="qn">${esc(g.name)} ${guildVerb(g.name)} ${GUILD_GOAL.toLocaleString()} XP this week</div>
+<div class="qbar" role="progressbar" aria-valuemin="0" aria-valuemax="${GUILD_GOAL}" aria-valuenow="${Math.min(gxp, GUILD_GOAL)}"><i style="width:${Math.min(100, (gxp / GUILD_GOAL) * 100).toFixed(1)}%"></i></div>
+<div class="qsub">${Math.min(gxp, GUILD_GOAL).toLocaleString()} / ${GUILD_GOAL.toLocaleString()} XP · every member gets the coins</div></div><span class="px qp">${gdone ? 1 : 0}/1</span><span class="qrw">${
+          gdone ? `${qCheck()}<span class="px qok">COMPLETE</span>` : `<span class="px">+${QC.guild}</span> ${COIN}`
+        }</span></div></div>`
+      : `<div class="box qbox"><h2 class="px">🛡 GUILD QUEST</h2><div class="sub" style="margin:0">Join a guild on the Guilds tab to take on a weekly guild quest (+${QC.guild} coins for every member).</div></div>`;
+    const streak = `<div class="box qbox"><h2 class="px">📅 LOGIN STREAK</h2><div class="qls"><span class="px qlsn">${ls}</span><div class="sub" style="margin:0">day${ls === 1 ? "" : "s"} in a row (weekends don’t break it) · best ${Math.max(q.ls.b || 0, ls)} · ${q.ls.n || 0} day${q.ls.n === 1 ? "" : "s"} in all</div></div></div>`;
+    el.innerHTML = qWhoHtml() + qCoinBox(pid, '<br><button class="ghost px tiny" data-gotab="shop" style="margin-top:6px">🛒 SHOP</button>') + `<div class="qcols"><div>${daily}${guild}</div><div>${streak}</div></div>`;
+  }
+
+  /* ---- the Shop tab ---- */
+  let shopCat = "all",
+    shopSure = "",
+    shopSureT = 0;
+  /** A small picture of the item on this character (or in their office). */
+  function shopPreview(p, i) {
+    if (i.k === "look") {
+      const look = Object.assign({}, lookOf(p), { [i.slot]: i.v });
+      return `<div class="shch" style="background:${avBg(p)}">${chHtml(Object.assign({}, p, { look }))}</div>`;
+    }
+    const o = Object.assign(officeOf(p), { [OF_EQUIP[i.slot]]: i.v });
+    if (i.slot === "deski" && o.desk === "none") o.desk = "wood";
+    const z = SHOP_ZOOM[i.slot] || [1, "50% 50%"];
+    return `<div class="shz" style="--sz:${z[0]};--so:${z[1]}">${officeScene(Object.assign({}, p, { office: o }), 0, 0, true)}</div>`;
+  }
+  const shopEquipped = (p, i) => (i.k === "look" ? lookOf(p)[i.slot] === i.v : OF_SLOTS.some(([k, , cat]) => OF_CODE.get(cat) === i.slot && officeOf(p)[k] === i.v));
+  function shopCard(p, i) {
+    const q = qsOf(p.id),
+      own = ownsItem(p.id, i),
+      price = shopPrice(i),
+      eq = own && shopEquipped(p, i),
+      sure = shopSure === i.id && Date.now() < shopSureT,
+      btn = own
+        ? eq
+          ? `<button class="ghost px tiny" disabled>✓ EQUIPPED</button>`
+          : `<button class="px tiny" data-shequip="${i.id}">EQUIP</button>`
+        : i.paid
+          ? `<button class="px tiny" data-shbuy="${i.id}"${SHOP_PAID ? "" : " disabled"}>${esc(i.paid.label)}</button>`
+          : q.c >= price
+            ? `<button class="px tiny${sure ? " sure" : ""}" data-shbuy="${i.id}">${sure ? "TAP TO CONFIRM" : `BUY ${price.toLocaleString()}`}</button>`
+            : `<button class="ghost px tiny" disabled>NEED ${(price - q.c).toLocaleString()} MORE</button>`;
+    return `<div class="shc r-${i.r}${own ? " own" : ""}" data-shitem="${i.id}"><div class="shpv">${shopPreview(p, i)}</div><div class="shinfo"><div class="px shn">${esc(shopName(i))}</div><div class="px shr">${SHOP_RAR[i.r]}</div><div class="shpr">${
+      own ? `<span class="px shown">${qCheck()} OWNED</span>` : i.paid ? `<span class="px">${esc(i.paid.label)}</span>` : `<span class="px">${price.toLocaleString()}</span> ${COIN}`
+    }</div>${btn}</div></div>`;
+  }
+  function renderShop() {
+    const el = $("#shop");
+    if (!el) return;
+    const pid = questPid(),
+      p = plOf(pid);
+    if (!pid || !p) return void (el.innerHTML = qWhoHtml() + qNobodyHtml());
+    const items = SHOP.filter((i) => (!i.paid || SHOP_PAID) && (shopCat === "all" || (shopCat === "owned" ? ownsItem(pid, i) : i.cat === shopCat))),
+      nOwn = SHOP.filter((i) => ownsItem(pid, i)).length;
+    el.innerHTML =
+      qWhoHtml() +
+      qCoinBox(pid, `<br>${nOwn} of ${SHOP.length} items unlocked`) +
+      `<div class="box"><h2 class="px">🛒 SHOP</h2><div class="sub" style="margin:0 0 8px">Earn coins with daily and guild quests (Quests tab). What you unlock shows up in your profile’s ✎ EDIT, under AVATAR and OFFICE.</div>
+<div class="pick">${SHOP_CATS.map(([k, n]) => `<span class="chip${shopCat === k ? " on" : ""}" data-shcat="${k}">${n}</span>`).join("")}</div>
+<div class="shgrid">${items.length ? items.map((i) => shopCard(p, i)).join("") : '<div class="sub">Nothing here yet.</div>'}</div></div>`;
+  }
+  function shopBuy(id) {
+    const pid = questPid(),
+      i = SHOP_BY[id];
+    if (!pid || !i || ownsItem(pid, i)) return;
+    if (i.paid) return toast(SHOP_PAID ? "Purchases open in the Android app." : "Coming soon.");
+    const q = qsOf(pid),
+      price = shopPrice(i);
+    if (q.c < price) return toast(`You need ${(price - q.c).toLocaleString()} more coins.`);
+    if (!(shopSure === id && Date.now() < shopSureT)) {
+      shopSure = id;
+      shopSureT = Date.now() + 3000;
+      renderShop();
+      setTimeout(() => shopSure === id && Date.now() >= shopSureT && tab === "shop" && renderShop(), 3100);
+      return;
+    }
+    shopSure = "";
+    q.c -= price;
+    q.s += price;
+    q.own = q.own.concat([id]);
+    qsPut(pid, q);
+    persist();
+    sfx("level");
+    toast(`🎉 UNLOCKED: ${esc(shopName(i))}!<br>Tap EQUIP, or find it in your profile’s ✎ EDIT.`);
+    render();
+  }
+  function shopEquip(id) {
+    const pid = questPid(),
+      p = plOf(pid),
+      i = SHOP_BY[id];
+    if (!p || !i || !ownsItem(pid, i)) return;
+    if (i.k === "look") p.look = Object.assign({}, p.look || {}, { [i.slot]: i.v });
+    else {
+      const o = officeOf(p);
+      o[OF_EQUIP[i.slot]] = i.v;
+      if (i.slot === "deski" && o.desk === "none") o.desk = "wood";
+      p.office = o;
+    }
+    persist();
+    toast(`✓ ${esc(shopName(i))} equipped${i.k === "look" && showMode(p) !== "char" ? "<br>Your avatar shows when your profile is set to AVATAR." : ""}`);
+    render();
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-qme], [data-shcat], [data-shbuy], [data-shequip], [data-gotab], [data-lockitem]");
+    if (!t) return;
+    if (t.dataset.qme) {
+      try {
+        localStorage.setItem(qMeKey(), t.dataset.qme);
+      } catch (x) {}
+      questSoon();
+      return renderTab();
+    }
+    if (t.dataset.shcat) return (shopCat = t.dataset.shcat), renderShop();
+    if (t.dataset.shbuy) return shopBuy(t.dataset.shbuy);
+    if (t.dataset.shequip) return shopEquip(t.dataset.shequip);
+    if (t.dataset.gotab) return setTab(t.dataset.gotab);
+    if (t.dataset.lockitem) {
+      const i = SHOP_BY[t.dataset.lockitem];
+      if (i) toast(`🔒 ${esc(shopName(i))} is in the Shop${i.paid ? "" : ` for ${shopPrice(i).toLocaleString()} coins`}.`);
+    }
+  });
+  /** A locked choice in the profile's AVATAR / OFFICE lists. */
+  const lockChip = (i, label) => `<span class="chip lock" data-lockitem="${i.id}" title="In the Shop: ${shopPrice(i).toLocaleString()} coins">🔒 ${label}</span>`;
 
 
   /* ==== 18b. CHALLENGES (sign-in version) =================================
@@ -10243,7 +10853,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
               .join("")
       }</div></div>
 <div style="text-align:center;margin-top:12px"><button class="px" id="btnChal"${dsel.b && !out && !presRed(dsel.b) ? "" : " disabled"}>⚔ BATTLE</button></div>
-<div class="sub" style="text-align:center;margin:8px 0 0">${rules}</div><div style="text-align:center">${leftHtml(me1)}</div></div>`,
+<div class="sub" style="text-align:center;margin:8px 0 0">${rules}</div></div>`,
     };
   }
   function dArenaHtml(d) {
@@ -10345,10 +10955,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       return;
     }
     const act = dActive(),
-      v = botFight ? botArenaHtml() : act && act.st === "go" ? dArenaHtml(act) : dFormHtml(act);
-    if (v.sig !== dSig) {
-      dSig = v.sig;
-      el.innerHTML = v.html + `<div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${dRecentHtml()}</div>`;
+      v = botFight ? botArenaHtml() : act && act.st === "go" ? dArenaHtml(act) : dFormHtml(act),
+      side = dSideHtml(myPid()); // zi: battles left, in a box at the side
+    if (v.sig + "|" + side !== dSig) {
+      dSig = v.sig + "|" + side;
+      el.innerHTML = (side ? `<div class="dgrid"><div class="dmain">${v.html}</div>${side}</div>` : v.html) + `<div class="box col"><h2 class="px">📜 RECENT BATTLES</h2>${dRecentHtml()}</div>`;
     }
     dCounts();
     if (botFight) botAnimate();
@@ -10814,6 +11425,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       alive = tAlive();
     g.day++;
     if (g.day > g.limit) g.timeUp = true;
+    if (g.day === 5) questGame("trail", ACC ? myPid() : questPid()); // zi: today's game quest
     const eat = Math.ceil(TRAIL_RATIONS[g.ration][1] * alive.length),
       hungry = g.snacks < eat,
       decaf = g.coffee < alive.length;
@@ -11751,6 +12363,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   function dashRecord(sc) {
     const d = dash,
       p = state.players.find((x) => x.id === d.pid);
+    questGame("dash", d.pid); // zi: today's game quest
     if (!p || sc <= 0) return;
     if (scV2()) {
       const r = scSave("dash", p.id, d.diff, sc);
@@ -12434,6 +13047,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   /** Put the score on the team leaderboard if it beats this player's best. */
   function flapRecord(sc) {
     const p = state.players.find((x) => x.id === flap.pid);
+    questGame("flap", flap.pid); // zi: today's game quest
     if (!p || sc <= 0) return;
     if (scV2()) {
       const r = scSave("flap", p.id, flap.diff, sc);
@@ -13058,6 +13672,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     kwStop();
     const st = kwStats();
     kw.res = { st, saved: kwRecord(st) };
+    questGame("kw", kw.pid); // zi: today's game quest
     sfx("level");
     kwDraw();
   }
