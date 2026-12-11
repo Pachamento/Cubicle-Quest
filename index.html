@@ -589,6 +589,9 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .chip.lock { opacity: .42; filter: grayscale(1); cursor: help }
 /* zj: nameplates from the Shop */
 .ofn.pl-brass { background: linear-gradient(#f0b27a, #c07a3e 45%, #7e4620); color: #2b1407; border-color: #4a2610; box-shadow: 0 0 .8cqw rgba(240, 160, 90, .45), 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn.pl-ocean { background: linear-gradient(#9fe2f7, #2a8fd0 55%, #13467a); color: #f2fbff; border-color: #0d2f52; text-shadow: 0 .3cqw 0 #0d2f52 }
+.ofn.pl-galaxy { background: radial-gradient(circle at 22% 30%, #fff 0 .35cqw, transparent .55cqw), radial-gradient(circle at 78% 62%, #fff 0 .3cqw, transparent .5cqw), radial-gradient(circle at 60% 25%, #ffd6f5 0 .25cqw, transparent .45cqw), linear-gradient(135deg, #1b1240, #4b2a8a 50%, #0f2a5a); color: #f4e9ff; border-color: #a78bfa; box-shadow: 0 0 1.4cqw rgba(167, 139, 250, .6), 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn.pl-holo { background: linear-gradient(120deg, #ffd6f5, #d6f0ff, #e2ffd6, #fff3c4, #ffd6f5); background-size: 300% 100%; animation: plshift 4s linear infinite; color: #3a2a5a; border-color: #b8bfd0; box-shadow: 0 0 1.4cqw rgba(214, 240, 255, .9), 0 .8cqw 0 rgba(0,0,0,.3) }
 .ofn.pl-wood { background: linear-gradient(#c38d55, #8a5a2e); color: #fff4e0; border-color: #5a3a1c }
 .ofn.pl-silver { background: linear-gradient(#f4f6f9, #a9b0ba); color: #23272e; border-color: #5d636b }
 .ofn.pl-marble { background: linear-gradient(135deg, #faf8f3 0%, #e2ddd2 35%, #faf8f3 55%, #d6d0c3 100%); color: #3a3328; border-color: #8c8577 }
@@ -600,7 +603,7 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .ofn.pl-lava { background: linear-gradient(#ffb04a, #e2531f 45%, #6b1407); color: #fff3d6; text-shadow: 0 .3cqw 0 #3a0a02; border-color: #2b0a04; animation: plglow 2.4s ease-in-out infinite }
 @keyframes plshift { to { background-position: 300% 0 } }
 @keyframes plglow { 0%, 100% { box-shadow: 0 0 .8cqw rgba(255, 120, 40, .5), 0 .8cqw 0 rgba(0,0,0,.3) } 50% { box-shadow: 0 0 2.4cqw rgba(255, 120, 40, .95), 0 .8cqw 0 rgba(0,0,0,.3) } }
-@media (prefers-reduced-motion: reduce) { .ofn.pl-rainbow, .ofn.pl-lava { animation: none } }
+@media (prefers-reduced-motion: reduce) { .ofn.pl-rainbow, .ofn.pl-lava, .ofn.pl-holo { animation: none } }
 .shplq .ofd { display: none }
 /* zj: Settings */
 .bsum { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 8px 0 4px }
@@ -898,7 +901,7 @@ body.locked { overflow: hidden }
 .plsw { display: inline-block; width: 18px; height: 11px; border: 2px solid #000; border-radius: 2px; vertical-align: -1px; margin-right: 5px; background: linear-gradient(#f3d27a, #c99a2e) }
 .plsw.pl-wood { background: linear-gradient(#c38d55, #8a5a2e) } .plsw.pl-brass { background: linear-gradient(#f0b27a, #7e4620) } .plsw.pl-silver { background: linear-gradient(#f4f6f9, #a9b0ba) }
 .plsw.pl-gold { background: linear-gradient(#fff6c2, #c99212) } .plsw.pl-marble { background: linear-gradient(135deg, #faf8f3, #d6d0c3) } .plsw.pl-neon { background: #140f24; border-color: #5ad1e6 }
-.plsw.pl-royal { background: linear-gradient(#7a3fb3, #3f1a66) } .plsw.pl-diamond { background: linear-gradient(135deg, #f2fdff, #8fd8f5) } .plsw.pl-rainbow { background: linear-gradient(90deg, #e5484d, #f5c518, #3d9a4f, #3e8bff, #8e44ad) } .plsw.pl-lava { background: linear-gradient(#ffb04a, #6b1407) }
+.plsw.pl-royal { background: linear-gradient(#7a3fb3, #3f1a66) } .plsw.pl-diamond { background: linear-gradient(135deg, #f2fdff, #8fd8f5) } .plsw.pl-rainbow { background: linear-gradient(90deg, #e5484d, #f5c518, #3d9a4f, #3e8bff, #8e44ad) } .plsw.pl-lava { background: linear-gradient(#ffb04a, #6b1407) } .plsw.pl-ocean { background: linear-gradient(#9fe2f7, #13467a) } .plsw.pl-galaxy { background: linear-gradient(135deg, #1b1240, #4b2a8a, #0f2a5a) } .plsw.pl-holo { background: linear-gradient(120deg, #ffd6f5, #d6f0ff, #e2ffd6, #fff3c4) }
 .ofn b { display: block; font-size: max(9px, 3.3cqw); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: normal }
 .ofn span { display: block; font-size: max(10px, 3.2cqw); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .ofd { position: absolute; top: 2%; right: 2%; z-index: 3; margin: 0 !important; transform: scale(.6); transform-origin: top right }
@@ -1386,7 +1389,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zl";
+  const APP_VERSION = "2026-12-11 zm";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -2363,6 +2366,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
       jester:  { n: 'Jester hat', px: { [-2]: '..y..........y..', [-1]: '..kk........kk..', 0: '...kXk....kxk...', 1: '....kXXkkxxk....', 2: '...kXXXXxxxxk...', 3: '...kkkkkkkkkk...' } },
       horns:   { n: 'Dragon horns', px: { [-1]: '..k..........k..', 0: '..kLk......kLk..', 1: '...kXk....kXk...', 2: '....kXk..kXk....' } },
       flamecrown: { n: 'Flame crown', px: { [-2]: '....r..rr..r....', [-1]: '...ryr.yy.ryr...', 0: '...kyykyykyyk...', 1: '...kXXXXXXXXk...', 2: '...kkkkkkkkkk...' } },
+      frog:    { n: 'Frog hat', px: { [-2]: '....kk....kk....', [-1]: '...kwkk..kkwk...', 0: '...kXXkkkkXXk...', 1: '..kXLXXXXXXXXk..', 2: '..kXXXXXXXXXXk..', 3: '..kkxxxxxxxxkk..' } }, // zm: Shop
+      mushroom:{ n: 'Mushroom cap', px: { [-1]: '.....kkkkkk.....', 0: '...kkXwXXwXkk...', 1: '..kXXXXXXXXwXk..', 2: '.kXwXXXwXXXXXXk.', 3: '.kkkkkkkkkkkkkk.' } }, // zm: Shop
+      goldtop: { n: 'Golden top hat', px: { [-2]: '.....kkkkkk.....', [-1]: '.....kywyyk.....', 0: '.....kywyyk.....', 1: '.....kddddk.....', 2: '..kkkyyyyyykkk..', 3: '..kkkkkkkkkkkk..' } }, // zm: Shop
     } },
     { key: 'accessory', label: 'ACCESSORY', opts: {
       none:     { n: 'None', px: {} },
@@ -2388,6 +2394,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
       wings:    { n: 'Wings', back: true, px: { 9: sym24('kk'), 10: sym24('kLLk'), 11: sym24('kLXXk'), 12: sym24('.kLXXk'), 13: sym24('..kLXk'), 14: sym24('..kLXk'), 15: sym24('...kXk'), 16: sym24('....kk') } },
       jetpack:  { n: 'Jetpack', back: true, px: { 11: sym24('..kk'), 12: sym24('.kXXk'), 13: sym24('.kXLk'), 14: sym24('.kXXk'), 15: sym24('.kXXk'), 16: sym24('.kddk'), 17: sym24('..ry'), 18: sym24('..yr'), 19: sym24('...r') } },
       goldchain: { n: 'Gold chain', px: { 12: '....y......y....', 13: '.....y....y.....', 14: '......yyyy......', 15: '......kXXk......', 16: '.......kk.......' } },
+      parrot:   { n: 'Shoulder parrot', px: { 8: '.............kk.', 9: '............krrk', 10: '...........ykrwk', 11: '............krrk', 12: '............kggk', 13: '.............kk.' } }, // zm: Shop
+      diamonds: { n: 'Diamond necklace', px: { 12: '....w......w....', 13: '.....w....w.....', 14: '......wccw......', 15: '.......cc.......' } }, // zm: Shop
     } },
     { key: 'held', label: 'HELD ITEM (LEFT HAND)', grp: 'L', opts: {
       none:      { n: 'None', px: {} },
@@ -2418,6 +2426,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
       orb:       { n: 'Crystal orb', px: { 11: lh('.kkkk'), 12: lh('kXLXXk'), 13: lh('kLXXXk'), 14: lh('kXXXXk'), 15: lh('.kkkk'), 16: lh('.kddk'), 17: lh('kddddk') } },
       extinguisher: { n: 'Fire extinguisher', px: { 9: lh('..kkk'), 10: lh('..kdk.k'), 11: lh('.krrrkk'), 12: lh('.krrrk'), 13: lh('.krwrk'), 14: lh('.krwrk'), 15: lh('.krrrk'), 16: lh('.krrrk'), 17: lh('.kkkkk') } },
       guitar:    { n: 'Guitar', px: { 2: lh('..kk'), 3: lh('..kk'), 4: lh('...n'), 5: lh('...n'), 6: lh('...n'), 7: lh('...n'), 8: lh('...n'), 9: lh('...n'), 10: lh('.kXXXk'), 11: lh('kXXnXXk'), 12: lh('kXXkXXk'), 13: lh('kXXnXXk'), 14: lh('.kXXXk'), 15: lh('kXXXXXk'), 16: lh('kXXXXXk'), 17: lh('.kkkkk') } },
+      duck:      { n: 'Rubber duck', px: { 12: lh('.kkk'), 13: lh('rkyyk'), 14: lh('.kyykkk'), 15: lh('.kyyyyk'), 16: lh('..kkkk') } }, // zm: Shop
+      mic:       { n: 'Golden mic', px: { 10: lh('..kkk'), 11: lh('.kdwdk'), 12: lh('.kdddk'), 13: lh('..kyk'), 14: lh('...yk'), 15: lh('....y') } }, // zm: Shop
+      staff:     { n: 'Wizard staff', px: { 3: lh('...k'), 4: lh('..kck'), 5: lh('.kcwck'), 6: lh('..kck'), 7: lh('...kn'), 8: lh('....n'), 9: lh('....n'), 10: lh('....n'), 11: lh('....n'), 12: lh('....n'), 13: lh('....n'), 14: lh('....n'), 15: lh('....n'), 16: lh('....n'), 17: lh('....n') } }, // zm: Shop
+      bolt:      { n: 'Lightning bolt', px: { 6: lh('....kk'), 7: lh('...kyk'), 8: lh('..kyk'), 9: lh('.kyyyk'), 10: lh('..kyk'), 11: lh('.kyk'), 12: lh('.kk') } }, // zm: Shop
     } },
   ];
   const CHAR_PART = {}; CHAR_PARTS.forEach((part) => (CHAR_PART[part.key] = part));
@@ -9240,7 +9252,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     turf: { n: "Astroturf", c: "#3f9a4a", d: "#52b05c", pat: "speck" },
     marble: { n: "Marble", c: "#e9e6df", d: "#c9c3b6", pat: "marble" }, // zi: Shop
   };
-  const OF_VIEW = { city: "City", night: "City at night", rain: "Rainy day", sunset: "Sunset", beach: "Beach", forest: "Forest", mountains: "Mountains", snow: "Snowy day", sea: "Under the sea", space: "Space", aurora: "Northern lights", blinds: "Blinds down", none: "No window" }; // aurora: zi Shop
+  const OF_VIEW = { city: "City", night: "City at night", rain: "Rainy day", sunset: "Sunset", beach: "Beach", forest: "Forest", mountains: "Mountains", snow: "Snowy day", sea: "Under the sea", space: "Space", aurora: "Northern lights", fireworks: "Fireworks", blinds: "Blinds down", none: "No window" }; // aurora: zi Shop
 
   function ofWall(w) {
     let s = OR(0, 0, 64, 42, w.c) + OR(0, 0, 64, 2, w.t);
@@ -9319,6 +9331,15 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       s += OR(X, Y + 10, W, 7, "#4f9a5a") + OR(X, Y + 13, W, 4, "#3f8a4c");
       [[2, 9], [5, 10], [15, 9], [18, 10]].forEach(([a, b]) => (s += OR(X + a, Y + b, 1, 3, "#2f6e3c") + OR(X + a - 1, Y + b + 1, 3, 1, "#2f6e3c")));
     }
+    if (v === "fireworks") { // zm: Shop
+      s += OR(X, Y, W, H, "#141a3a") + OR(X, Y + 13, W, 4, "#232b52");
+      [[0, 11, 3], [3, 9, 4], [7, 12, 3], [10, 8, 4], [14, 11, 3], [17, 10, 4]].forEach(([bx, bt, bw]) => (s += OR(X + bx, Y + bt, bw, H - bt, "#2c3357")));
+      [[5, 4, "#ff6fa8"], [14, 3, "#ffd86b"], [10, 6, "#5ad1e6"]].forEach(([cx, cy, c]) => {
+        s += OR(X + cx, Y + cy, 1, 1, "#ffffff");
+        [[0, -2], [0, 2], [-2, 0], [2, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => (s += OR(X + cx + a, Y + cy + b, 1, 1, c)));
+        [[0, -3], [0, 3], [-3, 0], [3, 0]].forEach(([a, b]) => (s += OR(X + cx + a, Y + cy + b, 1, 1, c, 0.6)));
+      });
+    }
     if (v === "snow") {
       s += OR(X, Y, W, H, "#cfdbe8") + OR(X, Y + 12, W, 5, "#ffffff");
       [[2, 6], [8, 4], [15, 7]].forEach(([tx, tt]) => (s += OP(X + tx, Y + tt, ["..w..", "..g..", ".wgg.", ".ggg.", "wgggw", "ggggg", "..n.."], { w: "#ffffff", g: "#2f6e3c", n: "#6b4a2b" })));
@@ -9395,6 +9416,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     safe: ["Safe", (x) => OR(x + 1, 48, 10, 14, "#3a3f4a") + OR(x + 2, 49, 8, 12, "#4b5160") + OP(x + 4, 52, [".yy.", "yyyy", "yyyy", ".yy."], { y: "#c9a227" }) + OR(x + 8, 54, 1, 3, "#9aa0a6")],
     golf: ["Golf bag", (x) => OR(x + 3, 40, 6, 22, "#2c6fbb") + OR(x + 3, 40, 6, 2, "#1f4f8a") + OR(x + 8, 44, 2, 10, "#e6b422") + OR(x + 3, 34, 1, 6, "#9aa0a6") + OR(x + 5, 33, 1, 7, "#9aa0a6") + OR(x + 7, 35, 1, 5, "#9aa0a6") + OR(x + 2, 33, 2, 2, "#d8dde3") + OR(x + 5, 32, 2, 1, "#d8dde3") + OR(x + 7, 34, 2, 1, "#2b2b33")],
     tree: ["Holiday tree", (x) => OP(x, 45, [".....y......", "....yyy.....", ".....g......", "....ggg.....", "...gggrg....", "..ggggggg...", "...gbggg....", "..gggggyg...", ".ggrgggggg..", "..ggggggb...", ".ggggyggggg.", "gggggggrgggg", ".....nn.....", ".....nn....."], { y: "#ffd23f", g: "#2f7a3e", r: "#e5484d", b: "#3e8bff", n: "#6b4a2b" }) + OR(x + 3, 59, 6, 3, "#c0392b")],
+    arcade: ["Arcade cabinet", (x) => OR(x + 1, 38, 10, 24, "#3a1f6b") + OR(x + 1, 38, 10, 2, "#e5484d") + OR(x + 2, 41, 8, 6, "#1b1b2f") + OR(x + 3, 42, 6, 4, "#5ad1e6") + OR(x + 4, 43, 2, 1, "#ffffff") + OR(x, 48, 12, 3, "#2b2b33") + OR(x + 3, 46, 1, 2, "#222") + OR(x + 2, 46, 3, 1, "#e5484d") + OR(x + 7, 49, 1, 1, "#f5c518") + OR(x + 9, 49, 1, 1, "#3e8bff") + OR(x + 1, 51, 1, 10, "#a855f7") + OR(x + 10, 51, 1, 10, "#a855f7") + OR(x + 5, 54, 2, 3, "#f5c518")], // zm: Shop
+    palm: ["Potted palm", (x) => OP(x, 38, ["..gg...gg...", ".ggggggggg..", "gg..ggg..gg.", "g....g....g."], { g: "#3d9a4f" }) + OR(x + 5, 40, 2, 14, "#8a5a2e") + OR(x + 5, 43, 2, 1, "#6b4321") + OR(x + 5, 47, 2, 1, "#6b4321") + OR(x + 2, 54, 8, 2, "#c0571f") + OR(x + 3, 56, 6, 5, "#a8582f")], // zm: Shop
   };
   const OF_CHAIR = {
     office: ["Office chair", () => OR(24, 18, 16, 20, "#2b2d36") + OR(25, 16, 14, 2, "#2b2d36") + [20, 23, 26, 29, 32].map((y) => OR(25, y, 14, 1, "#3a3d48")).join("") + OR(21, 33, 3, 2, "#2b2d36") + OR(40, 33, 3, 2, "#2b2d36")],
@@ -9445,6 +9468,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     goldstapler: ["Golden stapler", (x, t) => OR(x + 1, t - 5, 8, 2, "#e6b422") + OR(x + 2, t - 5, 5, 1, "#ffe27a") + OR(x + 7, t - 4, 1, 2, "#b8860b") + OR(x + 1, t - 2, 9, 2, "#b8860b")], // zi: Shop
     console: ["Retro console", (x, t) => OR(x + 4, t - 6, 4, 2, "#2b2b33") + OR(x + 5, t - 5, 1, 1, "#e5484d") + OR(x + 3, t - 4, 1, 1, "#2b2b33") + OR(x + 1, t - 3, 8, 3, "#c9ced6") + OR(x + 1, t - 3, 8, 1, "#e4e7eb") + OR(x + 2, t - 2, 3, 1, "#2b2b33") + OR(x + 6, t - 2, 1, 1, "#e5484d") + OR(x + 7, t - 2, 1, 1, "#3e8bff")], // zi: Shop
     hourglass: ["Hourglass", (x, t) => OP(x + 3, t - 7, ["nnnnn", ".c.c.", ".ccc.", "..y..", ".cyc.", "cyyyc", "nnnnn"], { n: "#6b4a2b", c: "#cfeeff", y: "#e6b422" })],
+    luckycat: ["Lucky cat", (x, t) => OP(x + 2, t - 9, ["......y", ".w..w.y", "wwwwwwy", "wkwwkw.", "wwrrww.", "yyyyyy.", "wwwwww.", "wwwwww.", "kkkkkk."], { w: "#fafafa", y: "#e6b422", k: "#222", r: "#e5484d" })], // zm: Shop
   };
   /** A soft shadow under a pet so it stands out on any floor. */
   const ofShadow = (x, y, w) => OR(x, y, w, 1, "#000", 0.28);
@@ -9462,6 +9486,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     penguin: ["Penguin", () => ofShadow(47, 61, 8) + OP(48, 52, ["..kkk..", ".kkkkk.", ".kwkwk.", "..kyk..", ".kwwwk.", "kkwwwkk", ".kwwwk.", ".kwwwk.", "..y.y.."], { k: "#1f2430", w: "#f4f4f4", y: "#ffb020" })], // zi: Shop
     owl: ["Owl", () => OR(50, 50, 1, 11, "#6b4a2b") + OR(46, 49, 9, 1, "#6b4a2b") + OR(47, 61, 7, 1, "#6b4a2b") + OP(48, 42, ["n...n", "nnnnn", "wkywk", "nnnnn", "nWWWn", ".nWn.", "..n.."], { n: "#8a5a2e", W: "#d9b38c", w: "#f4f4f4", k: "#222", y: "#ffb020" })], // zi: Shop
     dragon: ["Baby dragon", () => ofShadow(44, 61, 13) + OP(44, 50, ["....pp.......", "...pppp......", "...pkpp.rr...", "..pppppp.ry..", "gg.pppppp....", "ggg.ppppp....", ".gppppppppp..", "..ppppppppppp", "..p.p...p.p.."], { p: "#8e44ad", g: "#c39bd3", k: "#ffd23f", r: "#e5484d", y: "#ffb020" })], // zi: Shop
+    corgi: ["Corgi", () => ofShadow(45, 61, 11) + OP(45, 54, ["o.o........", "ooo........", "okoo.......", "owwooooooo.", ".wwwwwooooo", "..wwwwwww..", "..o.o..o.o."], { o: "#e08a3c", w: "#fbf3e6", k: "#222" })], // zm: Shop
+    panda: ["Panda", () => ofShadow(48, 61, 8) + OP(48, 54, [".kk..kk.", ".kwwwwk.", "wwkwwkww", "wwwkkwww", ".wwwwww.", "kkwwwwkk", "kkwwwwkk", ".kk..kk."], { w: "#f6f6f6", k: "#222" })], // zm: Shop
+    unicorn: ["Unicorn", () => ofShadow(45, 61, 11) + OP(45, 53, ["y..........", ".yp........", "wwpr.......", "wkwwg......", "wwwwwwwwww.", "..wwwwwwwwb", "..wwwwwwww.", "..w.w..w.w."], { w: "#fbfbff", k: "#222", y: "#f5c518", p: "#ec6fa8", r: "#e5484d", g: "#3d9a4f", b: "#3e8bff" })], // zm: Shop
     frog: ["Frog", () => ofShadow(47, 61, 8) + OP(47, 55, [".gg..gg.", "gkgggkg.", "gggggggg", "gg.rr.gg", "gggggggg", ".g.gg.g."], { g: "#4caf50", k: "#222", r: "#e5484d" })],
   };
   const OF_RUG = {
@@ -9487,6 +9514,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     royal: ["Royal purple"],
     diamond: ["Diamond"],
     rainbow: ["Rainbow"],
+    ocean: ["Ocean"], // zm: Shop
+    galaxy: ["Galaxy"], // zm: Shop
+    holo: ["Holographic"], // zm: Shop
     lava: ["Molten lava"],
   };
   const OF_SLOTS = [
@@ -9758,7 +9788,34 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["of", "plaque", "diamond", "e", "plaque"],
     ["of", "plaque", "rainbow", "l", "plaque"],
     ["of", "plaque", "lava", "l", "plaque"],
+    // zm: more of everything
+    ["look", "headwear", "frog", "u", "avatar"],
+    ["look", "headwear", "mushroom", "u", "avatar"],
+    ["look", "headwear", "goldtop", "e", "avatar"],
+    ["look", "accessory", "parrot", "r", "avatar"],
+    ["look", "accessory", "diamonds", "e", "avatar"],
+    ["look", "held", "duck", "c", "held"],
+    ["look", "held", "mic", "u", "held"],
+    ["look", "held", "staff", "r", "held"],
+    ["look", "held", "bolt", "e", "held"],
+    ["of", "pet", "corgi", "u", "pets"],
+    ["of", "pet", "panda", "r", "pets"],
+    ["of", "pet", "unicorn", "e", "pets"],
+    ["of", "deski", "luckycat", "u", "office"],
+    ["of", "floori", "palm", "u", "office"],
+    ["of", "floori", "arcade", "e", "office"],
+    ["of", "view", "fireworks", "r", "office"],
+    ["of", "plaque", "ocean", "u", "plaque"],
+    ["of", "plaque", "galaxy", "e", "plaque"],
+    ["of", "plaque", "holo", "l", "plaque"],
+    // zm: moved from the free lists into the Shop (anyone already wearing or using one keeps it: SHOP_KEEP)
+    ["look", "headwear", "crown", "r", "avatar"],
+    ["look", "headwear", "halo", "u", "avatar"],
+    ["look", "accessory", "cape", "u", "avatar"],
+    ["look", "held", "trophy", "u", "held"],
+    ["of", "chair", "throne", "r", "office"],
   ].map(([k, slot, v, r, cat]) => ({ id: k + ":" + slot + ":" + v, k, slot, v, r, cat }));
+  const SHOP_KEEP = ["look:headwear:crown", "look:headwear:halo", "look:accessory:cape", "look:held:trophy", "of:chair:throne"]; // zm: free before
   const SHOP_BY = {};
   SHOP.forEach((i) => (SHOP_BY[i.id] = i));
   // office previews zoom onto the item: [scale, where]
@@ -9924,6 +9981,15 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           q.e += n;
           news.push([pid, what, n, ico, head]);
         };
+      // zm: items that moved into the Shop stay free for whoever already had them on
+      const pl = plOf(pid);
+      if (pl)
+        SHOP_KEEP.forEach((id) => {
+          const i = SHOP_BY[id];
+          if (!i || q.own.indexOf(id) >= 0) return;
+          const on = i.k === "look" ? lookOf(pl)[i.slot] === i.v : officeOf(pl)[OF_EQUIP[i.slot]] === i.v;
+          if (on) q.own.push(id);
+        });
       // zl: the wood nameplate is free now: coins back for anyone who bought it
       const wi = q.own.indexOf("of:plaque:wood");
       if (wi >= 0) q.own.splice(wi, 1), (q.c += 150), (q.s = Math.max(0, q.s - 150)), refunds.push(pid);
