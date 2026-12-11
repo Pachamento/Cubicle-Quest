@@ -1255,7 +1255,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zg";
+  const APP_VERSION = "2026-12-11 zh";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1706,7 +1706,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     ["retro", "RETRO"],
     ["atari", "RETRO 2"], // (id kept: it's what's saved; only the label changed in zg)
     ["modern", "MODERN"],
-    ["msdos", "MS-DOS"],
+    ["msdos", "DOS"], // (id kept: it's what's saved; only the label changed in zh)
     ["scifi", "SCI-FI"],
     ["tavern", "TAVERN"],
   ];
@@ -3336,11 +3336,18 @@ button.dangerbtn { background: #e5484d; color: #fff }
        either order. A refused write re-checks, and switches over by itself.
      - A full download is used instead when: this device has no marker for
        the file (first open, or classic until now), the offline cache has
-       fewer documents than last time (browser cleared it), 7 days passed
-       since the last full one, or an owner rebuilt the file (sync/rules.ep).
+       fewer documents than last time (browser cleared it), 30 days passed
+       since the last full one (zh: was 7), or an owner rebuilt the file (sync/rules.ep).
      - The app never deletes documents in these collections (only items
-       inside them), so changes-only listeners miss nothing; the weekly full
-       download is a safety net. Marker per file and account in localStorage
+       inside them), so changes-only listeners miss nothing; the monthly full
+       download is a safety net.
+     - Resting (zh): a tab that stays hidden for 2 minutes stops these three
+       listeners and, when it's shown again, starts them again from the last
+       change it saw. Changes made meanwhile are downloaded once (not every
+       time they change), and a phone that slept doesn't download everything
+       since the app was opened (Firebase re-runs a listener's original query
+       after a long disconnect). Challenges (duels), scores and online dots
+       keep listening. Not in classic sync (it would download everything). Marker per file and account in localStorage
        xpq_sync_<file>_<uid> = { v, t, n: docs per collection, full, ep }.  */
 
   const FB_SDK = "10.14.1"; // pinned Firebase JS SDK version (compat build)
@@ -3351,7 +3358,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     fbPending = 0; // saves sent but not yet confirmed by the server
   const fbCache = {}; // "data/players" → { id: item }, mirrors the server
   const SYNC_SLACK = 600000, // ask again for anything changed in the 10 minutes before the last change seen
-    SYNC_FULL = 7 * 86400000; // full download at least weekly per device
+    SYNC_FULL = 30 * 86400000; // full download at least monthly per device (zh: was weekly; it's only a safety net)
   let syncStamp = false, // the new rules are live for this file: every write carries u
     syncFull = 0, // when this device last did a full download of this file (its clock)
     syncEp = 0, // the file's rebuild mark (sync/rules.ep) at that full download
@@ -3905,12 +3912,13 @@ button.dangerbtn { background: #e5484d; color: #fff }
    * Listen to the three collections; the first snapshot from each completes the load.
    * since (ms): only documents changed after that (the rest came from the offline cache).
    */
-  function fbListen(since) {
+  function fbListen(since, resume) {
     const seen = new Set();
+    fbUnsub = [];
     FB_GROUPS.forEach((g) => {
       const col = fb.root.collection(g),
         q = since == null ? col : col.where("u", ">", firebase.firestore.Timestamp.fromMillis(since));
-      q.onSnapshot(
+      const stop = q.onSnapshot(
         { includeMetadataChanges: true },
         (snap) => {
           const changes = snap.docChanges();
@@ -3933,7 +3941,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
           }
           if (!seen.has(g)) {
             seen.add(g);
-            if (seen.size === FB_GROUPS.length) fbLoaded();
+            if (resume) changes.length && fbReady && fbApply(); // back from resting: just what changed meanwhile
+            else if (seen.size === FB_GROUPS.length) fbLoaded();
           } else if (changes.length && fbReady) fbApply();
           if (fbReady) fbStatus();
         },
@@ -3944,8 +3953,47 @@ button.dangerbtn { background: #e5484d; color: #fff }
               " · saving in this browser only",
           ),
       );
+      fbUnsub.push(stop);
     });
   }
+  /* zh: RESTING (see LIGHT SYNC). Hidden for FB_REST → stop the three listeners; shown again → start
+     them from the last change seen (minus SYNC_SLACK, as for a changes-only open). */
+  let fbUnsub = [], // stop functions of the three listeners
+    fbResting = false,
+    fbRestT = 0,
+    fbHiddenAt = 0;
+  const FB_REST = () => window.__fbRestMs || 120000;
+  /** The time to listen from after resting: the newest change seen, minus the slack (0 = unknown). */
+  function fbSince() {
+    let top = 0;
+    Object.keys(fbU).forEach((p) => fbU[p] > top && (top = fbU[p]));
+    return top ? top - SYNC_SLACK : 0;
+  }
+  function fbRest() {
+    if (!ACC || !fb || !fbReady || fbResting || !syncStamp || window.__syncMode === "classic" || !fbUnsub.length || !fbSince()) return;
+    fbUnsub.forEach((stop) => stop());
+    fbUnsub = [];
+    fbResting = true;
+    window.__fbResting = true; // (for tests)
+  }
+  function fbWake() {
+    if (!fbResting || !fb) return;
+    fbResting = false;
+    window.__fbResting = false;
+    fbListen(fbSince(), true);
+  }
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(fbRestT);
+    if (document.visibilityState === "hidden") {
+      fbHiddenAt = Date.now();
+      fbRestT = setTimeout(fbRest, FB_REST());
+      return;
+    }
+    // shown again. A phone may have frozen the timer: long enough hidden counts as resting.
+    if (!fbResting && fbHiddenAt && Date.now() - fbHiddenAt >= FB_REST()) fbRest();
+    fbHiddenAt = 0;
+    fbWake();
+  });
   /**
    * Sign in as set in FIREBASE.signIn: 'anonymous' (no login screen),
    * 'google' (a SIGN IN button appears in the status line; needed for an
@@ -4019,7 +4067,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       }
       if (ACC) acSyncStart();
       else fbListen();
-      if (ACC) scListen(); // protected leaderboard scores (their own collection)
+      if (ACC && adminOn) scListen(); // protected leaderboard scores (players: when they open the Leaderboard or a game)
       if (ACC) duelStart();
       srvStart();
       return true;
@@ -4081,15 +4129,18 @@ button.dangerbtn { background: #e5484d; color: #fff }
       .then(() => (srvBusy = null));
     return srvBusy;
   }
+  // zh: Firebase's clock is asked for once per open, then again only after 3 hours or when this
+  // device's clock jumps (changed by hand, or the computer slept): 1 write + 1 read each time
+  const SRV_EVERY = 3 * 3600000;
+  const srvJumped = () => Math.abs(Date.now() - srvNow() - srvDrift) > 20000;
   function srvStart() {
     srvDrift = Date.now() - srvNow();
     srvSync();
     setInterval(() => {
-      const jumped = Math.abs(Date.now() - srvNow() - srvDrift) > 20000;
-      if (srvBase.local || jumped || performance.now() - srvLast > 15 * 60000) srvSync();
+      if (srvBase.local || srvJumped() || performance.now() - srvLast > SRV_EVERY) srvSync();
     }, 30000);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && performance.now() - srvLast > 60000) srvSync();
+      if (document.visibilityState === "visible" && (srvJumped() || performance.now() - srvLast > SRV_EVERY)) srvSync();
     });
   }
 
@@ -5134,6 +5185,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
         if (adminOn) {
           acWatchAdmin();
           presKeyEnsure();
+          scNeed();
         }
         duelStart();
         if (was !== adminOn + "|" + me.pids.join()) {
@@ -8338,6 +8390,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   const SC_DN = { easy: "EASY", normal: "NORMAL", hard: "HARD", insane: "INSANE", vp: "VICE PRESIDENT", mgr: "MIDDLE MANAGER", intern: "INTERN" };
   let scCache = {}, // pid → its scores document
     scLoaded = false,
+    scQueue = [], // scSave calls made before the scores arrived (zh: they load when needed)
     scW = null,
     scTk = {}, // game → the ticket write for the run in progress
     scMoving = false,
@@ -8349,6 +8402,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   // sv2 can't blank the boards; the next admin app puts sv2 back)
   const scOn = (s) => ACC && !!(s && s.settings && (s.settings.sv2 || (scLoaded && Object.keys(scCache).length)));
   const scV2 = () => scOn(state);
+  /** The scores are still on their way (zh: they load when the Leaderboard or a game opens). */
+  const scWaiting = () => ACC && scV2() && !scLoaded;
   const scKey = (g, d) => SCG[g].pre + "_" + d;
   const scParse = (k) => {
     const i = String(k).indexOf("_"),
@@ -8408,7 +8463,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const ae = document.activeElement;
     if (adminOn && $("#smod").classList.contains("open") && openDet.has("s:lb") && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) drawSettings();
   }
-  /** Listen to the scores documents (started with the other listeners). */
+  /**
+   * Listen to the scores documents. zh: admins start at once (moving, recovery); players
+   * only when they open the Leaderboard tab or a game (scNeed), so a quick visit to log XP
+   * doesn't download every character's scores.
+   */
+  const scNeed = () => scListen();
   function scListen() {
     if (!ACC || scW || !fb) return;
     scW = fb.root.collection("scores").onSnapshot(
@@ -8424,6 +8484,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
         if (!state || !fbReady) return;
         scFill(state);
         scRefresh();
+        if ($("#gmod").classList.contains("open")) gamesOpen(); // the games menu's "Team best" lines
+        scQueue.splice(0).forEach((a) => {
+          // runs that ended before the scores arrived (zh: they load when needed)
+          const r = scSave.apply(null, a);
+          if (r === "first" || r === "best") setTimeout(() => toast(`🏆 New best saved: ${a[3].toLocaleString()}!`), 600);
+        });
         scMove();
         scAfter();
       },
@@ -8490,9 +8556,18 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     if ($("#smod").classList.contains("open")) drawSettings(); // its Leaderboard section appears now
     toast(`🏆 LEADERBOARD PROTECTED<br>Scores are now checked when they're saved.${held ? `<br>${held} score${held === 1 ? " is" : "s are"} above the ceiling and waiting for you: Admin settings → Leaderboard.` : ""}`);
   }
-  /** A run is starting: stamp its ticket with Firebase's clock. */
+  /**
+   * A run is starting: stamp its ticket with Firebase's clock. zh: if this character's
+   * last ticket for the same game and difficulty is still unused (the last runs weren't new
+   * bests), the run uses that one instead of writing a new one: no write, and no update for
+   * every teammate's device to download. (An older ticket only means more time has passed,
+   * which the rules' timing check always allows.)
+   */
   function scTicket(g, pid, d) {
     if (!scV2() || !pid || !fb || !(adminOn || me.pids.indexOf(pid) >= 0)) return;
+    scNeed();
+    const old = scLoaded && (scCache[pid] || {})[SCG[g].tk];
+    if (old && old.d === d && tsMs(old.t0) > 0) return void (scTk[g] = null);
     const FV = firebase.firestore.FieldValue;
     scTk[g] = fb.root
       .collection("scores")
@@ -8507,6 +8582,12 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
    */
   function scSave(g, pid, d, sc, x) {
     sc = Math.round(sc);
+    if (!scLoaded) {
+      // the scores haven't arrived yet (they load when a game opens): decide once they're here
+      scNeed();
+      if (scQueue.length < 20) scQueue.push([g, pid, d, sc, x]);
+      return "low";
+    }
     const k = scKey(g, d),
       cur = (scCache[pid] || {})[k] || {};
     if (!(sc > 0) || sc > SCG[g].max || sc <= (cur.s || 0)) return "low";
@@ -10695,6 +10776,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 
   /* ---------- open / close ---------- */
   function trailOpen() {
+    if (ACC) scNeed(); // its leaderboard (zh: scores load when needed)
     trail = { screen: "title" };
     $("#trail").hidden = false;
     document.body.style.overflow = "hidden";
@@ -11500,6 +11582,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 
   /* ---------- open / close ---------- */
   function dashOpen() {
+    if (ACC) scNeed(); // its leaderboard and the best to beat (zh: scores load when needed)
     let pid = null,
       diff = "normal";
     try {
@@ -11701,7 +11784,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
             return `<div class="lbrow${d.lbNew === e.pid + e.diff ? " new" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${esc(p ? p.name : e.name)}</span><span class="tdim lbdate">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="px lbscore">${e.score}</span></div>`;
           })
           .join("")
-      : '<p class="tdim">No scores yet on this difficulty. Be the first!</p>';
+      : scWaiting() ? '<p class="tdim">Loading the leaderboard…</p>' : '<p class="tdim">No scores yet on this difficulty. Be the first!</p>';
     $("#dashLb").innerHTML = `<div class="row2" style="margin:14px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD</span><div class="pick">${tabs}</div></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best run per difficulty. Shared with the whole team.</p>`;
   }
 
@@ -12179,6 +12262,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 
   /* ---------- open / close ---------- */
   function flapOpen() {
+    if (ACC) scNeed(); // its leaderboard and the best to beat (zh: scores load when needed)
     const who = pickable();
     if (!who.length) return toast(ACC ? "You need a character to play" : "Add a player first");
     let pid = null;
@@ -12380,7 +12464,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
             return `<div class="lbrow${flap && flap.lbNew === e.pid ? " new" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${esc(p ? p.name : e.name)}</span><span class="tdim lbdate">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="px lbscore">${e.score}</span></div>`;
           })
           .join("")
-      : '<p class="tdim">No scores yet. Be the first!</p>';
+      : scWaiting() ? '<p class="tdim">Loading the leaderboard…</p>' : '<p class="tdim">No scores yet. Be the first!</p>';
     $("#flapLb").innerHTML = `<div class="row2" style="margin:14px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD · ${FLAP_DIFF[d].n}</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best run at this difficulty. Shared with the whole team. Every game’s board is on the LEADERBOARD tab.</p>`;
   }
 
@@ -12853,6 +12937,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
 
   /* ---------- open / close ---------- */
   function kwOpen() {
+    if (ACC) scNeed(); // its leaderboard and the best to beat (zh: scores load when needed)
     const who = pickable();
     if (!who.length) return toast(ACC ? "You need a character to play" : "Add a player first");
     let pid = lbGet("xpq_kw_pid", ""),
@@ -13105,7 +13190,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
             return `<div class="lbrow${kw && kw.lbNew === e.pid ? " new" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${esc(p ? p.name : e.name)}<span class="lbteam">${e.wpm} WPM · ${e.acc}% · ${kwTime((e.secs || 0) * 1000)}</span></span><span class="tdim lbdate">${new Date(e.ts).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span class="px lbscore">${e.score}</span></div>`;
           })
           .join("")
-      : '<p class="tdim">No scores yet. Be the first!</p>';
+      : scWaiting() ? '<p class="tdim">Loading the leaderboard…</p>' : '<p class="tdim">No scores yet. Be the first!</p>';
     $("#kwLb").innerHTML = `<div class="row2" style="margin:18px 0 6px"><span class="px" style="color:var(--gold);font-size:12px">🏆 TEAM LEADERBOARD · ${KW_DIFF[d].n}</span></div>${list}<p class="tdim" style="font-size:.85em">Each player’s best round at this difficulty. Shared with the whole team. Every game’s board is on the LEADERBOARD tab.</p>`;
   }
 
@@ -13269,6 +13354,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       .join("");
   }
   function renderLB() {
+    if (ACC) scNeed();
     let h = "";
     GAMES.filter((g) => g.k !== "trail")
       .concat(GAMES.filter((g) => g.k === "trail"))
@@ -13279,7 +13365,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       const chips = [["all", "ALL"]].concat(LB_FILTERS[g.k]()).map(([k, n]) => `<span class="chip${f === k ? " on" : ""}" data-lbg="${g.k}" data-lbd="${k}">${n}</span>`).join("");
       h += `<div class="box col${lbCol.has(g.k) ? " cl" : ""}" data-lbk="${g.k}"><h2 class="px">${g.e} ${g.n}</h2>
 <div class="pick lbf">${chips}</div>
-<div>${rows.length ? rows.map((r, i) => lbRowHtml(r, i, g.k, f === "all")).join("") : `<p class="sub" style="margin:4px 0">${all.length ? "No scores for this filter yet." : "No scores yet. Be the first!"}</p>`}</div>${lbWaitHtml(g.k)}</div>`;
+<div>${rows.length ? rows.map((r, i) => lbRowHtml(r, i, g.k, f === "all")).join("") : `<p class="sub" style="margin:4px 0">${all.length ? "No scores for this filter yet." : scWaiting() ? "Loading…" : "No scores yet. Be the first!"}</p>`}</div>${lbWaitHtml(g.k)}</div>`;
     });
     $("#lbs").innerHTML = h;
   }
@@ -13302,13 +13388,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   /* ---- Games menu (gamepad button, top right) ---- */
   function gameBest(k) {
     const r = lbRows(k)[0];
-    if (!r) return "No scores yet";
+    if (!r) return scWaiting() ? "Loading the team best…" : "No scores yet";
     const p = state.players.find((x) => x.id === r.pids[0]);
     const who = k === "trail" ? (r.name.split(", ")[0] || "?") + (r.pids.length > 1 ? " & team" : "") : p ? p.name : r.name;
     const f = LB_FILTERS[k]().find((x) => x[0] === r.diff);
     return `Team best: ${r.score} · ${esc(who)} (${f ? f[1] : String(r.diff).toUpperCase()})`;
   }
   function gamesOpen() {
+    if (ACC) scNeed();
     $("#gbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">🎮 GAMES</h2><button class="ghost px" data-close="1">✕</button></div>
 <div class="gm">${GAMES.map((g) => `<div class="gcard"><div class="gi2" aria-hidden="true">${g.e}</div><div><div class="px gt">${g.n}</div><div class="gd2">${g.d}</div><div class="gb">${gameBest(g.k)}</div></div><button class="px" data-${g.k}="1">▶ PLAY</button></div>`).join("")}</div>
 <div class="row2" style="margin:12px 0 0;justify-content:flex-end"><button class="ghost px tiny" data-golb="1">🏆 ALL LEADERBOARDS</button></div>`;
