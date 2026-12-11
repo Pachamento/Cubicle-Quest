@@ -1249,7 +1249,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 ze";
+  const APP_VERSION = "2026-12-11 zf";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -3740,7 +3740,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     fbReady = true;
     if (ACC) setTimeout(presBeat, 1500);
     if (ACC) setTimeout(scMove, 500); // first admin on this version: move scores into scores/<pid>
-    if (ACC) setTimeout(scAfter, 900); // za: ceilings and waiting scores (admins), old scores to report (players)
+    if (ACC) setTimeout(scAfter, 900); // za: ceilings and leftover waiting scores (admins), old scores to report (players)
     prevLevels = null;
     prevAch = null;
     if (remote) {
@@ -5162,7 +5162,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const acPending = () => Object.keys(acClaims).filter((u) => acClaims[u].status !== "denied");
   /** Red number on the gear: requests waiting. */
   function acBadge() {
-    const n = ACC && adminOn ? acPending().length + (state.reports || []).length + (scV2() ? (state.scPend || []).length + scCandidates().length : 0) : 0; // claims, reports, scores waiting or to recover
+    const n = ACC && adminOn ? acPending().length + (state.reports || []).length + (scV2() ? scCandidates().length : 0) : 0; // claims, reports, scores to recover
     if (n) $("#btnSet").dataset.badge = n;
     else delete $("#btnSet").dataset.badge;
   }
@@ -8289,17 +8289,21 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
        ds_<diff> Cubicle Dash · fs_<diff> Corporate Flyer ·
        kw_<diff> Keyboard Warriors · tr_<role> Office Trail
          { s, t, x }    the best score on the leaderboard (x: extra details)
-         { q, qt, qx }  a higher score over the ceiling, waiting for an admin
+         { q, qt, qx }  a higher score saved under the rules from before zf
+                        (above the file's old ceiling); any admin's app puts
+                        it on the board by itself (scUpgrade)
          n              the name it was set under
        rd / rf / rk / rt  run tickets: { d: difficulty, t0: Firebase time }
      The security rules (okScores) accept a new best only together with that
      game's ticket, written when the run started, and only after enough real
      time to earn it (each game has a top scoring speed, SCG below; the rules
-     hold the same numbers). A score above the file's ceiling for that slot
-     (settings.caps) would be saved as q for an admin to approve; since za the
-     ceilings are 4 × the highest possible score, so that doesn't happen (and
-     leftover q scores are approved automatically, see scUpgrade). Admins can
-     remove a score; players can't remove.
+     hold the same numbers). zf: no ceilings. A new best goes straight onto
+     the board; the rules of 2026-12-11 only check the timing and the game's
+     highest possible score. (The rules from before zf also checked the
+     file's ceiling, settings.caps, which admin apps keep at 4 × the highest
+     possible score; if a save is refused there, scSave saves it as q and any
+     admin's app approves it by itself.) Admins can remove a score with ✕;
+     players can't remove.
      The collection isn't one the older versions listen to, so a tab still
      open on an old version can't overwrite it. Without sign-in, or before
      the move, scores work as before (state.dashScores etc. in data/p~).  */
@@ -8334,17 +8338,15 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     return g && SCG[g].diffs.indexOf(d) >= 0 ? { g, d } : null;
   };
   const scSlots = () => [].concat(...Object.keys(SCG).map((g) => SCG[g].diffs.map((d) => scKey(g, d))));
-  /** za: every ceiling is 4 × the game's highest possible score, so honest scores never wait. */
+  /**
+   * The ceiling admin apps keep in settings.caps: 4 × the game's highest possible score (za).
+   * The app no longer uses ceilings (zf); they're kept for the rules from before zf and for
+   * older app versions still open somewhere.
+   */
   const scCapMax = (k) => {
     const p = scParse(k);
     return p ? SCG[p.g].max * 4 : 0;
   };
-  /** The ceiling for a slot: above it, a score waits for an admin. */
-  function scCap(k) {
-    const p = scParse(k),
-      c = +(((state.settings || {}).caps || {})[k] || 0);
-    return c > 0 ? c : p ? scCapMax(k) : 0;
-  }
   const tsMs = (v) => (v == null ? 0 : typeof v === "number" ? v : typeof v.toMillis === "function" ? v.toMillis() : v.seconds != null ? v.seconds * 1000 : v.__ts != null ? v.__ts : +v || 0);
   const scName = (s, pid, v) => {
     const pl = (s.players || []).find((x) => x.id === pid);
@@ -8396,7 +8398,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
           else scCache[ch.doc.id] = ch.doc.data() || {};
         });
         scLoaded = true;
-        scStashAdd(scCacheEntries()); // this device remembers the best it has seen (for recovery)
+        // this device remembers the best it has seen (for recovery): only what the server has confirmed,
+        // so a score the rules refuse is never offered for recovery
+        if (!(snap.metadata && snap.metadata.hasPendingWrites)) scStashAdd(scCacheEntries());
         if (!state || !fbReady) return;
         scFill(state);
         scRefresh();
@@ -8478,91 +8482,62 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   }
   /**
    * A run ended: save it if it's a new best. Returns right away with
-   * "first" / "best" (on the board), "pend" (over the ceiling: waits for an
-   * admin) or "low" (not a new best); the write finishes in the background.
+   * "first" / "best" (on the board) or "low" (not a new best); the write
+   * finishes in the background. Nothing waits for an admin (zf).
    */
   function scSave(g, pid, d, sc, x) {
     sc = Math.round(sc);
     const k = scKey(g, d),
-      cur = (scCache[pid] || {})[k] || {},
-      cap = scCap(k),
-      over = sc > cap;
-    if (!(sc > 0) || sc > SCG[g].max || sc <= (cur.s || 0) || (over && sc <= (cur.q || 0))) return "low";
+      cur = (scCache[pid] || {})[k] || {};
+    if (!(sc > 0) || sc > SCG[g].max || sc <= (cur.s || 0)) return "low";
     const pl = state.players.find((p) => p.id === pid),
       n = pl ? pl.name : cur.n || "",
       FV = firebase.firestore.FieldValue,
       xx = x ? fbClean(x) : null,
-      slot = over ? { q: sc, qt: FV.serverTimestamp(), qx: xx || FV.delete(), n } : { s: sc, t: FV.serverTimestamp(), x: xx || FV.delete(), n },
-      before = scCache[pid];
-    // show it right away; the listener confirms (or puts it back)
-    scCache[pid] = Object.assign({}, before || {}, { [k]: Object.assign({}, cur, over ? { q: sc, qt: Date.now(), qx: x, n } : { s: sc, t: Date.now(), x, n }) });
-    scFill(state);
-    Promise.resolve(scTk[g])
-      .then(() =>
+      before = scCache[pid],
+      put = (slot) =>
         fb.root
           .collection("scores")
           .doc(pid)
-          .set({ [k]: slot, [SCG[g].tk]: FV.delete() }, { merge: true }),
-      )
+          .set({ [k]: slot, [SCG[g].tk]: FV.delete() }, { merge: true });
+    // show it right away; the listener confirms (or puts it back)
+    scCache[pid] = Object.assign({}, before || {}, { [k]: Object.assign({}, cur, { s: sc, t: Date.now(), x, n }) });
+    scFill(state);
+    Promise.resolve(scTk[g])
+      .then(() => put({ s: sc, t: FV.serverTimestamp(), x: xx || FV.delete(), n }))
+      .catch((e) => {
+        // rules from before zf, and the score is above the file's old ceiling: save it as q
+        // (the same run ticket is still there; any admin's app puts it on the board by itself)
+        if (!e || e.code !== "permission-denied" || sc <= (cur.q || 0)) throw e;
+        return put({ q: sc, qt: FV.serverTimestamp(), qx: xx || FV.delete(), n }).then(() =>
+          toast(`🏆 New best: ${sc.toLocaleString()}!<br>It's saved and goes on the leaderboard the next time an admin opens the app.`),
+        );
+      })
       .catch((e) => {
         if (before) scCache[pid] = before;
         else delete scCache[pid];
         scFill(state);
         scRefresh();
-        toast("Couldn’t save that score<br>" + (e.code === "permission-denied" ? "The run didn’t check out. Start a new run and try again." : acErrText(e)));
+        toast("Couldn’t save that score<br>" + (e && e.code === "permission-denied" ? "The run didn’t check out. Start a new run and try again." : acErrText(e)));
       });
-    if (over) setTimeout(() => toast(`🏆 New best: ${sc.toLocaleString()}!<br>It's above the team's ceiling, so an admin will check it before it shows on the leaderboard.`), 900);
-    return over ? "pend" : cur.s ? "best" : "first";
+    return cur.s ? "best" : "first";
   }
-  /** Admin: approve / reject a waiting score, remove a score, or reset a whole board. */
+  /** Admin: remove a score (the whole slot, including anything saved under the old rules). */
   async function scAdmin(op, pid, k) {
-    if (!adminOn || !scV2()) return;
+    if (op !== "rm" || !adminOn || !scV2()) return;
     const FV = firebase.firestore.FieldValue,
-      col = fb.root.collection("scores");
+      cur = Object.assign({}, (scCache[pid] || {})[k] || {});
     try {
-      if (op === "reset") {
-        const batch = fb.db.batch();
-        let n = 0;
-        Object.keys(scCache).forEach((id) => {
-          if (!scCache[id][k]) return;
-          n++;
-          batch.set(col.doc(id), { [k]: FV.delete() }, { merge: true });
-          scCache[id] = Object.assign({}, scCache[id]);
-          delete scCache[id][k];
-        });
-        if (n) await batch.commit();
-        toast(`🧹 ${SCG[scParse(k).g].n} · ${SC_DN[scParse(k).d]} board reset`);
-      } else {
-        const cur = Object.assign({}, (scCache[pid] || {})[k] || {});
-        let w, local;
-        if (op === "ok") {
-          if (!(cur.q > 0)) return;
-          const keep = (cur.s || 0) > cur.q;
-          w = { s: keep ? cur.s : cur.q, t: tsMs(keep ? cur.t : cur.qt) || Date.now(), x: (keep ? cur.x : cur.qx) || FV.delete(), q: FV.delete(), qt: FV.delete(), qx: FV.delete() };
-          local = Object.assign({}, cur, { s: w.s, t: w.t, x: keep ? cur.x : cur.qx });
-          delete local.q;
-          delete local.qt;
-          delete local.qx;
-          // the ceiling rises to an approved score, so the same score isn't asked about again
-          state.settings.caps = Object.assign({}, state.settings.caps || {}, { [k]: Math.max(scCap(k), cur.q) });
-          persist();
-        } else if (op === "no" || op === "rm") {
-          const keepOther = op === "no" ? cur.s > 0 : cur.q > 0;
-          w = !keepOther ? FV.delete() : op === "no" ? { q: FV.delete(), qt: FV.delete(), qx: FV.delete() } : { s: FV.delete(), t: FV.delete(), x: FV.delete() };
-          local = keepOther ? Object.assign({}, cur) : null;
-          if (local) (op === "no" ? ["q", "qt", "qx"] : ["s", "t", "x"]).forEach((f) => delete local[f]);
-        } else return;
-        await col.doc(pid).set({ [k]: w }, { merge: true });
-        if (op === "rm") {
-          // recovery leaves anything up to this score alone (a removed fake stays removed)
-          state.settings.scRm = Object.assign({}, state.settings.scRm || {}, { [pid + "|" + k]: Math.max(cur.s || 0, cur.q || 0, (state.settings.scRm || {})[pid + "|" + k] || 0) });
-          persist();
-        }
-        scCache[pid] = Object.assign({}, scCache[pid] || {});
-        if (local) scCache[pid][k] = local;
-        else delete scCache[pid][k];
-        toast(op === "ok" ? "✓ Score approved" : op === "no" ? "✓ Score rejected" : "🗑 Score removed");
-      }
+      await fb.root
+        .collection("scores")
+        .doc(pid)
+        .set({ [k]: FV.delete() }, { merge: true });
+      // recovery leaves anything up to this score alone (a removed fake stays removed)
+      state.settings.scRm = Object.assign({}, state.settings.scRm || {}, { [pid + "|" + k]: Math.max(cur.s || 0, cur.q || 0, (state.settings.scRm || {})[pid + "|" + k] || 0) });
+      persist();
+      scCache[pid] = Object.assign({}, scCache[pid] || {});
+      delete scCache[pid][k];
+      toast("🗑 Score removed");
     } catch (e) {
       return toast("Couldn’t change the leaderboard<br>" + acErrText(e));
     }
@@ -8590,22 +8565,21 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
   document.addEventListener("click", (e) => {
     const r = e.target.closest && e.target.closest("[data-screstore]");
     if (r && adminOn) return scRestore();
-    const b = e.target.closest && e.target.closest("[data-scok],[data-scno],[data-screset],[data-lbrm]");
+    const b = e.target.closest && e.target.closest("[data-lbrm]");
     if (!b || !adminOn) return;
-    const two = b.dataset.lbrm ? "rm:" + b.dataset.lbrm : b.dataset.screset ? "reset:" + $("#scResetSel").value : "";
-    if (two && !scSureOn(two)) {
+    const two = "rm:" + b.dataset.lbrm;
+    if (!scSureOn(two)) {
       scSure = two;
       scSureT = Date.now() + 3000;
-      b.textContent = b.dataset.lbrm ? "SURE?" : "TAP AGAIN TO RESET";
+      b.textContent = "SURE?";
       setTimeout(() => {
-        if (scSure === two && !scSureOn(two)) (scSure = ""), b.isConnected && (b.textContent = b.dataset.lbrm ? "✕" : "🧹 RESET THIS BOARD");
+        if (scSure === two && !scSureOn(two)) (scSure = ""), b.isConnected && (b.textContent = "✕");
       }, 3100);
       return;
     }
     scSure = "";
-    if (b.dataset.screset) return scAdmin("reset", null, $("#scResetSel").value);
-    const [pid, k] = String(b.dataset.scok || b.dataset.scno || b.dataset.lbrm).split("|");
-    scAdmin(b.dataset.scok ? "ok" : b.dataset.scno ? "no" : "rm", pid, k);
+    const [pid, k] = String(b.dataset.lbrm).split("|");
+    scAdmin("rm", pid, k);
   });
   // recovery: tick / untick a score
   document.addEventListener("change", (e) => {
@@ -8623,9 +8597,11 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
      into the file's settings by the first admin app on za (scAfter), and any
      score still waiting from before is approved then too. The rules' timing
      check still refuses impossible scores; admins remove fakes with ✕.
+     (zf: the app no longer uses ceilings at all, see 18c; this stays for the
+     old rules and older app versions.)
      Recovery: each device keeps the best score it has ever seen per character
      and slot (localStorage xpq_lbold_<file>, from its saved copy at start-up
-     and every scores update). A player's device that remembers scores higher
+     and every server-confirmed scores update). A player's device that remembers scores higher
      than the board's sends them in its own data/p~<pid> document as item lbr
      { e: [{ p, k, s, t, n, x }] }. Admins see everything found (their own
      device, everyone's lbr, leftover pre-move items in data/, won Office Trail
@@ -13085,7 +13061,6 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       mine = state.typeScores.find((e) => e.pid === kw.pid && kwDiffOf(e) === kw.diff);
     const msg = {
       first: "🏆 Saved to the team leaderboard!",
-      pend: "🏆 NEW PERSONAL BEST! It's above the team's ceiling, so an admin will check it before it shows on the leaderboard.",
       best: "🏆 NEW PERSONAL BEST! Saved to the team leaderboard.",
       low: `Your best at ${D.n} is still ${mine ? mine.score : "?"}. So close!`,
       acc: `Under ${KW_MIN_ACC * 100}% accuracy, so this one isn’t saved. Slow down a little!`,
@@ -13265,13 +13240,13 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const rm = adminOn && r.slot && scV2(); // admins can remove a score
     return `<div class="lbrow${rm ? " adm" : ""}"><span class="px lbrank">${i + 1}</span>${p ? miniHtml(p) : '<span class="mini"></span>'}<span class="lbname">${nm}${r.sub ? `<span class="lbteam">${esc(r.sub)}</span>` : ""}</span><span class="lbsub">${when}</span><span>${showTag ? dtag(k, r.diff) : ""}</span><span class="px lbscore">${r.score}</span>${rm ? `<button class="ghost px tiny lbx" data-lbrm="${r.pids[0]}|${r.slot}" title="Remove this score" aria-label="Remove this score">${scSureOn("rm:" + r.pids[0] + "|" + r.slot) ? "SURE?" : "✕"}</button>` : ""}</div>`;
   }
-  /** Waiting scores under a game's board: your own, and (for admins) how many need a look. */
+  /** Under a game's board: your own score saved under the old rules, until an admin's app puts it on (scUpgrade). */
   function lbWaitHtml(k) {
-    if (!scV2()) return "";
-    const P = (state.scPend || []).filter((e) => e.g === k),
-      mine = P.filter((e) => me.pids.indexOf(e.pid) >= 0).map((e) => `<p class="sub lbwait">⏳ Your ${e.score.toLocaleString()} (${SC_DN[e.d]}) is waiting for an admin to approve it.</p>`);
-    if (adminOn && P.length) mine.push(`<p class="sub lbwait">⏳ ${P.length} score${P.length === 1 ? "" : "s"} waiting for approval: Admin settings → Leaderboard.</p>`);
-    return mine.join("");
+    if (!scV2() || adminOn) return "";
+    return (state.scPend || [])
+      .filter((e) => e.g === k && me.pids.indexOf(e.pid) >= 0)
+      .map((e) => `<p class="sub lbwait">⏳ Your ${e.score.toLocaleString()} (${SC_DN[e.d]}) is saved and goes on the leaderboard the next time an admin opens the app.</p>`)
+      .join("");
   }
   function renderLB() {
     let h = "";
