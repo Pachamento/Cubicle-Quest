@@ -559,6 +559,8 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .qckt { width: auto; font-family: var(--f1); font-size: 18px; line-height: 1 }
 .qrow.qdone .qck { animation: qpop .45s ease-out }
 @keyframes qpop { 0% { transform: scale(.3) } 70% { transform: scale(1.25) } 100% { transform: scale(1) } }
+.qhb { margin: 10px 0 0; font-size: .85em }
+.qhb .coin { width: .8em; height: .8em; vertical-align: -.06em }
 .qall { display: flex; align-items: center; gap: 8px; justify-content: center; color: var(--ok); font-size: 10px; margin-top: 4px }
 .qbar { height: 12px; margin: 6px 0 2px; border: 2px solid var(--line); background: var(--hl); border-radius: var(--r); overflow: hidden }
 .qbar i { display: block; height: 100%; background: var(--gold); transition: width .6s ease }
@@ -585,7 +587,54 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .shc button { width: 100%; white-space: normal; line-height: 1.6 }
 .shc button.sure { background: var(--ok); color: var(--og) }
 .chip.lock { opacity: .42; filter: grayscale(1); cursor: help }
-.dgrid { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 0 16px; align-items: start }
+/* zj: nameplates from the Shop */
+.ofn.pl-wood { background: linear-gradient(#c38d55, #8a5a2e); color: #fff4e0; border-color: #5a3a1c }
+.ofn.pl-silver { background: linear-gradient(#f4f6f9, #a9b0ba); color: #23272e; border-color: #5d636b }
+.ofn.pl-marble { background: linear-gradient(135deg, #faf8f3 0%, #e2ddd2 35%, #faf8f3 55%, #d6d0c3 100%); color: #3a3328; border-color: #8c8577 }
+.ofn.pl-neon { background: #140f24; color: #ff6fe0; border-color: #5ad1e6; text-shadow: 0 0 .8cqw #ff4fd8; box-shadow: 0 0 1.6cqw rgba(90, 209, 230, .7), 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn.pl-gold { background: linear-gradient(#fff6c2, #f0c43a 40%, #c99212); color: #3d2900; border-color: #7a5a10; box-shadow: 0 0 1.2cqw rgba(255, 214, 90, .65), 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn.pl-royal { background: linear-gradient(#7a3fb3, #3f1a66); color: #ffe27a; border-color: #e6b422 }
+.ofn.pl-diamond { background: linear-gradient(135deg, #f2fdff, #a8e8ff 45%, #e6fbff 60%, #8fd8f5); color: #0b4a63; border-color: #5ad1e6; box-shadow: 0 0 1.4cqw rgba(168, 232, 255, .9), 0 .8cqw 0 rgba(0,0,0,.3) }
+.ofn.pl-rainbow { background: linear-gradient(90deg, #e5484d, #f08a24, #f5c518, #3d9a4f, #3e8bff, #8e44ad, #e5484d); background-size: 300% 100%; animation: plshift 6s linear infinite; color: #fff; text-shadow: 0 .3cqw 0 #000; border-color: #2b2b33 }
+.ofn.pl-lava { background: linear-gradient(#ffb04a, #e2531f 45%, #6b1407); color: #fff3d6; text-shadow: 0 .3cqw 0 #3a0a02; border-color: #2b0a04; animation: plglow 2.4s ease-in-out infinite }
+@keyframes plshift { to { background-position: 300% 0 } }
+@keyframes plglow { 0%, 100% { box-shadow: 0 0 .8cqw rgba(255, 120, 40, .5), 0 .8cqw 0 rgba(0,0,0,.3) } 50% { box-shadow: 0 0 2.4cqw rgba(255, 120, 40, .95), 0 .8cqw 0 rgba(0,0,0,.3) } }
+@media (prefers-reduced-motion: reduce) { .ofn.pl-rainbow, .ofn.pl-lava { animation: none } }
+.shplq .ofd { display: none }
+/* zj: Settings */
+.bsum { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 8px 0 4px }
+.bsum > div { background: var(--hl); border-radius: var(--r); padding: 6px 8px; display: flex; flex-direction: column; gap: 3px }
+.bsum span { font-size: 8px; line-height: 1.5; color: var(--mute) }
+.bsum b { font-weight: normal; color: var(--gold) }
+.vrow { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px }
+.vrow input[type=range] { flex: 1; min-width: 0 }
+.vico { width: 34px; height: 30px; padding: 5px; flex: none }
+.dotkey { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 6px }
+.dotkey span { display: inline-flex; align-items: center; gap: 6px }
+/* zj: the battle box is as wide as RECENT BATTLES; BATTLES LEFT sits to its right, top edges level,
+   when the tab has room (the battle area narrows a little for it); otherwise a strip on top */
+#t-battle { container-type: inline-size }
+.dgrid { display: flex; flex-direction: column }
+.dgrid > .dside { order: -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 24px }
+.dgrid > .dside h2 { flex-basis: 100%; margin-bottom: 4px }
+.dgrid > .dside .dsr { flex: 1; min-width: 130px; margin: 0 }
+.dgrid > .dside .dsb { flex-basis: 100% }
+@container (min-width: 1150px) {
+  #t-battle > #battle { position: relative; max-width: min(1100px, calc(100% - 2 * 226px)); margin-left: auto; margin-right: auto }
+  .dgrid { display: block }
+  .dgrid > .dside { position: absolute; top: 0; left: calc(100% + 16px); width: 210px; display: block }
+  .dgrid > .dside h2 { margin-bottom: 10px }
+  .dgrid > .dside .dsr { margin: 0 0 12px }
+}
+/* laptop widths: no room either side of a centred box, so the box and the log
+   shrink together and the side box sits flush right, top edges level */
+@container (min-width: 860px) and (max-width: 1149.98px) {
+  #t-battle > #battle { position: relative; padding-right: 226px; max-width: none }
+  .dgrid { display: block }
+  .dgrid > .dside { position: absolute; top: 0; right: 0; width: 210px; display: block }
+  .dgrid > .dside h2 { margin-bottom: 10px }
+  .dgrid > .dside .dsr { margin: 0 0 12px }
+}
 .dside h2 { margin-bottom: 10px }
 .dsr { margin: 0 0 12px }
 .dsn { font-size: 22px; color: var(--gold); margin: 4px 0 0 }
@@ -594,8 +643,7 @@ button.shw.on { background: var(--gold); color: var(--og) }
 .dbar.out i { background: #e5484d }
 .dsb { margin: 4px 0 0 }
 @media (max-width: 760px) {
-  .qcols, .dgrid { grid-template-columns: minmax(0, 1fr) }
-  .dside { order: -1 }
+  .qcols { grid-template-columns: minmax(0, 1fr) }
   .shgrid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) }
 }
 /* body.fri is set while Friday mode is on: board cards bob (avatars stay still).
@@ -611,6 +659,7 @@ body.fri .card:nth-child(even) { animation-delay: calc(var(--fbd, 0s) - .55s) }
   padding: 12px 16px; font-size: 12px; text-align: center; line-height: 1.6; max-width: 92vw;
 }
 #toast.show { transform: translate(-50%, 0) }
+#toast.ontop { z-index: 47 } /* above the games (45) and their full-screen button (46) */
 
 /* ---------- 15a. LOCK SCREEN (save files) ------------------------- */
 #gate { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg); background-image: radial-gradient(var(--hl) 1px, transparent 1px); background-size: 18px 18px; display: grid; place-items: center; padding: 24px 16px }
@@ -848,7 +897,9 @@ body.locked { overflow: hidden }
 .ofd { position: absolute; top: 2%; right: 2%; z-index: 3; margin: 0 !important; transform: scale(.6); transform-origin: top right }
 .pmotto { text-align: center; font-style: italic; margin: 0 0 4px }
 .pguild { text-align: center; margin: 0 0 6px }
-.pst { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px }
+.pst { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px }
+.pst > div { grid-column: span 2 } /* 3 a row */
+.pst.p5 > div:nth-child(-n+2) { grid-column: span 3 } /* zj: battles hidden: 2 wide boxes, then 3 */
 .pst > div { min-width: 0; background: var(--hl); border: var(--bw) solid var(--line); border-radius: var(--r); padding: 7px 8px 6px; text-align: center }
 .pst > div > span { display: block; font-size: 9px; opacity: .75; letter-spacing: .5px }
 .pst > div > b { display: block; font-size: 17px; line-height: 1.5; font-weight: normal; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -1328,7 +1379,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zi";
+  const APP_VERSION = "2026-12-11 zk";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1376,7 +1427,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
      contact  an email address for privacy questions and deletion requests
      updated  the date the policy text last changed                          */
   // TODO before Google Play: fill in `contact` (Play requires a contact for privacy and deletion requests).
-  const PRIVACY = { by: "", contact: "", updated: "December 10, 2026" };
+  const PRIVACY = { by: "", contact: "", updated: "December 11, 2026" };
 
   /* ==== ACCOUNTS (sign-in version; Firebase only) ========================
      With a Firebase config filled in, everyone signs in with an email and a
@@ -1679,6 +1730,18 @@ button.dangerbtn { background: #e5484d; color: #fff }
     "....##......",
     ".....#......",
   ];
+  // zj: the speaker with a slash (sound off): the corner button and the volume bars in Settings
+  const SPKX = ["..RR..S.....", "...RRSS.....", "..SSRR......", "..SSSRR.....", "..SSSSRR....", "..SSSS.RR...", ".....SS.RR..", "......S..RR."];
+  /** Speaker icon: on (with sound waves) or off (slashed). */
+  const spkSvg = (off) =>
+    off
+      ? `<svg viewBox="0 0 12 8" shape-rendering="crispEdges" style="width:100%;height:100%;display:block">${SPKX.map((r, y) =>
+          r
+            .split("")
+            .map((c, x) => (c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${c === "R" ? "#e5484d" : "currentColor"}"/>`))
+            .join(""),
+        ).join("")}</svg>`
+      : pix(SPK, "currentColor");
   // Extra icons added over time; merged into AVATARS and CRESTS2 below
   const NEWSPR = [
     "sword",
@@ -2281,6 +2344,14 @@ button.dangerbtn { background: #e5484d; color: #fff }
       bunny:   { n: 'Bunny ears', px: { [-2]: '....kk....kk....', [-1]: '...kXpk..kpXk...', 0: '...kXpk..kpXk...', 1: '....kXk..kXk....' } },
       cat:     { n: 'Cat ears', px: { 0: '...k........k...', 1: '...kXk....kXk...', 2: '...kXpkkkkpXk...' } },
       halo:    { n: 'Halo', px: { [-2]: '.....yyyyyy.....', [-1]: '....y......y....', 0: '.....yyyyyy.....' } },
+      // zj: Shop items
+      beret:   { n: 'Beret', px: { [-1]: '.......k........', 0: '.....kkkkkk.....', 1: '....kXXXXXXkk...', 2: '...kXXXXXXXXXk..', 3: '...kkkkkkkkkk...' } },
+      fez:     { n: 'Fez', px: { [-2]: '......kkkk......', [-1]: '.....kXXXXk.....', 0: '.....kXXXXky....', 1: '.....kXXXXk.y...', 2: '....kkkkkkkk....' } },
+      santa:   { n: 'Santa hat', px: { [-2]: '.......ww.......', [-1]: '......kXXk......', 0: '.....kXXXXk.....', 1: '....kXXXXXXk....', 2: '...kwwwwwwwwk...' } },
+      antlers: { n: 'Antlers', px: { [-2]: '..n.n......n.n..', [-1]: '...nn......nn...', 0: '....n......n....', 1: '.....n....n.....' } },
+      laurel:  { n: 'Laurel wreath', px: { 1: '...gg......gg...', 2: '..gg.g....g.gg..', 3: '..g..........g..' } },
+      knight:  { n: 'Knight helmet', px: { [-2]: '.......XX.......', [-1]: '.......XX.......', 0: '.....kkkkkk.....', 1: '....kddddddk....', 2: '...kddddddddk...', 3: '...kddddddddk...', 4: '...kdkkkkkkdk...', 5: '...kddddddddk...', 6: '...kddddddddk...', 7: '...kddddddddk...', 8: '....kddddddk....' } },
+      unicorn: { n: 'Unicorn horn', px: { [-2]: '........w.......', [-1]: '.......wy.......', 0: '.......yw.......', 1: '......kwyk......' } },
       // zi: Shop items (locked until bought, see SHOP)
       jester:  { n: 'Jester hat', px: { [-2]: '..y..........y..', [-1]: '..kk........kk..', 0: '...kXk....kxk...', 1: '....kXXkkxxk....', 2: '...kXXXXxxxxk...', 3: '...kkkkkkkkkk...' } },
       horns:   { n: 'Dragon horns', px: { [-1]: '..k..........k..', 0: '..kLk......kLk..', 1: '...kXk....kXk...', 2: '....kXk..kXk....' } },
@@ -3115,7 +3186,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       // zi: quests, the shop and logging in
       { id: "q1", e: "📜", n: "Side Quest", d: "Complete a daily quest", ok: qx.qn >= 1 },
       { id: "q25", e: "🗓", n: "Daily Grinder", d: "Complete 25 daily quests", ok: qx.qn >= 25 },
-      { id: "qall", e: "🌟", n: "Overachiever", d: "Finish all 3 daily quests in one day", ok: qx.qf >= 1 },
+      { id: "qall", e: "🌟", n: "Overachiever", d: "Finish all daily quests", ok: qx.qf >= 1 },
       { id: "gq1", e: "🛡", n: "Guild Goals", d: "Help your guild reach its weekly XP goal", ok: qx.gq >= 1 },
       { id: "buy1", e: "🛍", n: "Retail Therapy", d: "Buy something in the Shop", ok: qx.own.length >= 1 },
       { id: "own10", e: "🗃", n: "Collector’s Edition", d: "Own 10 items from the Shop", ok: qx.own.length >= 10 },
@@ -3156,8 +3227,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
 
   const tq = [];
   let tb = false;
-  function toast(h) {
-    tq.push(h);
+  /** top: also shows over an open game (zk: quest and highscore coins, earned while playing). */
+  function toast(h, top) {
+    tq.push([h, !!top]);
     if (!tb) tnext();
   }
   function tnext() {
@@ -3167,7 +3239,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
       return;
     }
     tb = true;
-    el.innerHTML = tq.shift();
+    const [h, top] = tq.shift();
+    el.innerHTML = h;
+    el.classList.toggle("ontop", top);
     el.classList.add("show");
     setTimeout(() => {
       el.classList.remove("show");
@@ -6966,7 +7040,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       // a long number shrinks to fit its box (the pixel font is wide)
       fit = (n) => (n > 4 ? ` style="font-size:min(17px, ${(88 / n).toFixed(1)}cqw)"` : ""),
       tile = (lab, val, extra, cls, n) => `<div${cls ? ` class="${cls}"` : ""}><span class="px">${lab}</span><b class="px"${fit(n || String(val).length)}>${val}</b>${extra || ""}</div>`;
-    const stats = `<div class="pst">${tile("LEVEL", c.lvl)}${tile("TOTAL XP", t)}${state.settings.bshow !== false ? tile("BATTLES", `${bs.w}W · ${bs.l}L`, "", "", `${bs.w}W · ${bs.l}L`.length) : ""}${tile(
+    const stats = `<div class="pst${state.settings.bshow !== false ? "" : " p5"}">${tile("LEVEL", c.lvl)}${tile("TOTAL XP", t)}${state.settings.bshow !== false ? tile("BATTLES", `${bs.w}W · ${bs.l}L`, "", "", `${bs.w}W · ${bs.l}L`.length) : ""}${tile(
       '<small class="lg">CURRENT WIN STREAK</small><small class="sh">WIN STREAK</small>',
       ws.cur,
       "",
@@ -7270,7 +7344,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   const drawIcons = () => {
     $("#btnSet").innerHTML = pix(GEAR, "currentColor");
     $("#btnGames").innerHTML = pix(PAD, "currentColor");
-    $("#btnMute").innerHTML = pix(muted ? SPKM : SPK, muted ? "#e5484d" : "currentColor");
+    $("#btnMute").innerHTML = spkSvg(muted || (!mvol && !vol)); // zj: slashed when muted or both volumes are 0
     $$(".pen").forEach((b) => (b.innerHTML = pix(PENCIL, "currentColor")));
   };
   /* ---- ADMIN SETTINGS -----------------------------------------------------
@@ -7316,20 +7390,24 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const s = state.settings,
       bph = Math.round(+s.bph || 0);
     // --- BATTLE MODE (anyone): display option + a summary of the admin-locked rules
-    const battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}${ACC && !adminOn ? " disabled" : ""}> Show battle wins/losses on profiles</label>
-<div class="sub" style="margin:6px 0">Rules: ${s.bxp !== false ? `win +${s.bWin ?? 20} XP, loss +${s.bLoss ?? 5} XP` : "battles give no XP"} · ${bph > 0 ? `${bph} battle${bph === 1 ? "" : "s"} per person per hour` : "no hourly limit"} · ${s.bdayOn ? `${dayMax()} per person per day` : "no daily cap"} · ${ACC ? `double or nothing ${s.dnOn !== false ? "on" : "off"}` : `double down ${s.ddOn !== false ? "on" : "off"}`}.</div>
-<div class="lockline px">🔒 Admins change battle XP and limits in ADMIN SETTINGS.</div>`;
+    const brow = (k, v) => `<div><span class="px">${k}</span><b>${v}</b></div>`,
+      battle = `<label class="chk"><input type="checkbox" data-sck="bshow" ${s.bshow !== false ? "checked" : ""}${ACC && !adminOn ? " disabled" : ""}> Show battle wins/losses on profiles</label>
+<div class="bsum">${
+        s.bxp !== false ? brow("WIN", `+${s.bWin ?? 20} XP`) + brow("LOSS", `+${s.bLoss ?? 5} XP`) : brow("XP", "None")
+      }${brow("PER HOUR", bph > 0 ? bph : "No limit")}${brow("PER DAY", s.bdayOn ? dayMax() : "No limit")}${ACC ? brow("DOUBLE OR NOTHING", s.dnOn !== false ? "On" : "Off") : brow("DOUBLE DOWN", s.ddOn !== false ? "On" : "Off")}</div>`;
     // --- SOUNDS (this browser)
-    const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div><input type="range" min="0" max="10" step="1" id="mvolr" value="${mvol}">
+    const vrow = (id, k, v) =>
+      `<div class="vrow"><button class="ico vico" data-vmute="${k}" title="${v ? "Turn off" : "Turn on"}" aria-label="${v ? "Turn off" : "Turn on"}">${spkSvg(!v)}</button><input type="range" min="0" max="10" step="1" id="${id}" value="${v}"></div>`;
+    const sounds = `<div class="px lab">MUSIC VOLUME: <span id="mvolv">${mvol}</span> / 10 (0 = OFF)</div>${vrow("mvolr", "m", mvol)}
 <details class="cdet" data-dk="s:music"${openDet.has("s:music") ? " open" : ""}><summary><span class="px lab">MUSIC STYLE: ${MSTY[mStyle].n}</span></summary><div class="pick" style="margin:6px 0">${Object.keys(MSTY)
       .map((k) => `<span class="chip${mStyle === k ? " on" : ""}" data-ms="${k}">${MSTY[k].n}</span>`)
       .join("")}</div><div class="sub" style="margin:0 0 6px">The Battle tab plays BATTLE, the Breakroom plays ELEVATOR and Friday mode plays PARTY while they’re on, then your choice comes back.</div></details>
-<div class="px lab">CHIME VOLUME (SOUND EFFECTS): <span id="volv">${vol}</span> / 10 (0 = SILENT)</div><input type="range" min="0" max="10" step="1" id="volr" value="${vol}">
+<div class="px lab">CHIME VOLUME (SOUND EFFECTS): <span id="volv">${vol}</span> / 10 (0 = SILENT)</div>${vrow("volr", "c", vol)}
 <details class="cdet" data-dk="s:chime"${openDet.has("s:chime") ? " open" : ""}><summary><span class="px lab">CHIME STYLE: ${PACKS[pack][0]}</span></summary><div class="pick" style="margin:6px 0">${CHIME_ORDER
       .map((k) => `<span class="chip${pack === k ? " on" : ""}" data-pk="${k}">${PACKS[k][0]}</span>`)
       .join("")}</div><div class="sub" style="margin:0 0 6px">MATCH MUSIC uses the chime that goes with whatever music is playing.</div></details>
 <div class="row2" style="margin-top:8px;justify-content:flex-start"><button class="ghost px" style="font-size:9px" data-test="xp">TEST XP</button><button class="ghost px" style="font-size:9px" data-test="level">TEST LEVEL UP</button><button class="ghost px" style="font-size:9px" data-test="ach">TEST ACHIEVEMENT</button><button class="ghost px" style="font-size:9px" data-test="battle">TEST BATTLE END</button><button class="ghost px" style="font-size:9px" data-test="oof">TEST OOF</button></div>
-<div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. The speaker icon in the corner mutes everything.</div>`;
+<div class="sub" style="margin:6px 0 0">Sound settings are saved per browser. Click the speaker icon to mute sound.</div>`;
     // --- ADMIN: save file, title, players, XP & levels, battle rules, retally (only when needed)
     const orphAll = orphanBattles().length;
     const saveBox = SAVE
@@ -7355,7 +7433,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 <label class="chk"><input type="checkbox" data-sck="friAuto" ${s.friAuto !== false ? "checked" : ""}> Friday Mode turns on by itself every Friday</label>
 </details>
 <details class="cdet" data-dk="s:brules"${openDet.has("s:brules") ? " open" : ""}><summary><span class="px lab">⚔ BATTLE RULES${s.bpause ? " · PAUSED" : ""}</span></summary>
-<label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles (nobody can start one until you turn this off)</label>
+<label class="chk"><input type="checkbox" data-sck="bpause" ${s.bpause ? "checked" : ""}> Pause battles</label>
 <label class="chk"><input type="checkbox" data-sck="bxp" ${s.bxp !== false ? "checked" : ""}> Battles give XP</label>
 <div class="row2" style="justify-content:flex-start;gap:14px"><span>Win XP <input type="number" min="0" step="1" data-set="bWin" value="${s.bWin ?? 20}" style="width:90px">${savedTag("bWin")}</span><span>Loss XP <input type="number" min="0" step="1" data-set="bLoss" value="${s.bLoss ?? 5}" style="width:90px">${savedTag("bLoss")}</span></div>
 <div class="row2" style="justify-content:flex-start;gap:8px">Battles per person, per hour <input type="number" min="0" step="1" data-set="bph" value="${s.bph ?? 5}" style="width:80px">${savedTag("bph")}</div>
@@ -7400,9 +7478,14 @@ ${ACC ? "" : '<div class="row2" style="justify-content:flex-start;margin-top:10p
     $("#sbox").innerHTML = `<div class="row2"><h2 class="px" style="margin:0">SETTINGS</h2><button class="ghost px" data-close="1">✕</button></div>
 <div class="row2" style="justify-content:flex-start;margin:0 0 10px"><button class="ghost px tiny" data-privacy="1">📄 PRIVACY POLICY</button>${ACC ? '<button class="ghost px tiny" data-rules="1">📜 TEAM RULES</button>' : ""}</div>
 ${ACC && SAVE ? acAccountHtml() : SAVE ? `<div class="sub" style="margin:0 0 6px">Save file: <b>${esc(curName())}</b></div>` : ""}
-<div class="px lab">THEME (${ACC ? "THIS DEVICE" : "SAVED FOR THE WHOLE TEAM"})</div><div class="pick">${THEMES.map((t) => `<span class="chip${skinNow() === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>
+${ACC ? sgrp("s:dots", `🟢 ONLINE DOTS${presOk === "ok" ? "" : presOk === "no" ? " · OFF" : ""}`, presSettingsHtml()) : ""}
+${sgrp(
+  "s:theme",
+  "🎨 THEME SETTINGS",
+  `<div class="sub" style="margin:2px 0 6px">${ACC ? "Just for this device." : "Saved for the whole team."}</div><div class="pick">${THEMES.map((t) => `<span class="chip${skinNow() === t[0] ? " on" : ""}" data-th="${t[0]}">${t[1]}</span>`).join("")}</div>`,
+)}
 <div class="px lab">DISPLAY SIZE (THIS DEVICE): ${zoomLabel()}</div><div class="pick sizepick">${ZOOMS.map((z) => `<span class="chip${zoomPref === z[0] ? " on" : ""}" data-zoom="${z[0]}">${z[1]}</span>`).join("")}</div>
-<div class="sub" style="margin:0 0 6px">AUTO fits the screen: a bit smaller on phones, bigger on large monitors and TVs.</div>
+<div class="sub" style="margin:0 0 6px">AUTO: Fits to screen size</div>
 ${sgrp("s:battle", "⚔ BATTLE MODE SETTINGS", battle)}
 ${sgrp("s:sound", "🔊 SOUNDS (MUSIC, CHIMES)", sounds)}
 ${blockedHtml()}
@@ -7567,22 +7650,42 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
           : "✓ Setting saved",
     );
   });
+  /** The speaker next to a volume bar: slashed at 0; the corner button too when both are 0. */
+  function volIcons() {
+    [["m", mvol], ["c", vol]].forEach(([k, v]) => {
+      const b = $(`#smod [data-vmute="${k}"]`);
+      if (b) (b.innerHTML = spkSvg(!v)), (b.title = v ? "Turn off" : "Turn on"), b.setAttribute("aria-label", b.title);
+    });
+    drawIcons();
+  }
+  function setVol(k, v) {
+    v = Math.max(0, Math.min(10, Math.round(+v || 0)));
+    if (k === "c") vol = v;
+    else mvol = v;
+    try {
+      localStorage.setItem(k === "c" ? "xpq_vol" : "xpq_mvol", v);
+    } catch (x) {}
+    const r = $(k === "c" ? "#volr" : "#mvolr"),
+      n = $(k === "c" ? "#volv" : "#mvolv");
+    if (r) r.value = v;
+    if (n) n.textContent = v;
+    if (k === "m") musicSync();
+    volIcons();
+  }
   $("#smod").addEventListener("input", (e) => {
-    if (e.target.id === "volr") {
-      vol = +e.target.value;
-      try {
-        localStorage.setItem("xpq_vol", vol);
-      } catch (x) {}
-      $("#volv").textContent = vol;
-    }
-    if (e.target.id === "mvolr") {
-      mvol = +e.target.value;
-      try {
-        localStorage.setItem("xpq_mvol", mvol);
-      } catch (x) {}
-      $("#mvolv").textContent = mvol;
-      musicSync();
-    }
+    if (e.target.id === "volr") setVol("c", e.target.value);
+    if (e.target.id === "mvolr") setVol("m", e.target.value);
+  });
+  // the speaker next to a bar: off (0), or back to where it was
+  const volLast = { m: 5, c: 5 };
+  $("#smod").addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-vmute]");
+    if (!b) return;
+    const k = b.dataset.vmute,
+      v = k === "c" ? vol : mvol;
+    if (v) volLast[k] = v;
+    setVol(k, v ? 0 : volLast[k] || 5);
+    if (k === "c" && vol) sfx("xp", true);
   });
   $("#smod").addEventListener("change", (e) => {
     if (e.target.id === "volr") sfx("xp", true);
@@ -7701,7 +7804,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
           "WHAT IS SAVED",
           ppList([
             "Save file names, and for each character: name, title, motto, skills, avatar or an uploaded photo (shrunk to 128 × 128), colors, office design and guild.",
-            "XP and the notes typed with it, buffs, battles, game scores, Office Trail runs, Breakroom posts, comments and likes, and Graveyard headstones.",
+            "XP and the notes typed with it, buffs, battles, game scores, Office Trail runs, Breakroom posts, comments and likes, Graveyard headstones, quests completed, coins earned and spent, items unlocked in the Shop, and the days the app is opened (for the login streak).",
             "Passwords are never saved: the save-file and admin passwords are only checked against a one-way code.",
             "On this device: your settings and a copy of the team’s data, so the app opens quickly.",
           ]),
@@ -7737,7 +7840,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
           "<b>Your account:</b> your email address and password, to sign you in, confirm your email and reset your password. The password you type goes straight to Google Firebase Authentication, which checks it; Cubicle Quest never stores it. Firebase also records when the account was made and when it last signed in.",
           "<b>Your memberships:</b> which save files you’re in or asked to join, your role (player or admin) and which characters are yours, so only the right people get in.",
           "<b>Your character:</b> name, title, motto, skills, avatar or a photo you upload (shrunk to a small 128 × 128 picture), colors, office design and guild.",
-          "<b>Your activity:</b> XP you give and receive and the notes typed with it, buffs, battles and challenges, game scores (for Keyboard Warriors also typing speed and accuracy), Office Trail runs, Breakroom posts, comments and likes, and Graveyard headstones.",
+          "<b>Your activity:</b> XP you give and receive and the notes typed with it, buffs, battles and challenges, game scores (for Keyboard Warriors also typing speed and accuracy), Office Trail runs, Breakroom posts, comments and likes, Graveyard headstones, quests completed, coins earned and spent, items unlocked in the Shop, and the days you open the app (for the login streak).",
           "<b>Online status:</b> whether you’re online, away, playing a game or in a battle (the colored dots), with the time. It’s erased automatically when you close the app.",
           "<b>Reports, blocks and the team rules:</b> when you report something, the report (what it’s about, the reason, your note and a short quote of the post or comment) is saved with your name; the app shows reports only to your save file’s admins. The people you block are saved with your character, so blocking works on all your devices; the app never shows that list to anyone else. The date you agreed to the team rules is saved too.",
           "<b>A clock check:</b> a time from Firebase’s clock, kept under your account, so battle and buff limits can’t be dodged by changing your computer’s clock.",
@@ -8714,6 +8817,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const k = scKey(g, d),
       cur = (scCache[pid] || {})[k] || {};
     if (!(sc > 0) || sc > SCG[g].max || sc <= (cur.s || 0)) return "low";
+    const top = Object.keys(scCache).reduce((m, id) => (id === pid ? m : Math.max(m, ((scCache[id] || {})[k] || {}).s || 0)), 0),
+      paid = () => questBest(g, pid, d, sc, cur.s || 0, top); // zk: coins for beating a highscore
     const pl = state.players.find((p) => p.id === pid),
       n = pl ? pl.name : cur.n || "",
       FV = firebase.firestore.FieldValue,
@@ -8729,13 +8834,14 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     scFill(state);
     Promise.resolve(scTk[g])
       .then(() => put({ s: sc, t: FV.serverTimestamp(), x: xx || FV.delete(), n }))
-      .catch((e) => {
+      .then(paid, (e) => {
         // rules from before zf, and the score is above the file's old ceiling: save it as q
         // (the same run ticket is still there; any admin's app puts it on the board by itself)
         if (!e || e.code !== "permission-denied" || sc <= (cur.q || 0)) throw e;
-        return put({ q: sc, qt: FV.serverTimestamp(), qx: xx || FV.delete(), n }).then(() =>
-          toast(`🏆 New best: ${sc.toLocaleString()}!<br>It's saved and goes on the leaderboard the next time an admin opens the app.`),
-        );
+        return put({ q: sc, qt: FV.serverTimestamp(), qx: xx || FV.delete(), n }).then(() => {
+          toast(`🏆 New best: ${sc.toLocaleString()}!<br>It's saved and goes on the leaderboard the next time an admin opens the app.`);
+          paid();
+        });
       })
       .catch((e) => {
         if (before) scCache[pid] = before;
@@ -9362,6 +9468,19 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     royal: ["Royal rug", () => OR(14, 53, 36, 9, "#e6b422") + OR(15, 54, 34, 7, "#5b2a86") + OR(17, 55, 30, 5, "#6d35a0") + OP(30, 55, [".y.", "yyy", ".y."], { y: "#e6b422" }) + OR(13, 55, 1, 5, "#e6b422") + OR(50, 55, 1, 5, "#e6b422")], // zi: Shop
     welcome: ["Welcome mat", () => OR(18, 54, 28, 7, "#8a5a2e") + OR(19, 55, 26, 5, "#a8723c") + OR(22, 57, 20, 1, "#6b4a2b")],
   };
+  // zj: the brass nameplate on the profile's desk, and the ones from the Shop (CSS classes .ofn.pl-<key>)
+  const OF_PLAQUE = {
+    brass: ["Brass"],
+    wood: ["Wood"],
+    silver: ["Silver"],
+    marble: ["Marble"],
+    neon: ["Neon"],
+    gold: ["Polished gold"],
+    royal: ["Royal purple"],
+    diamond: ["Diamond"],
+    rainbow: ["Rainbow"],
+    lava: ["Molten lava"],
+  };
   const OF_SLOTS = [
     ["wall", "WALL", OF_WALL],
     ["floor", "FLOOR", OF_FLOOR],
@@ -9376,8 +9495,9 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["floorR", "FLOOR · RIGHT", OF_FLOORI],
     ["rug", "RUG", OF_RUG],
     ["pet", "PET", OF_PET],
+    ["plaque", "NAMEPLATE", OF_PLAQUE],
   ];
-  const OF_DEFAULT = { wall: "beige", floor: "blue", view: "city", wallL: "clock", wallR: "poster", chair: "office", desk: "wood", deskL: "monitor", deskR: "mug", floorL: "plant", floorR: "cabinet", rug: "none", pet: "none" };
+  const OF_DEFAULT = { wall: "beige", floor: "blue", view: "city", wallL: "clock", wallR: "poster", chair: "office", desk: "wood", deskL: "monitor", deskR: "mug", floorL: "plant", floorR: "cabinet", rug: "none", pet: "none", plaque: "brass" };
   /** A player's office, filling anything missing or unknown with the default. */
   function officeOf(p) {
     const o = Object.assign({}, OF_DEFAULT, (p && p.office) || {});
@@ -9412,7 +9532,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       mini
         ? ""
         : `
-<div class="ofn"><b class="px">${esc(p.name)}</b><span>${esc(titleFor(p, lvl))}</span></div>
+<div class="ofn pl-${o.plaque}"><b class="px">${esc(p.name)}</b><span>${esc(titleFor(p, lvl))}</span></div>
 <div class="d20 pd ofd"${dieSt(p)} title="Last dice roll">${roll}</div>`
     }</div>`;
   }
@@ -9435,6 +9555,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["walls", "🖼 WALL ART", ["wallL", "wallR"]],
     ["desk", "🖥 DESK", ["desk", "chair", "deskL", "deskR"]],
     ["floor", "🪴 FLOOR & PET", ["floorL", "floorR", "pet"]],
+    ["plate", "🪪 NAMEPLATE", ["plaque"]],
   ];
   let ofTab = "room";
   document.addEventListener("click", (e) => {
@@ -9530,11 +9651,22 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     kw: ["⌨️", "Clear an inbox in Keyboard Warriors"],
     trail: ["🪑", "Reach day 5 on the Office Trail"],
   };
+  const Q_GAME_T = "Play today’s featured game mode"; // zk: the quest's name (the game is on the line below it)
+  // zk: coins for beating a highscore, by difficulty: once per game and difficulty a day
+  const QB = { easy: 10, normal: 15, hard: 25, insane: 40, vp: 10, mgr: 15, intern: 25 };
+  let qBest = []; // [pid, game, difficulty] waiting for questTick
+  /** A new best that beats a highscore (the player's own old best, or the team's top score) pays coins. */
+  function questBest(g, pid, d, sc, mine, top) {
+    if (!pid || !QB[d] || !SCG[g] || questPids().indexOf(pid) < 0 || !(sc > 0)) return;
+    if (!((mine > 0 && sc > mine) || (top > 0 && sc > top))) return;
+    qBest.push([pid, g, d]);
+    questSoon();
+  }
   // office maps ↔ short codes used in item ids ("of:<code>:<option>"), and the slot an item goes in
-  const OF_CODE = new Map([[OF_PET, "pet"], [OF_DESKI, "deski"], [OF_WALLI, "walli"], [OF_FLOORI, "floori"], [OF_VIEW, "view"], [OF_WALL, "wall"], [OF_FLOOR, "floor"], [OF_RUG, "rug"], [OF_DESK, "desk"], [OF_CHAIR, "chair"]]);
+  const OF_CODE = new Map([[OF_PLAQUE, "plaque"], [OF_PET, "pet"], [OF_DESKI, "deski"], [OF_WALLI, "walli"], [OF_FLOORI, "floori"], [OF_VIEW, "view"], [OF_WALL, "wall"], [OF_FLOOR, "floor"], [OF_RUG, "rug"], [OF_DESK, "desk"], [OF_CHAIR, "chair"]]);
   const OF_BYCODE = {};
   OF_CODE.forEach((c, m) => (OF_BYCODE[c] = m));
-  const OF_EQUIP = { pet: "pet", deski: "deskR", walli: "wallR", floori: "floorL", view: "view", wall: "wall", floor: "floor", rug: "rug", desk: "desk", chair: "chair" };
+  const OF_EQUIP = { plaque: "plaque", pet: "pet", deski: "deskR", walli: "wallR", floori: "floorL", view: "view", wall: "wall", floor: "floor", rug: "rug", desk: "desk", chair: "chair" };
   // [look | of, part or office code, option, rarity, shop shelf]
   const SHOP = [
     ["look", "headwear", "jester", "u", "avatar"],
@@ -9566,12 +9698,29 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     ["of", "wall", "galaxy", "e", "office"],
     ["of", "wall", "gold", "e", "office"],
     ["of", "desk", "gold", "l", "office"],
+    // zj: hats and nameplates
+    ["look", "headwear", "beret", "c", "avatar"],
+    ["look", "headwear", "fez", "c", "avatar"],
+    ["look", "headwear", "santa", "u", "avatar"],
+    ["look", "headwear", "antlers", "u", "avatar"],
+    ["look", "headwear", "laurel", "r", "avatar"],
+    ["look", "headwear", "knight", "r", "avatar"],
+    ["look", "headwear", "unicorn", "e", "avatar"],
+    ["of", "plaque", "wood", "c", "plaque"],
+    ["of", "plaque", "silver", "u", "plaque"],
+    ["of", "plaque", "marble", "u", "plaque"],
+    ["of", "plaque", "neon", "r", "plaque"],
+    ["of", "plaque", "gold", "r", "plaque"],
+    ["of", "plaque", "royal", "e", "plaque"],
+    ["of", "plaque", "diamond", "e", "plaque"],
+    ["of", "plaque", "rainbow", "l", "plaque"],
+    ["of", "plaque", "lava", "l", "plaque"],
   ].map(([k, slot, v, r, cat]) => ({ id: k + ":" + slot + ":" + v, k, slot, v, r, cat }));
   const SHOP_BY = {};
   SHOP.forEach((i) => (SHOP_BY[i.id] = i));
   // office previews zoom onto the item: [scale, where]
-  const SHOP_ZOOM = { pet: [2.2, "80% 90%"], deski: [2.4, "70% 46%"], walli: [2.4, "88% 18%"], floori: [1.8, "6% 78%"], rug: [1.7, "50% 92%"], view: [2, "50% 16%"], floor: [1.5, "50% 92%"], desk: [1.3, "50% 66%"] };
-  const SHOP_CATS = [["all", "ALL"], ["avatar", "🧍 AVATAR"], ["held", "✋ HELD ITEMS"], ["office", "🏢 OFFICE"], ["pets", "🐾 PETS"], ["owned", "✓ OWNED"]];
+  const SHOP_ZOOM = { plaque: [1.9, "50% 97%"], pet: [2.2, "80% 90%"], deski: [2.4, "70% 46%"], walli: [2.4, "88% 18%"], floori: [1.8, "6% 78%"], rug: [1.7, "50% 92%"], view: [2, "50% 16%"], floor: [1.5, "50% 92%"], desk: [1.3, "50% 66%"] };
+  const SHOP_CATS = [["all", "ALL"], ["avatar", "🧍 AVATAR"], ["held", "✋ HELD ITEMS"], ["office", "🏢 OFFICE"], ["pets", "🐾 PETS"], ["plaque", "🪪 NAMEPLATES"], ["owned", "✓ OWNED"]];
   const shopPrice = (i) => i.price || SHOP_PRICE[i.r];
   function shopName(i) {
     if (i.k === "look") return CHAR_PART[i.slot].opts[i.v].n;
@@ -9668,6 +9817,17 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     } catch (e) {}
     questSoon();
   }
+  /** Office Trail without the team board: this device remembers each character's best per role (for highscore coins). */
+  function trailBestLocal(pid, role, sc) {
+    if (!pid) return;
+    const L = gpLocal(pid);
+    L.tb = L.tb || {};
+    questBest("trail", pid, role, sc, L.tb[role] || 0, 0);
+    if (sc > (L.tb[role] || 0)) L.tb[role] = sc;
+    try {
+      localStorage.setItem(gpKey(pid), JSON.stringify(L));
+    } catch (e) {}
+  }
   /** Without sign-in, XP lines don't say who gave them: XP given on this device while playing as someone counts for them. */
   function questGave(ids) {
     const pid = !ACC && questPid();
@@ -9692,7 +9852,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const today = qDay();
     return {
       win: !!q.q.win || (state.battles || []).some((b) => b.w === pid && qDay(b.ts) === today),
-      give: !!q.q.give || state.log.some((e) => e.by === pid && e.pid !== pid && (Number(e.pts) || 0) > 0 && qDay(e.ts) === today) || (!ACC && gpLocal(pid).gv === today),
+      give: !!q.q.give || state.log.some((e) => e.by === pid && e.pid !== pid && (Number(e.pts) || 0) > 0 && !isBattleLine(e) && qDay(e.ts) === today) || (!ACC && gpLocal(pid).gv === today), // zk: battle XP lines aren't gifts
       game: !!q.q.game || (() => {
         const L = gpLocal(pid);
         return L.d === today && (L.t || []).indexOf(q.q.gm) >= 0;
@@ -9715,10 +9875,10 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     questPids().forEach((pid) => {
       const q = qsOf(pid),
         before = JSON.stringify(q),
-        pay = (n, what, ico) => {
+        pay = (n, what, ico, head) => {
           q.c += n;
           q.e += n;
-          news.push([pid, what, n, ico]);
+          news.push([pid, what, n, ico, head]);
         };
       // login streak (weekends don't break it)
       if (q.ls.d !== today) {
@@ -9730,8 +9890,16 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
       const st = questDone(pid, q);
       if (st.win && !q.q.win) (q.q.win = 1), q.qn++, pay(QC.win, "Win a battle", "⚔");
       if (st.give && !q.q.give) (q.q.give = 1), q.qn++, pay(QC.give, "Give someone XP", "⭐");
-      if (st.game && !q.q.game) (q.q.game = 1), q.qn++, pay(QC.game, Q_GAMES[q.q.gm][1], Q_GAMES[q.q.gm][0]);
+      if (st.game && !q.q.game) (q.q.game = 1), q.qn++, pay(QC.game, Q_GAME_T, Q_GAMES[q.q.gm][0]);
       if (q.q.win && q.q.give && q.q.game && !q.q.all) (q.q.all = 1), q.qf++;
+      // zk: highscores beaten (q.q.hb: today's "game:difficulty" already paid; hs: highscore rewards in all)
+      qBest = qBest.filter(([p, gm, d]) => {
+        if (p !== pid) return true;
+        const k = gm + ":" + d;
+        q.q.hb = q.q.hb || [];
+        if (q.q.hb.indexOf(k) < 0) q.q.hb.push(k), (q.hs = (q.hs || 0) + 1), pay(QB[d], `${SCG[gm].n} · ${SC_DN[d]}`, (Q_GAMES[gm] || ["🏆"])[0], "NEW HIGHSCORE!");
+        return false;
+      });
       const g = guildOf(pid);
       if (g && q.gw !== wk && guildWeekXp(g, wk) >= GUILD_GOAL) (q.gw = wk), q.gq++, pay(QC.guild, `${g.name} ${guildVerb(g.name)} ${GUILD_GOAL.toLocaleString()} XP this week`, "🛡");
       if (JSON.stringify(q) === before) return;
@@ -9745,7 +9913,7 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     qBusy = false;
     if (news.length) sfx("ach");
     // the quest pop-ups first, then any achievement they unlocked (render)
-    news.forEach(([pid, what, n, ico]) => toast(`${qCheck()} QUEST COMPLETE!<br>${ico} ${esc(what)} · +${n} ${COIN}${ACC && me.pids.length > 1 ? `<br>${esc((plOf(pid) || {}).name || "")}` : ""}`));
+    news.forEach(([pid, what, n, ico, head]) => toast(`${head ? "🏆 " + head : qCheck() + " QUEST COMPLETE!"}<br>${ico} ${esc(what)} · +${n} ${COIN}${ACC && me.pids.length > 1 ? `<br>${esc((plOf(pid) || {}).name || "")}` : ""}`, true));
     render();
   }
 
@@ -9813,8 +9981,8 @@ ${ddOn() ? `<div class="ddrow"><span class="px lab" style="margin:0">🎲 DOUBLE
     const daily = `<div class="box qbox"><h2 class="px">☀ DAILY QUESTS <span class="qcount">${nDone}/3</span></h2><div class="sub qreset">New quests at midnight (Eastern) · in ${qLeft(nextDay - srvNow())}</div>
 ${qRow("⚔", "Win a battle", st.win, QC.win, '<div class="qsub">A teammate or the bot: any win counts.</div>')}
 ${qRow("⭐", "Give someone XP", st.give, QC.give, '<div class="qsub">Award XP to a teammate on the Board tab.</div>')}
-${qRow(gm[0], gm[1], st.game, QC.game, '<div class="qsub">Today’s game. It changes every day, and picks your favorite more often.</div>')}
-${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK TOMORROW.</div>` : ""}</div>`;
+${qRow(gm[0], Q_GAME_T, st.game, QC.game, `<div class="qsub">Today: ${esc(gm[1])}. It changes every day and picks your favorite more often.</div>`)}
+${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK TOMORROW.</div>` : ""}<div class="sub qhb">🏆 Beat a highscore in any game: +${QB.easy} to +${QB.insane} ${COIN}, more on harder modes (once per game and difficulty a day).</div></div>`;
     const guild = g
       ? `<div class="box qbox"><h2 class="px">🛡 GUILD QUEST</h2><div class="sub qreset">Weekly · resets Monday · in ${qLeft(nextWk - srvNow())}</div>
 <div class="qrow${gdone ? " qdone" : ""}"><span class="qi" aria-hidden="true">${crestHtml(g.crest)}</span><div class="qt"><div class="qn">${esc(g.name)} ${guildVerb(g.name)} ${GUILD_GOAL.toLocaleString()} XP this week</div>
@@ -9823,7 +9991,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
           gdone ? `${qCheck()}<span class="px qok">COMPLETE</span>` : `<span class="px">+${QC.guild}</span> ${COIN}`
         }</span></div></div>`
       : `<div class="box qbox"><h2 class="px">🛡 GUILD QUEST</h2><div class="sub" style="margin:0">Join a guild on the Guilds tab to take on a weekly guild quest (+${QC.guild} coins for every member).</div></div>`;
-    const streak = `<div class="box qbox"><h2 class="px">📅 LOGIN STREAK</h2><div class="qls"><span class="px qlsn">${ls}</span><div class="sub" style="margin:0">day${ls === 1 ? "" : "s"} in a row (weekends don’t break it) · best ${Math.max(q.ls.b || 0, ls)} · ${q.ls.n || 0} day${q.ls.n === 1 ? "" : "s"} in all</div></div></div>`;
+    const streak = `<div class="box qbox"><h2 class="px">📅 LOGIN STREAK</h2><div class="qls"><span class="px qlsn">${ls}</span><div class="sub" style="margin:0">day${ls === 1 ? "" : "s"} in a row (weekends don’t break it)</div></div></div>`;
     el.innerHTML = qWhoHtml() + qCoinBox(pid, '<br><button class="ghost px tiny" data-gotab="shop" style="margin-top:6px">🛒 SHOP</button>') + `<div class="qcols"><div>${daily}${guild}</div><div>${streak}</div></div>`;
   }
 
@@ -9839,8 +10007,9 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     }
     const o = Object.assign(officeOf(p), { [OF_EQUIP[i.slot]]: i.v });
     if (i.slot === "deski" && o.desk === "none") o.desk = "wood";
-    const z = SHOP_ZOOM[i.slot] || [1, "50% 50%"];
-    return `<div class="shz" style="--sz:${z[0]};--so:${z[1]}">${officeScene(Object.assign({}, p, { office: o }), 0, 0, true)}</div>`;
+    const z = SHOP_ZOOM[i.slot] || [1, "50% 50%"],
+      plq = i.slot === "plaque"; // nameplates: the full scene (the mini one has no nameplate)
+    return `<div class="shz${plq ? " shplq" : ""}" style="--sz:${z[0]};--so:${z[1]}">${officeScene(Object.assign({}, p, { office: o }), 0, plq ? calc(totals()[p.id]).lvl : 0, !plq)}</div>`;
   }
   const shopEquipped = (p, i) => (i.k === "look" ? lookOf(p)[i.slot] === i.v : OF_SLOTS.some(([k, , cat]) => OF_CODE.get(cat) === i.slot && officeOf(p)[k] === i.v));
   function shopCard(p, i) {
@@ -9873,7 +10042,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     el.innerHTML =
       qWhoHtml() +
       qCoinBox(pid, `<br>${nOwn} of ${SHOP.length} items unlocked`) +
-      `<div class="box"><h2 class="px">🛒 SHOP</h2><div class="sub" style="margin:0 0 8px">Earn coins with daily and guild quests (Quests tab). What you unlock shows up in your profile’s ✎ EDIT, under AVATAR and OFFICE.</div>
+      `<div class="box"><h2 class="px">🛒 SHOP</h2><div class="sub" style="margin:0 0 8px">Earn coins with daily and guild quests.</div>
 <div class="pick">${SHOP_CATS.map(([k, n]) => `<span class="chip${shopCat === k ? " on" : ""}" data-shcat="${k}">${n}</span>`).join("")}</div>
 <div class="shgrid">${items.length ? items.map((i) => shopCard(p, i)).join("") : '<div class="sub">Nothing here yet.</div>'}</div></div>`;
   }
@@ -10361,14 +10530,14 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     if (tab === "battle") duelRender();
   }
   /** Admin settings: whether the dots work. */
+  /** Settings → ONLINE DOTS (everyone): what the colors mean, and whether they're on. */
   function presSettingsHtml() {
-    const st =
-      presOk === "ok"
-        ? "🟢 ON · green: online · yellow: away · red: in a game or battle"
-        : presOk === "no"
-          ? `⚪ NOT SET UP (${presWhy}). The dots need a Realtime Database in Firebase with the dots rules. Battles work without them.`
-          : "checking…";
-    return `<div class="sub" style="margin:8px 0 4px"><b class="px" style="font-size:.85em">ONLINE DOTS:</b> ${st}</div>`;
+    const legend = `<div class="dotkey"><span><i class="pdot on"></i>Online</span><span><i class="pdot away"></i>Away</span><span><i class="pdot game"></i>In a game or battle</span></div>`;
+    if (presOk === "ok") return `<div class="sub" style="margin:2px 0 6px">Shown next to names on the board and the Battle tab.</div>${legend}`;
+    if (presOk !== "no") return `<div class="sub" style="margin:2px 0 6px">Checking…</div>`;
+    return `<div class="sub" style="margin:2px 0 6px">Not available in this save file.${
+      adminOn ? ` Admins: the dots need a Realtime Database in Firebase with the dots rules (${esc(presWhy)}). Battles work without them.` : ""
+    }</div>`;
   }
   /** Tab switch: a spin left half-way counts as shown. */
   function duelTab(t) {
@@ -11084,7 +11253,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     return `<details class="cdet" data-dk="s:dn"${openDet.has("s:dn") ? " open" : ""}><summary><span class="px lab">🎲 DOUBLE OR NOTHING: ${dnOn() ? "ON" : "OFF"}</span></summary>
 <label class="chk"><input type="checkbox" data-sck="dnOn" ${dnOn() ? "checked" : ""}> Double or nothing (after a win, the winner can bet it on a rematch)</label>
 <div class="row2" style="justify-content:flex-start;gap:8px">A rematch win pays Win XP × <input type="number" min="1" max="5" step="0.5" data-set="dnMul" value="${dnMul()}" style="width:80px">${savedTag("dnMul")}</div>
-<div class="sub" style="margin:0 0 6px">Now: winning the rematch pays +${Math.round(win * dnMul())} XP. Losing it pays 0 and gives the other player a comeback win (+${win}). The other player has to accept; rematches don’t count toward the limits.</div></details>${presSettingsHtml()}`;
+<div class="sub" style="margin:0 0 6px">Now: winning the rematch pays +${Math.round(win * dnMul())} XP. Losing it pays 0 and gives the other player a comeback win (+${win}). The other player has to accept; rematches don’t count toward the limits.</div></details>`;
   }
 
   /* ==== 19. GRAVEYARD ====================================================
@@ -11712,6 +11881,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     state.trailRuns = state.trailRuns.slice(-200);
     state.trailFallen = state.trailFallen.slice(-500);
     if (won && g.score > 0 && scV2() && myPid()) scSave("trail", myPid(), g.role, g.score, { team: g.party.map((m) => m.name), day: g.day });
+    else if (won && g.score > 0) trailBestLocal(ACC ? myPid() : questPid(), g.role, g.score); // zk: no team board here
     persist();
     g.screen = "end";
     sfx(won ? "level" : "down");
@@ -12373,6 +12543,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
     const L = state.dashScores,
       mine = L.find((e) => e.pid === p.id && e.diff === d.diff);
     if (mine && mine.score >= sc) return;
+    questBest("dash", p.id, d.diff, sc, mine ? mine.score : 0, Math.max(0, ...L.filter((e) => e.pid !== p.id && e.diff === d.diff).map((e) => e.score)));
     if (mine) Object.assign(mine, { score: sc, ts: Date.now(), name: p.name });
     else L.push({ id: uid(), pid: p.id, name: p.name, score: sc, diff: d.diff, ts: Date.now() });
     d.lbView = d.diff;
@@ -13058,6 +13229,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
       L = state.flapScores,
       mine = L.find((e) => e.pid === p.id && flapDiffOf(e) === d);
     if (mine && mine.score >= sc) return;
+    questBest("flap", p.id, d, sc, mine ? mine.score : 0, Math.max(0, ...L.filter((e) => e.pid !== p.id && flapDiffOf(e) === d).map((e) => e.score)));
     if (mine) Object.assign(mine, { score: sc, ts: Date.now(), name: p.name, diff: d });
     else L.push({ id: uid(), pid: p.id, name: p.name, score: sc, ts: Date.now(), diff: d });
     flap.lbNew = p.id;
@@ -13692,6 +13864,7 @@ ${nDone === 3 ? `<div class="qall px">${qCheck()} ALL DONE FOR TODAY! COME BACK 
       L = state.typeScores,
       mine = L.find((e) => e.pid === p.id && kwDiffOf(e) === d);
     if (mine && mine.score >= st.score) return "low";
+    questBest("kw", p.id, d, st.score, mine ? mine.score : 0, Math.max(0, ...L.filter((e) => e.pid !== p.id && kwDiffOf(e) === d).map((e) => e.score)));
     const rec = { name: p.name, score: st.score, diff: d, ts: Date.now(), wpm: Math.round(st.wpm), acc: Math.round(st.acc * 100), secs: Math.round(st.ms / 100) / 10 };
     if (mine) Object.assign(mine, rec);
     else L.push(Object.assign({ id: uid(), pid: p.id }, rec));
@@ -14839,7 +15012,7 @@ ${canBlock ? `<label class="chk"><input type="checkbox" id="rpBlock"> Also block
       (L.length
         ? L.map((pid) => `<div class="brow"><span>${plOf(pid) ? miniHtml(plOf(pid)) + " " : ""}${esc(rawName(pid))}</span><button class="ghost px tiny" data-unblock="${qa(pid)}">UNBLOCK</button></div>`).join("")
         : '<div class="sub" style="margin:2px 0 6px">Nobody. Block someone from their profile.</div>') +
-        '<div class="sub" style="margin:6px 0">You don’t see a blocked person’s posts, comments or mentions, and their challenges are declined for you. They aren’t told.</div>',
+        '<div class="sub" style="margin:6px 0">You won’t see a blocked person’s posts, comments, mentions, or battle notifications.</div>',
     );
   }
   document.addEventListener("click", (e) => {
