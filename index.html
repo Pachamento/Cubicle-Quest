@@ -60,6 +60,7 @@
   --r: 0;               /* corner radius  */
   --bw: 3px;            /* border width   */
   --sh: 4px 4px 0 var(--line);
+  --tsh: 2px 2px 0 var(--line); /* title shadow (header + lock screen) */
   color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -78,18 +79,21 @@
   --f1: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f2: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fs: 16px; --r: 12px; --bw: 1px; --sh: 0 1px 3px rgba(0,0,0,.12);
+  --tsh: none;
   color-scheme: light;
 }
 :root[data-skin=msdos] {
   --bg: #0000a8; --panel: #0000a8; --ink: #e6e6e6; --mute: #55ffff; --line: #fff;
   --gold: #ffff55; --hl: #0000d8; --og: #0000a8;
   --f1: 'VT323', monospace; --fs: 22px; --sh: 0 0 0 0 transparent;
+  --tsh: 2px 2px 0 #000; /* a hard black drop shadow, like a DOS window (the white outline color smeared the title) */
 }
 :root[data-skin=scifi] {
   --bg: #05121c; --panel: #0a1f2e; --ink: #d8f6ff; --mute: #6fb7cc; --line: #00e5ff;
   --gold: #00e5ff; --hl: #0f3044; --og: #00222c;
   --f1: Orbitron, system-ui, sans-serif; --f2: ui-monospace, Menlo, monospace;
   --fs: 15px; --r: 4px; --bw: 2px; --sh: 0 0 12px rgba(0,229,255,.35);
+  --tsh: 0 0 10px rgba(0,229,255,.45); /* a soft glow (a cyan offset copy doubled the cyan title) */
 }
 :root[data-skin=tavern] {
   --bg: #d8c59b; --panel: #f2e6c8; --ink: #3a2916; --mute: #7a6446; --line: #3a2916;
@@ -100,9 +104,9 @@
 :root[data-skin=modern] .px { font-size: 13px !important; font-weight: 700 }
 :root[data-skin=modern] h1.px { font-size: 26px !important }
 :root[data-skin=msdos] .px { font-size: 17px !important }
-:root[data-skin=msdos] h1.px { font-size: 28px !important }
+:root[data-skin=msdos] h1.px { font-size: 32px !important; letter-spacing: .04em }
 :root[data-skin=scifi] .px { font-size: 11px !important }
-:root[data-skin=scifi] h1.px { font-size: 20px !important }
+:root[data-skin=scifi] h1.px { font-size: 20px !important; letter-spacing: .06em }
 
 /* ---------- 2. PAGE BASE & LAYOUT ----------------------------------- */
 html { scroll-padding-top: env(safe-area-inset-top, 0px) }
@@ -122,7 +126,7 @@ body::before { /* theme stripe (only atari sets one) */
 .wrap { max-width: 1040px; margin: 0 auto }
 section[hidden] { display: none }
 .px { font-family: var(--f1); letter-spacing: 0 }   /* "pixel" heading font */
-h1 { font-size: clamp(14px, 3.6vw, 22px); margin: 4px 0 2px; color: var(--gold); line-height: 1.4; text-shadow: 2px 2px 0 var(--line) }
+h1 { font-size: clamp(14px, 3.6vw, 22px); margin: 4px 0 2px; color: var(--gold); line-height: 1.4; text-shadow: var(--tsh) }
 h2 { font-size: 12px; margin: 0 0 10px; line-height: 1.5; font-family: var(--f1) }
 .sub { color: var(--mute); margin: 0 0 14px }
 .lab { font-size: 9px; color: var(--mute); margin: 10px 0 4px }  /* small field label */
@@ -525,10 +529,12 @@ button.shw.on { background: var(--gold); color: var(--og) }
 #moveBan button { font-size: 10px; padding: 4px 8px }
 #conf { position: fixed; inset: 0; pointer-events: none; z-index: 20 }  /* confetti canvas */
 #rain { position: fixed; inset: 0; pointer-events: none; z-index: 19 }  /* graveyard rain canvas */
-/* body.fri is set while Friday mode is on: board cards bob (avatars stay still) */
+/* body.fri is set while Friday mode is on: board cards bob (avatars stay still).
+   The bob is locked to the page's clock (fbobLock, after every redraw), so new cards carry on
+   exactly where the old ones were instead of starting over (zg). --fbd: older browsers only. */
 @keyframes fbob { 0%,100% { translate: 0 0 } 50% { translate: 0 -7px } }
-body.fri .card { animation: fbob 1.1s ease-in-out infinite }
-body.fri .card:nth-child(even) { animation-delay: -.55s }
+body.fri .card { animation: fbob 1.1s ease-in-out infinite; animation-delay: var(--fbd, 0s) }
+body.fri .card:nth-child(even) { animation-delay: calc(var(--fbd, 0s) - .55s) }
 #toast {
   position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 40;
   transform: translate(-50%, calc(-100% - 40px)); transition: transform .4s; /* fully off-screen until shown */
@@ -542,7 +548,7 @@ body.fri .card:nth-child(even) { animation-delay: -.55s }
 #gate[hidden] { display: none }
 body.locked { overflow: hidden }
 .gbox { width: min(460px, 100%); margin: 0; padding: 22px 20px }
-.glogo { text-align: center; color: var(--gold); font-size: clamp(14px, 4vw, 20px); line-height: 1.5; margin: 4px 0 16px; text-shadow: 2px 2px 0 var(--line) }
+.glogo { text-align: center; color: var(--gold); font-size: clamp(14px, 4vw, 20px); line-height: 1.5; margin: 4px 0 16px; text-shadow: var(--tsh) }
 .gfiles { display: grid; gap: 10px }
 .gfile { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 14px 12px; font-size: 11px; line-height: 1.5 }
 .gfile.on { background: var(--gold); color: var(--og) }
@@ -1249,7 +1255,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zf";
+  const APP_VERSION = "2026-12-11 zg";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1698,7 +1704,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   // [id, label] for each theme; ids match :root[data-skin=...] in the CSS
   const THEMES = [
     ["retro", "RETRO"],
-    ["atari", "ATARI"],
+    ["atari", "RETRO 2"], // (id kept: it's what's saved; only the label changed in zg)
     ["modern", "MODERN"],
     ["msdos", "MS-DOS"],
     ["scifi", "SCI-FI"],
@@ -2897,9 +2903,22 @@ button.dangerbtn { background: #e5484d; color: #fff }
     }
   }
   /** Apply Friday mode to the page: dance class, button state, banner, confetti, music. */
+  /**
+   * Friday bob: lock every card's bob to the page clock, so the new cards a redraw makes carry
+   * on exactly where the old ones were instead of starting over (redraws come with every
+   * teammate's change). Older browsers without getAnimations get the CSS-only version (--fbd).
+   */
+  function fbobLock() {
+    const b = $("#board");
+    if (!document.body.classList.contains("fri")) return;
+    if (!document.getAnimations) return b.style.setProperty("--fbd", -Math.round(performance.now() % 1100) + "ms");
+    b.querySelectorAll(".card").forEach((c) => c.getAnimations().forEach((a) => a.animationName === "fbob" && (a.startTime = 0)));
+  }
   function friRender() {
     const on = friOn();
+    const was = document.body.classList.contains("fri");
     document.body.classList.toggle("fri", on);
+    if (on && !was) fbobLock(); // Friday just started: the cards already on the board start in step
     $("#btnFri").classList.toggle("on", on);
     $("#friBan").hidden = !on;
     cfSet(on);
@@ -5576,6 +5595,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     $("#board").className = view === "cards" ? "" : view;
     $$(".vb[data-v]").forEach((x) => x.classList.toggle("on", x.dataset.v === view));
     $("#board").innerHTML = R.map(cardHtml).join("");
+    fbobLock();
 
     // Player pickers, log, buffs, and the open tab
     pickTargets();
