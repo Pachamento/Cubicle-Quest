@@ -1249,7 +1249,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-10 zd";
+  const APP_VERSION = "2026-12-11 ze";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1285,7 +1285,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       // config: { apiKey: "AIza…", authDomain: "your-app.firebaseapp.com", projectId: "your-app", appId: "1:123:web:abc" },
       team: "cubicle-quest-team",
       signIn: "anonymous",
-      home: "", // the new site's address, e.g. "office-odyssey-71796.web.app": turns on the "we've moved" banner on the old GitHub address (empty = no banner)
+      home: "", // the new site's address, "cubiclelegends.com": turns on the "we've moved" banner on the old GitHub address (empty = no banner)
     },
     window.CUBICLE_QUEST_FIREBASE || {},
   );
@@ -7483,7 +7483,8 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
      every device to download the file in full once (LIGHT SYNC).            */
   const ppHost = () => {
     const h = location.hostname || "";
-    return /github\.io$/i.test(h) ? "GitHub Pages (GitHub, Inc.)" : /\.web\.app$|\.firebaseapp\.com$/i.test(h) ? "Firebase Hosting (Google)" : h ? "The web host of " + h : "";
+    // cubiclelegends.com is connected to Firebase Hosting (Deployment Plan, Phase 1)
+    return /github\.io$/i.test(h) ? "GitHub Pages (GitHub, Inc.)" : /\.web\.app$|\.firebaseapp\.com$|(^|\.)cubiclelegends\.com$/i.test(h) ? "Firebase Hosting (Google)" : h ? "The web host of " + h : "";
   };
   const ppWho = () => (PRIVACY.by ? esc(PRIVACY.by) : "The people who run this site");
   const ppContact = (fallback) => (PRIVACY.contact ? `<a href="mailto:${qa(PRIVACY.contact)}">${esc(PRIVACY.contact)}</a>` : fallback);
