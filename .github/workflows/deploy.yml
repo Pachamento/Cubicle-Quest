@@ -1,0 +1,26 @@
+# Cubicle Quest: every commit to main goes live at https://cubiclelegends.com (and https://office-odyssey-71796.web.app)
+# minify.js makes the public copy (public/index.html);
+# the readable index.html stays in this private repo.
+name: Deploy to Firebase Hosting
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # adds a "Run workflow" button on the Actions tab, to redeploy without uploading
+permissions:
+  contents: read # the job only reads the repository
+concurrency:
+  group: deploy-live # two quick uploads deploy one after the other, newest last
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: node minify.js
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_OFFICE_ODYSSEY_71796 }}
+          channelId: live
+          projectId: office-odyssey-71796
