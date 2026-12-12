@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  CUBICLE QUEST · team XP tracker
+  CUBICLE LEGENDS · team XP tracker
   One self-contained file: styles, page markup and script are all below.
   Hosted as a Claude artifact it syncs the whole team through a shared
   database; opened as a downloaded file it saves in the browser instead.
@@ -12,12 +12,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"> <!-- keeps search engines from listing the site -->
 <meta name="theme-color" content="#14112a">
-<title>Cubicle Quest</title>
+<title>Cubicle Legends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* =====================================================================
-   CUBICLE QUEST · STYLESHEET
+   CUBICLE LEGENDS · STYLESHEET
    ---------------------------------------------------------------------
     1. Theme tokens (colors, fonts, borders per theme)
     2. Page base & layout
@@ -1142,7 +1142,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 
   <!-- ===== HEADER: title + subheading (changed in Settings → Admin Settings) ===== -->
   <div class="hdr">
-    <h1 class="px">⚔ <span id="title">CUBICLE QUEST</span> ⚔</h1>
+    <h1 class="px">⚔ <span id="title">CUBICLE LEGENDS</span> ⚔</h1>
     <p class="sub"><span id="subtitle">Team XP tracker</span> · <span id="status">loading…</span></p>
   </div>
 
@@ -1297,9 +1297,9 @@ button.dangerbtn { background: #e5484d; color: #fff }
 </div>
 
 <script>
-/*! Cubicle Quest · © 2026 Cameron Fisher · All rights reserved. Not for copying or reuse. */
+/*! Cubicle Legends · © 2026 Cameron Fisher · All rights reserved. Not for copying or reuse. */
 /* =======================================================================
-   CUBICLE QUEST · APP SCRIPT
+   CUBICLE LEGENDS · APP SCRIPT
    -----------------------------------------------------------------------
    One self-contained script (no libraries, no build step). Everything is
    inside one function so nothing leaks onto window.
@@ -1389,7 +1389,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 (function () {
   "use strict";
   // Shown at the bottom of Settings and on the lock screen, so you can tell which upload a browser is running
-  const APP_VERSION = "2026-12-11 zm";
+  const APP_VERSION = "2026-12-11 zn";
 
   /* ==== FIREBASE SETTINGS (optional) ====================================
      Leave config as null and nothing changes: on claude.ai the page uses
@@ -1863,7 +1863,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
 
   // The shared team data (see the header comment for its full shape)
   let state = {
-    title: "CUBICLE QUEST",
+    title: "CUBICLE LEGENDS",
     players: ["knight", "wizard", "elf", "robot", "dragon"].map((n, i) => ({
       id: "p" + (i + 1),
       name: "Player " + (i + 1),
@@ -1967,7 +1967,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     }
     return { lvl: l, into: left, next: need(l + 1) };
   };
-  /** Validate and upgrade a loaded save. Returns null if it isn't a Cubicle Quest save. */
+  /** Validate and upgrade a loaded save. Returns null if it isn't a Cubicle Legends save. */
   const norm = (o) => {
     if (!o || !Array.isArray(o.players) || !o.players.length || !Array.isArray(o.log)) return null;
     o.buffs = o.buffs || [];
@@ -2004,7 +2004,8 @@ button.dangerbtn { background: #e5484d; color: #fff }
     delete o.settings.hz2;
     delete o.live; // left over from the removed live-battle viewer
     if (!THEMES.some((t) => t[0] === o.settings.theme)) o.settings.theme = "retro";
-    if (o.title === "OFFICE QUEST") o.title = "CUBICLE QUEST";
+    // zn: renamed to Cubicle Legends: a save file still titled with an old name (any case) follows
+    if (/^\s*(office|cubicle) quest\s*$/i.test(o.title || "")) o.title = "CUBICLE LEGENDS";
     return o;
   };
   /** { playerId: total XP } summed from the quest log. */
@@ -3459,7 +3460,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
         );
       } catch (x) {
         pending = null;
-        bmsg("That file isn’t a valid Cubicle Quest backup.");
+        bmsg("That file isn’t a valid Cubicle Legends backup.");
       }
     };
     r.readAsText(f);
@@ -3630,7 +3631,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       byTime = (a) => a.sort((x, y) => (x.ts || 0) - (y.ts || 0) || String(x.id).localeCompare(String(y.id))),
       m = cache["data/meta"] || {};
     return norm({
-      title: m.title || "CUBICLE QUEST",
+      title: m.title || "CUBICLE LEGENDS",
       sub: m.sub || "",
       fri: m.fri || "",
       settings: m.settings || {},
@@ -3758,7 +3759,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const seen = new Set();
     s.battles = s.battles.filter((b) => !seen.has(b.id) && seen.add(b.id)); // a record can't count twice
     ["log", "posts", "comments", "battles", "trailRuns", "trailFallen"].forEach((k) => byTime(s[k]));
-    return scFill(norm(Object.assign(s, { title: m.title || "CUBICLE QUEST", sub: m.sub || "", fri: m.fri || "", settings: m.settings || {} })));
+    return scFill(norm(Object.assign(s, { title: m.title || "CUBICLE LEGENDS", sub: m.sub || "", fri: m.fri || "", settings: m.settings || {} })));
   }
   /** Can this account write that document? (The same test the security rules make.) */
   function acCanWrite(p) {
@@ -4098,10 +4099,10 @@ button.dangerbtn { background: #e5484d; color: #fff }
         syncEp = pr.ep;
         window.__syncMode = "full";
         syncMark();
-        toast("🔄 CUBICLE QUEST WAS UPDATED<br>Your last change didn’t save. Please do it once more.");
+        toast("🔄 CUBICLE LEGENDS WAS UPDATED<br>Your last change didn’t save. Please do it once more.");
         return;
       }
-      toast("🔄 CUBICLE QUEST WAS UPDATED<br>Reloading…");
+      toast("🔄 CUBICLE LEGENDS WAS UPDATED<br>Reloading…");
       setTimeout(() => location.reload(), 1800);
     });
   }
@@ -4383,7 +4384,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
   /** Draw the lock screen. */
   function gateDraw(err) {
     $("#gate").innerHTML = `<div class="box gbox">
-      <div class="px glogo">⚔ CUBICLE QUEST ⚔</div>
+      <div class="px glogo">⚔ CUBICLE LEGENDS ⚔</div>
       <div class="px lab" style="text-align:center;margin:0 0 14px">CHOOSE A SAVE FILE</div>
       <div class="gfiles">${SAVE_FILES.map(
         (f, i) => `<button class="ghost px gfile${gatePick === i ? " on" : ""}" data-gf="${i}"><span class="gnum">${i + 1}</span><span class="gname">${esc(fileName(i))}</span><span aria-hidden="true">🔒</span></button>`,
@@ -4505,7 +4506,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     } catch (e) {}
     const host = String(FIREBASE.home).replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
       b = $("#moveBan");
-    b.innerHTML = `<span>🏠 CUBICLE QUEST HAS MOVED TO <a href="https://${host}/">${host}</a> · SIGN IN THERE WITH THE SAME ACCOUNT</span><button class="px" data-mvgo="1">OPEN IT</button><button class="ghost px" data-mvx="1" aria-label="Hide this message">✕</button>`;
+    b.innerHTML = `<span>🏠 CUBICLE LEGENDS HAS MOVED TO <a href="https://${host}/">${host}</a> · SIGN IN THERE WITH THE SAME ACCOUNT</span><button class="px" data-mvgo="1">OPEN IT</button><button class="ghost px" data-mvx="1" aria-label="Hide this message">✕</button>`;
     b.hidden = false;
     b.addEventListener("click", (e) => {
       if (e.target.closest("[data-mvgo]")) location.href = "https://" + host + "/";
@@ -4601,7 +4602,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     else if (acView === "join") h = who + acJoinHtml() + err;
     else if (acView === "upgrade") h = who + acUpHtml() + err;
     else if (acView === "newfile") h = who + acNewHtml() + err;
-    $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE QUEST ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION} · <a href="#" data-privacy="1">Privacy policy</a></div></div>`;
+    $("#gate").innerHTML = `<div class="box gbox"><div class="px glogo">⚔ CUBICLE LEGENDS ⚔</div>${h}<div class="sub" style="margin:14px 0 0;font-size:.75em;text-align:center">Version ${APP_VERSION} · <a href="#" data-privacy="1">Privacy policy</a></div></div>`;
     $$("#gate input").forEach((i) => i.id in acKeep && (i.value = acKeep[i.id]));
     const f = $$("#gate input").find((i) => !i.value && i.type !== "checkbox");
     if (f) f.focus();
@@ -4807,7 +4808,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       return `${done("⚠ THIS LINK DIDN’T WORK")}<div class="sub" style="text-align:center;margin:0 0 12px">It has expired, was already used, or a newer email replaced it. If you're signed in on another tab, check it: you may already be in. Otherwise sign in, press RESEND EMAIL (or FORGOT PASSWORD) and use the newest email.</div>
 <button class="px acgo" data-ac="linkskip" style="width:100%">GO TO SIGN IN</button>`;
     if (L.mode === "verifyEmail")
-      return `${done("✉ VERIFY YOUR EMAIL")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to finish setting up your Cubicle Quest account.</div>
+      return `${done("✉ VERIFY YOUR EMAIL")}<div class="sub" style="text-align:center;margin:0 0 12px">Press the button to finish setting up your Cubicle Legends account.</div>
 <button class="px acgo" data-ac="linkgo" style="width:100%">VERIFY MY EMAIL</button>`;
     if (L.mode === "resetPassword")
       return `${done("🔑 CHOOSE A NEW PASSWORD")}<div class="acwho"><span>${esc(L.email || "")}</span></div>
@@ -5171,7 +5172,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
     const fid = "f" + uid(),
       pid = uid(),
       root = db.collection("files").doc(fid),
-      st = norm({ title: "CUBICLE QUEST", players: [{ id: pid, name: cn, av: AVATARS[0], title: "", motto: "", skills: [] }], log: [], settings: { wsFrom: Date.now() } });
+      st = norm({ title: "CUBICLE LEGENDS", players: [{ id: pid, name: cn, av: AVATARS[0], title: "", motto: "", skills: [] }], log: [], settings: { wsFrom: Date.now() } });
     await root.set({ name, v: 1 });
     await root.collection("members").doc(me.uid).set({ email: me.email, pids: [pid], role: "admin", ts: Date.now() });
     await root.collection("private").doc("info").set({ code });
@@ -5829,7 +5830,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       localStorage.setItem("xpq_theme", skinNow()); // so the lock screen matches next time
     } catch (e) {}
     // Header text (skip the one being edited)
-    const T = state.title || "CUBICLE QUEST",
+    const T = state.title || "CUBICLE LEGENDS",
       te = $("#title"),
       se = $("#subtitle");
     te.textContent = T;
@@ -7438,7 +7439,7 @@ button.dangerbtn { background: #e5484d; color: #fff }
       : "";
     const admin = adminOn
       ? `${saveBox}
-<div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE QUEST")}" style="width:100%">
+<div class="px lab">TITLE ${savedTag("title")}</div><input data-tset="title" maxlength="40" value="${qa(state.title || "CUBICLE LEGENDS")}" style="width:100%">
 <div class="px lab">SUBHEADING ${savedTag("sub")}</div><input data-tset="sub" maxlength="80" value="${qa(state.sub || "Team XP tracker")}" style="width:100%">
 <label class="chk" style="margin:10px 0 6px"><input type="checkbox" data-sck="graveOn" ${s.graveOn ? "checked" : ""}> 🪦 Show the Graveyard tab</label>${
           ACC
@@ -7619,7 +7620,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
     const k = e.target.dataset.tset;
     if (!k || !adminOn) return;
     const v = e.target.value.trim().slice(0, k === "title" ? 40 : 80);
-    if (k === "title") state.title = v || "CUBICLE QUEST";
+    if (k === "title") state.title = v || "CUBICLE LEGENDS";
     else state.sub = v;
     savedKey = k;
     clearTimeout(savedT);
@@ -7798,7 +7799,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
   const ppList = (items) => `<ul class="ppl">${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   /** The privacy policy as HTML (wording depends on how this copy runs). */
   function privacyHtml() {
-    const head = `<div class="row2"><h2 class="px" style="margin:0">📄 PRIVACY POLICY</h2><button class="ghost px" data-ppclose="1" aria-label="Close">✕</button></div><div class="sub" style="margin:0 0 10px">Cubicle Quest · last updated ${esc(PRIVACY.updated)}</div>`;
+    const head = `<div class="row2"><h2 class="px" style="margin:0">📄 PRIVACY POLICY</h2><button class="ghost px" data-ppclose="1" aria-label="Close">✕</button></div><div class="sub" style="margin:0 0 10px">Cubicle Legends · last updated ${esc(PRIVACY.updated)}</div>`;
     if (!ACC) {
       const claude = !!dbDoc;
       return (
@@ -7806,7 +7807,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
         ppSec(
           "THE SHORT VERSION",
           ppList([
-            "This copy of Cubicle Quest has no accounts and doesn’t collect email addresses.",
+            "This copy of Cubicle Legends has no accounts and doesn’t collect email addresses.",
             "Nothing is sold or shared. There are no ads, no analytics and no tracking cookies.",
             "Everything that’s saved is listed below.",
           ]),
@@ -7843,7 +7844,7 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
       ppSec(
         "THE SHORT VERSION",
         ppList([
-          "Cubicle Quest is a private team game. Each team has its own save file, and you only see one after entering its join code and being approved by its admin.",
+          "Cubicle Legends is a private team game. Each team has its own save file, and you only see one after entering its join code and being approved by its admin.",
           "Nothing is sold, rented or shared with advertisers. There are no ads, no analytics and no tracking cookies.",
           "Only what the game needs is collected, and all of it is listed below.",
           "You can delete your account and data at any time: Settings → <b>DELETE MY ACCOUNT AND DATA</b>, at the bottom.",
@@ -7851,12 +7852,12 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
       ) +
       ppSec(
         "WHO RUNS IT",
-        `<p>${ppWho()} run${PRIVACY.by ? "s" : ""} this copy of Cubicle Quest. Each save file’s admins manage that save file. Questions: ${ppContact("ask your save file’s admin")}.</p>`,
+        `<p>${ppWho()} run${PRIVACY.by ? "s" : ""} this copy of Cubicle Legends. Each save file’s admins manage that save file. Questions: ${ppContact("ask your save file’s admin")}.</p>`,
       ) +
       ppSec(
         "WHAT IS COLLECTED, AND WHY",
         ppList([
-          "<b>Your account:</b> your email address and password, to sign you in, confirm your email and reset your password. The password you type goes straight to Google Firebase Authentication, which checks it; Cubicle Quest never stores it. Firebase also records when the account was made and when it last signed in.",
+          "<b>Your account:</b> your email address and password, to sign you in, confirm your email and reset your password. The password you type goes straight to Google Firebase Authentication, which checks it; Cubicle Legends never stores it. Firebase also records when the account was made and when it last signed in.",
           "<b>Your memberships:</b> which save files you’re in or asked to join, your role (player or admin) and which characters are yours, so only the right people get in.",
           "<b>Your character:</b> name, title, motto, skills, avatar or a photo you upload (shrunk to a small 128 × 128 picture), colors, office design and guild.",
           "<b>Your activity:</b> XP you give and receive and the notes typed with it, buffs, battles and challenges, game scores (for Keyboard Warriors also typing speed and accuracy), Office Trail runs, Breakroom posts, comments and likes, Graveyard headstones, quests completed, coins earned and spent, items unlocked in the Shop, and the days you open the app (for the login streak).",
@@ -7908,13 +7909,13 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
             "your characters: names, profiles, photos, office designs and the guilds you made",
             "your Breakroom posts, comments and likes, your reports and blocks, your game scores and runs, the buffs you gave and your challenges",
             "your online status and clock entry",
-            "everything Cubicle Quest saved on that device",
+            "everything Cubicle Legends saved on that device",
           ]) +
-          `<p>The rest happens the next time an admin of each save file opens Cubicle Quest: XP you were given and battles you were in are removed, your name is taken out of teammates’ Office Trail runs, and the XP you gave teammates stays on their totals with your notes replaced by “XP from a former teammate”.</p>
+          `<p>The rest happens the next time an admin of each save file opens Cubicle Legends: XP you were given and battles you were in are removed, your name is taken out of teammates’ Office Trail runs, and the XP you gave teammates stays on their totals with your notes replaced by “XP from a former teammate”.</p>
 <p>Not deleted: things other people wrote that mention you, reports other people made about you (until an admin closes them), announcements you posted as an admin, Graveyard headstones and backups admins exported earlier. Ask that person or an admin to remove them.</p>
 <p>Can’t sign in? ${PRIVACY.contact ? "Email " + ppContact("") + " and your account and data will be deleted for you." : "Ask your save file’s admin: they can remove your character, and they’ll ask the site’s owners to delete your sign-in account."}</p>`,
       ) +
-      ppSec("AGE", "<p>Cubicle Quest is a workplace tool for adults. It isn’t meant for anyone under 18.</p>") +
+      ppSec("AGE", "<p>Cubicle Legends is a workplace tool for adults. It isn’t meant for anyone under 18.</p>") +
       ppSec("SECURITY", "<p>Accounts need a confirmed email address. Security rules on Google’s servers check every read and write, and everything travels encrypted (HTTPS).</p>") +
       ppSec("CHANGES", "<p>When this policy changes, the date at the top changes too.</p>") +
       `<div style="text-align:right;margin-top:14px"><button class="px" data-ppclose="1">CLOSE</button></div>`
@@ -7962,18 +7963,18 @@ ${ACC && !adminOn ? "" : sgrp("s:admin", ACC ? "⭐ ADMIN SETTINGS" : adminOn ? 
     if (del.step === 1)
       h = ACC
         ? `<h2 class="px">🗑 DELETE YOUR ACCOUNT AND DATA?</h2>
-<p>This deletes your sign-in account (${esc(me.email || "")}), your memberships in every save file, your characters and profiles, your posts, comments and likes, your game scores, the buffs you gave, your challenges and what Cubicle Quest saved on this device.</p>
+<p>This deletes your sign-in account (${esc(me.email || "")}), your memberships in every save file, your characters and profiles, your posts, comments and likes, your game scores, the buffs you gave, your challenges and what Cubicle Legends saved on this device.</p>
 <p>XP you gave teammates stays on their totals, shown as “XP from a former teammate”. The full list is in the <a href="#" data-privacy="1">privacy policy</a>.</p>
-<p class="dwarn">This can’t be undone. Close Cubicle Quest on your other devices first.</p>
+<p class="dwarn">This can’t be undone. Close Cubicle Legends on your other devices first.</p>
 <div class="row2" style="justify-content:flex-end">${cancel}${red("YES, CONTINUE", "next")}</div>`
         : `<h2 class="px">🗑 DELETE YOUR DATA ON THIS DEVICE?</h2>
-<p>This copy has no accounts. This removes everything this browser saved for Cubicle Quest: settings, high scores and its copy of the team’s data${dbDoc ? "" : " (for a downloaded copy that’s the only copy, so export a backup first if the team needs it)"}.</p>
+<p>This copy has no accounts. This removes everything this browser saved for Cubicle Legends: settings, high scores and its copy of the team’s data${dbDoc ? "" : " (for a downloaded copy that’s the only copy, so export a backup first if the team needs it)"}.</p>
 <p>Characters and team data are removed by an admin: open the profile → ADMIN → DELETE PLAYER.</p>
 <p class="dwarn">This can’t be undone.</p>
 <div class="row2" style="justify-content:flex-end">${cancel}${red("YES, CONTINUE", "next")}</div>`;
     else if (del.step === 2)
       h = `<h2 class="px">⚠ ARE YOU SURE?</h2>
-<p>${ACC ? "Your account and data will be deleted for good." : "This browser’s Cubicle Quest data will be deleted for good."} Type <b>${DEL_WORD}</b> to confirm${ACC ? ", and your password" : ""}.</p>
+<p>${ACC ? "Your account and data will be deleted for good." : "This browser’s Cubicle Legends data will be deleted for good."} Type <b>${DEL_WORD}</b> to confirm${ACC ? ", and your password" : ""}.</p>
 <label class="px lab" for="delWord">TYPE ${DEL_WORD}</label><input id="delWord" autocomplete="off" spellcheck="false" style="width:100%;margin:0 0 8px;text-transform:uppercase">
 ${ACC ? `<label class="px lab" for="delPw">YOUR PASSWORD</label><input id="delPw" type="password" autocomplete="current-password" style="width:100%;margin:0 0 8px">` : ""}
 ${del.err ? `<div class="gerr">${del.err}</div>` : ""}
@@ -7981,8 +7982,8 @@ ${del.err ? `<div class="gerr">${del.err}</div>` : ""}
     else if (del.step === 3) h = `<h2 class="px">🗑 DELETING…</h2><p class="px lab" style="line-height:1.8">${del.busy || "PLEASE WAIT"}</p><p class="sub">Keep this page open until it’s done.</p>`;
     else if (del.step === 4)
       h = ACC
-        ? `<h2 class="px">✓ YOUR ACCOUNT AND DATA WERE DELETED</h2><p>Your sign-in account, memberships, characters and everything listed in the privacy policy are gone. The rest of the clean-up happens the next time an admin of each save file opens Cubicle Quest.</p><p class="sub">Google erases deleted data from its backups within about 6 months.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`
-        : `<h2 class="px">✓ THIS DEVICE’S DATA WAS DELETED</h2><p>Everything this browser saved for Cubicle Quest is gone.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`;
+        ? `<h2 class="px">✓ YOUR ACCOUNT AND DATA WERE DELETED</h2><p>Your sign-in account, memberships, characters and everything listed in the privacy policy are gone. The rest of the clean-up happens the next time an admin of each save file opens Cubicle Legends.</p><p class="sub">Google erases deleted data from its backups within about 6 months.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`
+        : `<h2 class="px">✓ THIS DEVICE’S DATA WAS DELETED</h2><p>Everything this browser saved for Cubicle Legends is gone.</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="done">OK</button></div>`;
     else if (del.step === 5) h = `<h2 class="px">⚠ NOTHING WAS DELETED</h2><p>${del.err}</p><div class="row2" style="justify-content:flex-end"><button class="px" data-del="cancel">OK</button></div>`;
     else if (del.step === 6)
       h = `<h2 class="px">⚠ DELETING STOPPED PART WAY</h2><p>${del.err}</p><p>Your account still exists, so you can try again now. Anything already deleted stays deleted.</p><div class="row2" style="justify-content:flex-end"><button class="ghost px" data-del="cancel">CLOSE</button>${red("TRY AGAIN", "retry")}</div>`;
@@ -8023,7 +8024,7 @@ ${del.err ? `<div class="gerr">${del.err}</div>` : ""}
     del.busy = t;
     if (del.step === 3) drawDelete();
   };
-  /** Remove everything this browser saved for Cubicle Quest (settings, copies, offline cache). */
+  /** Remove everything this browser saved for Cubicle Legends (settings, copies, offline cache). */
   const delDrop = () =>
     [localStorage, sessionStorage].forEach((st) => {
       try {
